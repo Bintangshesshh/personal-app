@@ -1,6 +1,7 @@
 package com.personallife.app.feature.journal
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -38,10 +39,11 @@ internal fun dateLabel(updatedAt: Long) =
     Instant.ofEpochMilli(updatedAt).atZone(ZoneId.systemDefault()).toLocalDate().format(noteDate)
 
 @Composable
-internal fun RowScope.NoteRow(note: Note, tagName: String?) {
+internal fun RowScope.NoteRow(note: Note, tagName: String?, onClick: () -> Unit = {}) {
     val colors = MaterialTheme.colorScheme
     Column(
-        Modifier.weight(1f).heightIn(min = 60.dp).padding(vertical = 6.dp).testTag(TestTags.journalRow(note.id)),
+        Modifier.weight(1f).heightIn(min = 60.dp).clickable(onClick = onClick)
+            .padding(vertical = 6.dp).testTag(TestTags.journalRow(note.id)),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -134,7 +136,7 @@ private fun TagChips(tags: List<com.personallife.app.core.data.journal.Tag>, sel
 }
 
 @Composable
-fun JournalScreen(model: JournalViewModel = hiltViewModel(), create: () -> Unit) {
+fun JournalScreen(model: JournalViewModel = hiltViewModel(), openNote: (Long) -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val tab = Tab.JOURNAL
     val names = state.tags.associate { it.id to it.name }
@@ -151,11 +153,11 @@ fun JournalScreen(model: JournalViewModel = hiltViewModel(), create: () -> Unit)
                 } else {
                     InsetGroupedList(
                         state.notes, { it.id }, TestTags.JOURNAL_LIST, "Tidak ada catatan yang cocok.",
-                    ) { note -> NoteRow(note, names[note.tagId]) }
+                    ) { note -> NoteRow(note, names[note.tagId]) { openNote(note.id) } }
                 }
             }
             FloatingActionButton(
-                create,
+                { openNote(0L) },
                 Modifier.align(Alignment.BottomEnd)
                     .testTag(TestTags.JOURNAL_NEW)
                     .semantics { contentDescription = "Catatan baru" },
