@@ -23,7 +23,7 @@ fun LargeTitleScaffold(
         Modifier.fillMaxSize().padding(horizontal = Spacing.margin).padding(top = 4.dp),
         verticalArrangement = Arrangement.spacedBy(Spacing.margin),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 title, Modifier.weight(1f).testTag(testTag).semantics { heading() },
                 style = MaterialTheme.typography.headlineLarge,
@@ -35,6 +35,7 @@ fun LargeTitleScaffold(
 }
 
 @Preview
+@Preview(uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun TitlePreview() {
     LifeTheme { LargeTitleScaffold("Jurnal", "journal_screen") {} }
