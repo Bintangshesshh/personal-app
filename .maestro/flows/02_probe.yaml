@@ -1,0 +1,19 @@
+appId: com.personallife.app.debug
+name: Probe tanpa izin otomatis
+---
+- runFlow: _common/launch_clean.yaml
+- tapOn:
+    id: tab_you
+- tapOn:
+    id: you_probe
+- assertVisible:
+    id: probe_health
+- assertVisible:
+    id: probe_counter
+- assertVisible:
+    id: probe_location
+- assertVisible: "Tidak aktif"
+- takeScreenshot: probe_idle
+- back
+- assertVisible:
+    id: you_screen

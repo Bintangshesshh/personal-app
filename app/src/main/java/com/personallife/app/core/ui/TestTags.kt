@@ -2,6 +2,10 @@ package com.personallife.app.core.ui
 
 /** Stable Compose IDs for Maestro. Never derive IDs from translated labels or user data. */
 object TestTags {
+    const val PROBE = "you_probe"
+    const val HEALTH = "probe_health"
+    const val COUNTER = "probe_counter"
+    const val LOCATION = "probe_location"
     const val GALLERY = "gallery_screen"
     const val THEMES = "gallery_themes"
     const val LIGHT = "gallery_light"
