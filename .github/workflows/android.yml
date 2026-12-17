@@ -2,6 +2,7 @@ name: Android
 on:
   push:
   pull_request:
+    branches: [main]
 
 permissions:
   contents: read
@@ -16,7 +17,11 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
+      - name: Ensure Android SDK packages
+        run: |
+          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
+            JAVA_HOME="$JAVA_HOME_21_X64" "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"
+          fi
       - run: ./gradlew assembleDebug testDebugUnitTest
       - name: Check Room schemas
         run: test -z "$(git status --porcelain -- app/schemas)"
@@ -39,7 +44,11 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
+      - name: Ensure Android SDK packages
+        run: |
+          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
+            JAVA_HOME="$JAVA_HOME_21_X64" "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"
+          fi
       - name: Build signed APK
         shell: bash
         env:

@@ -2,7 +2,7 @@
     <application
         android:name=".PersonalLifeApp"
         android:allowBackup="false"
-        android:label="Personal Life"
+        android:label="@string/app_name"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>

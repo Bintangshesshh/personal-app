@@ -131,7 +131,10 @@ Entity backlog (v1.1 sampai v1.3) **belum dibuat di v1.0**; lihat bagian 11. Dat
 - **Backlog (bagian 11) tidak boleh diimplementasikan sebelum v1.0 selesai dan disetujui.** Satu-satunya pengecualian: spike launcher di Fase 0 dan persiapan struktur yang disebut di bagian 11.
 - Setiap akhir fase: ringkas apa yang selesai, cara mengujinya di HP, dan masalah yang ditemukan.
 
-## 11. Konvensi kode
+- Tahap 1 di main dipertahankan. Mulai Tahap 2, gunakan branch per fitur dari main terbaru dan PR ke main. Hanya pemilik yang review dan merge. Ikuti [alur Git](docs/EXECUTOR.md).
+- Executor hanya boleh memakai `emulator-5554`. Semua pengujian HP fisik bertanda [DEVICE-ONLY] dan dilakukan manual oleh pemilik. Build debug memakai ID `com.personallife.app.debug`.
+
+### Konvensi kode
 
 - Paket dasar `com.personallife.app`. Taruh UI di `feature/<fitur>`, data di `core/data/<fitur>`, komponen visual di `core/designsystem`, navigasi dan ID uji di `core/ui`.
 - Gunakan `PascalCase` untuk kelas dan composable, `camelCase` untuk properti dan fungsi biasa. Ikuti pola `AppViewModel`, `AppUiState`, `AppEvent`. ViewModel mendapat interface repository lewat konstruktor Hilt. Composable membaca state dengan `collectAsStateWithLifecycle()` dan mengirim event, tanpa akses langsung ke DAO.

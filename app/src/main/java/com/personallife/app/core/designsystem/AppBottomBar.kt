@@ -51,6 +51,7 @@ fun AppBottomBar(
 }
 
 @Preview(widthDp = 393)
+@Preview(widthDp = 360, uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun BarPreview() {
     LifeTheme { AppBottomBar(Tab.HOME) {} }

@@ -1,4 +1,4 @@
-appId: com.personallife.app
+appId: com.personallife.app.debug
 ---
 - setPermissions:
     permissions:

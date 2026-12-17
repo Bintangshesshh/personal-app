@@ -1,0 +1,57 @@
+appId: com.personallife.app.debug
+name: Komponen terang dan gelap
+---
+- runFlow: _common/launch_clean.yaml
+- assertVisible:
+    id: home_screen
+- openLink: "personallife-debug://components"
+- assertVisible:
+    id: gallery_screen
+- assertVisible:
+    id: gallery_check_0
+- takeScreenshot: gallery_light
+- tapOn:
+    id: gallery_calories
+- assertVisible: "Nutrisi"
+- tapOn:
+    id: gallery_steps
+- assertVisible: "Aktivitas"
+- tapOn:
+    id: gallery_done
+- assertVisible:
+    id: gallery_rows_empty
+- takeScreenshot: gallery_empty
+- tapOn:
+    id: gallery_today
+- tapOn:
+    id: gallery_check_0
+- assertNotVisible:
+    id: gallery_check_0
+- tapOn:
+    id: gallery_done
+- assertVisible:
+    id: gallery_check_0
+    checked: true
+- tapOn:
+    id: gallery_dark
+- assertVisible:
+    id: gallery_dark
+    selected: true
+- takeScreenshot: gallery_dark
+- tapOn:
+    id: gallery_check_0
+- assertVisible:
+    id: gallery_rows_empty
+- tapOn:
+    id: gallery_soon
+- assertVisible:
+    id: gallery_check_2
+    enabled: false
+- tapOn:
+    id: gallery_light
+- assertVisible:
+    id: gallery_light
+    selected: true
+- back
+- assertVisible:
+    id: home_screen

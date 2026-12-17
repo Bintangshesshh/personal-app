@@ -13,6 +13,7 @@ android {
 
     defaultConfig {
         applicationId = "com.personallife.app"
+        resValue("string", "app_name", "Personal Life")
         minSdk = 28
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -32,6 +33,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            resValue("string", "app_name", "Personal Life (debug)")
+        }
         release { signingConfig = signingConfigs.findByName("release") }
     }
 

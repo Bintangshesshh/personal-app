@@ -8,6 +8,10 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -22,8 +26,27 @@ import com.personallife.app.R
 object Spacing {
     val unit = 8.dp
     val gap = 12.dp
-    val margin = 16.dp
+    val margin @Composable get() = if (LocalConfiguration.current.screenWidthDp <= 370) gap else 16.dp
+    val touch = 48.dp
 }
+
+object Motion {
+    const val controlMillis = 220
+    const val ringMillis = 680
+    val standard = CubicBezierEasing(.28f, 0f, .22f, 1f)
+}
+
+data class LifeColors(
+    val steps: Color,
+    val success: Color,
+    val check: Color,
+    val calories: Color = Color(0xFFFF7625),
+)
+
+private val dayColors = LifeColors(Color(0xFF26C663), Color(0xFF107D42), Color(0xFFB7B7C0))
+private val nightColors = LifeColors(Color(0xFF30D46C), Color(0xFF52D982), Color(0xFF767680))
+private val localColors = staticCompositionLocalOf { dayColors }
+val lifeColors: LifeColors @Composable get() = localColors.current
 
 private val light = lightColorScheme(
     primary = Color(0xFF007AFF), secondary = Color(0xFF0065CF),
@@ -42,7 +65,7 @@ private val dark = darkColorScheme(
 
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
 private val inter = FontFamily(
-    listOf(400, 520, 625, 675, 720).map { weight ->
+    listOf(400, 520, 530, 620, 625, 630, 675, 720).map { weight ->
         Font(
             R.font.inter, FontWeight(weight),
             variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
@@ -58,17 +81,27 @@ private fun style(size: Int, weight: Int, heading: Boolean = false) = TextStyle(
 
 private val typography = Typography(
     headlineLarge = style(34, 720, true), titleLarge = style(22, 675, true),
-    titleMedium = style(17, 625, true), bodyLarge = style(17, 400),
-    bodyMedium = style(17, 400), bodySmall = style(13, 400),
+    titleMedium = style(17, 630, true), bodyLarge = style(17, 400),
+    bodyMedium = style(17, 400),
+    bodySmall = style(13, 400).copy(letterSpacing = (-0.012).em, lineHeight = 17.68.sp),
+    labelMedium = style(14, 530).copy(letterSpacing = (-0.025).em),
+    displaySmall = style(23, 720).copy(letterSpacing = (-0.055).em, lineHeight = 26.sp),
     labelSmall = style(11, 520).copy(letterSpacing = (-0.01).em),
 )
 
 @Composable
 fun LifeTheme(darkMode: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (darkMode) dark else light,
-        typography = typography,
-        shapes = Shapes(large = RoundedCornerShape(20.dp)),
-        content = content,
-    )
+    CompositionLocalProvider(localColors provides if (darkMode) nightColors else dayColors) {
+        MaterialTheme(
+            colorScheme = if (darkMode) dark else light,
+            typography = typography,
+            shapes = Shapes(
+                small = RoundedCornerShape(10.dp),
+                medium = RoundedCornerShape(12.dp),
+                large = RoundedCornerShape(20.dp),
+                extraLarge = RoundedCornerShape(26.dp),
+            ),
+            content = content,
+        )
+    }
 }
