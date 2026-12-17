@@ -1,0 +1,88 @@
+package com.personallife.app.core.data
+
+import android.database.Cursor
+import androidx.sqlite.db.SupportSQLiteDatabase
+import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Internal database layer. Only restore files selected and confirmed by the owner. */
+class BackupJson @Inject constructor(private val database: LifeDatabase) {
+    // Parent tables first. No identifiers or SQL are accepted from the file.
+    private val tables = listOf(
+        "tasks", "tags", "notes", "attachments", "moods", "meals", "foods",
+        "workouts", "exercises", "steps_daily", "location_points", "quick_apps", "favorite_contacts",
+    )
+
+    suspend fun export(): String = withContext(Dispatchers.IO) {
+        val root = JSONObject().put("format", 1).put("schema", 2)
+        database.runInTransaction {
+            val db = database.openHelper.writableDatabase
+            for (table in tables) {
+                val rows = JSONArray()
+                db.query("SELECT * FROM $table").use { cursor ->
+                    val columns = cursor.columnNames
+                    while (cursor.moveToNext()) {
+                        val row = JSONObject()
+                        columns.forEachIndexed { index, column ->
+                            row.put(column, when (cursor.getType(index)) {
+                                Cursor.FIELD_TYPE_NULL -> JSONObject.NULL
+                                Cursor.FIELD_TYPE_INTEGER -> cursor.getLong(index)
+                                Cursor.FIELD_TYPE_FLOAT -> cursor.getDouble(index)
+                                Cursor.FIELD_TYPE_STRING -> cursor.getString(index)
+                                else -> error("Tipe kolom tidak didukung")
+                            })
+                        }
+                        rows.put(row)
+                    }
+                }
+                root.put(table, rows)
+            }
+        }
+        root.toString()
+    }
+
+    suspend fun restore(json: String) = withContext(Dispatchers.IO) {
+        val root = JSONObject(json)
+        require(root.getInt("format") == 1 && root.getInt("schema") == 2)
+        require(tables.all { root.optJSONArray(it) != null })
+        database.runInTransaction {
+            val db = database.openHelper.writableDatabase
+            tables.asReversed().forEach { db.execSQL("DELETE FROM $it") }
+            tables.forEach { insertRows(db, it, root.getJSONArray(it)) }
+            db.query("PRAGMA foreign_key_check").use { require(!it.moveToFirst()) }
+        }
+        // EXECUTOR: isi bagian ini saja setelah pemulihan berhasil di Fase 8.
+        // Import UI must also reconcile alarms, private photo files and DataStore settings.
+    }
+
+    private fun insertRows(db: SupportSQLiteDatabase, table: String, rows: JSONArray) {
+        val columns = db.query("SELECT * FROM $table LIMIT 0").use { it.columnNames }
+        val marks = columns.joinToString { "?" }
+        val fields = columns.joinToString { "`$it`" }
+        for (index in 0 until rows.length()) {
+            val row = rows.getJSONObject(index)
+            require(row.length() == columns.size)
+            if (table == "attachments") {
+                val path = row.getString("relativePath")
+                require(!path.startsWith('/') && ".." !in path && '\\' !in path)
+            }
+            if (table == "tasks") {
+                require(row.getString("title").isNotBlank() && row.getString("title").length <= 150)
+                require(row.getInt("minute") in 0..1439)
+                require(row.isNull("reminderMinutes") || row.getInt("reminderMinutes") in listOf(0, 15, 60))
+                com.personallife.app.core.data.task.Category.valueOf(row.getString("category"))
+                com.personallife.app.core.data.task.Priority.valueOf(row.getString("priority"))
+                com.personallife.app.core.data.task.Recurrence.valueOf(row.getString("recurrence"))
+            }
+            if (table == "moods") require(row.getInt("level") in 1..5)
+            if (table == "meals") com.personallife.app.core.data.fitness.MealSlot.valueOf(row.getString("slot"))
+            if (table == "steps_daily") com.personallife.app.core.data.fitness.StepSource.valueOf(row.getString("source"))
+            if (table == "favorite_contacts") com.personallife.app.core.data.you.Messenger.valueOf(row.getString("messenger"))
+            val values = columns.map { key -> row.get(key).takeUnless { it === JSONObject.NULL } }
+            db.execSQL("INSERT INTO $table ($fields) VALUES ($marks)", values.toTypedArray())
+        }
+    }
+}

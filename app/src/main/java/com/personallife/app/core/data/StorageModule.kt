@@ -21,6 +21,30 @@ private val Context.settings by preferencesDataStore("settings")
 @InstallIn(SingletonComponent::class)
 object StorageModule {
     @Provides
+    fun notes(database: LifeDatabase): com.personallife.app.core.data.journal.NoteRepository = database.notes()
+
+    @Provides
+    fun moods(database: LifeDatabase): com.personallife.app.core.data.journal.MoodRepository = database.moods()
+
+    @Provides
+    fun meals(database: LifeDatabase): com.personallife.app.core.data.fitness.MealRepository = database.meals()
+
+    @Provides
+    fun workouts(database: LifeDatabase): com.personallife.app.core.data.fitness.WorkoutRepository = database.workouts()
+
+    @Provides
+    fun steps(database: LifeDatabase): com.personallife.app.core.data.fitness.StepsRepository = database.steps()
+
+    @Provides
+    fun points(database: LifeDatabase): com.personallife.app.core.data.fitness.LocationRepository = database.points()
+
+    @Provides
+    fun apps(database: LifeDatabase): com.personallife.app.core.data.you.QuickAppRepository = database.apps()
+
+    @Provides
+    fun contacts(database: LifeDatabase): com.personallife.app.core.data.you.FavoriteContactRepository = database.contacts()
+
+    @Provides
     fun tasks(database: LifeDatabase): TaskDao = database.tasks()
 
     @Provides
