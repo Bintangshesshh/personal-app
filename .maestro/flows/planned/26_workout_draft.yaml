@@ -1,0 +1,27 @@
+appId: com.personallife.app.debug
+name: Buat draf sesi dan daftar gerakan
+---
+- runFlow: ../_common/launch_clean.yaml
+- tapOn:
+    id: tab_fitness
+- tapOn:
+    id: fitness_workout
+- tapOn:
+    id: workout_start
+- assertVisible:
+    id: workout_date
+- assertVisible:
+    id: workout_time
+- tapOn:
+    id: workout_add
+- assertVisible:
+    id: workout_name_0
+- tapOn:
+    id: workout_add
+- scrollUntilVisible:
+    element:
+      id: workout_name_1
+    direction: DOWN
+- assertVisible:
+    id: workout_name_1
+- takeScreenshot: workout_draft

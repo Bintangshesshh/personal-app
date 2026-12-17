@@ -1,0 +1,28 @@
+appId: com.personallife.app.debug
+name: Tambah, ubah dan hapus makanan
+---
+- runFlow: ../_common/launch_clean.yaml
+- tapOn:
+    id: tab_fitness
+- tapOn:
+    id: fitness_nutrition
+- tapOn:
+    id: nutrition_morning_add
+- tapOn:
+    id: food_name
+- inputText: "Apel"
+- hideKeyboard
+- tapOn:
+    id: food_calories
+- inputText: "75"
+- hideKeyboard
+- tapOn:
+    id: food_save
+- assertVisible: ".*Apel.*"
+- assertVisible:
+    id: nutrition_total_75
+- tapOn:
+    id: nutrition_morning_skip
+- assertVisible:
+    id: nutrition_total_0
+- takeScreenshot: nutrition_food

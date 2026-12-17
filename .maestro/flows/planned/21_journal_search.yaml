@@ -1,0 +1,22 @@
+appId: com.personallife.app.debug
+name: Gunakan teks tampilan untuk pratinjau dan pencarian
+---
+- runFlow: ../_common/launch_clean.yaml
+- tapOn:
+    id: tab_journal
+- tapOn:
+    id: journal_new
+- tapOn:
+    id: editor_body
+- tapOn:
+    id: editor_bold
+- inputText: "Kertas"
+- hideKeyboard
+- tapOn:
+    id: editor_back
+- tapOn:
+    id: journal_search
+- inputText: "kertas"
+- hideKeyboard
+- assertVisible: ".*Kertas.*"
+- takeScreenshot: journal_search

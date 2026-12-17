@@ -92,12 +92,12 @@ Satu konfigurasi per app: `{nama, ikon, packageName, deepLink, fallbackUrl}`.
 
 `Task`, `Note`, `Folder/Tag`, `MoodEntry`, `MealEntry(date, slot, time, description, calories, skipped)`, `WorkoutSession`, `WorkoutExercise(sets, reps, weight)`, `LocationPoint(timestamp, lat, lng, accuracy)`, `QuickApp`, `FavoriteContact`, `StepsDaily` (cache Health Connect). Settings di DataStore.
 
-Entity backlog (v1.1 sampai v1.3) **belum dibuat di v1.0**; lihat bagian 11. Database wajib punya skema migrasi sejak awal agar penambahan nanti tidak menghapus data.
+Entity backlog (v1.1 sampai v1.5) **belum dibuat di v1.0**; lihat bagian 11. Database wajib punya skema migrasi sejak awal agar penambahan nanti tidak menghapus data.
 
 ## 7. Risiko Spesifik Xiaomi (wajib ditangani)
 
 1. **Background tracking dibunuh HyperOS/MIUI.** Sediakan panduan di dalam app: Autostart ON, Battery saver "No restrictions", kunci app di Recents, izin lokasi "Allow all the time". Pakai foreground service dengan notifikasi permanen.
-2. **Sinkronisasi Mi Fitness → Health Connect harus diverifikasi sebelum membangun fitur Fitness.** Jika steps tidak masuk, fallback ke `TYPE_STEP_COUNTER` dan tampilkan peringatan sumber data.
+2. **Sinkronisasi Mi Fitness → Health Connect harus diverifikasi sebelum membangun fitur langkah Fase 5.** Jika steps tidak masuk, fallback ke `TYPE_STEP_COUNTER` dan tampilkan peringatan sumber data.
 3. Rute GPS dari jam hanya ada jika sesi olahraga dimulai di jam. Rute harian utama dari GPS HP.
 4. Android 13+ untuk APK sideload: sebagian izin perlu diaktifkan manual lewat "Allow restricted settings".
 
@@ -124,6 +124,7 @@ Entity backlog (v1.1 sampai v1.3) **belum dibuat di v1.0**; lihat bagian 11. Dat
 
 - Kerjakan berurutan per fase dan **berhenti di akhir tiap fase** untuk konfirmasi.
 - Mulai dari **Fase 0**; jangan lanjut ke Fase 5 sebelum sumber steps terverifikasi.
+- **Gerbang perangkat Fase 0 (tugas [DEVICE-ONLY]) hanya menahan Fase 5 (steps), Fase 6 (rute), dan spike/launcher.** Fase 2, 3, 4, dan 7 tidak bergantung padanya dan boleh berjalan di emulator. Tugas yang hanya butuh emulator tidak boleh punya dependensi ke tugas [DEVICE-ONLY].
 - UI mengikuti ekspor Open Design di `docs/design/`. Bila ada perbedaan, catat di `docs/BLOCKERS.md` dan minta keputusan pemilik.
 - Material 3, thumb-friendly, empty state di semua list.
 - Tidak ada permintaan jaringan selain tile peta; tidak ada analytics atau akun.
@@ -149,6 +150,13 @@ val state = settings.theme.map(::AppUiState)
 - Simpan dan uji setiap migrasi. Jangan ubah skema historis atau memakai migrasi destruktif. Lihat [keputusan teknis](docs/INDEX.md).
 - Executor mengikuti [panduan](docs/EXECUTOR.md) dan [papan tugas](docs/tasks/INDEX.md). Versi di `gradle/libs.versions.toml` hanya diubah oleh Architect.
 
+Contoh Task memakai satu ViewModel dari host navigasi untuk Home dan Task. UI mengirim event, lalu Room mengalirkan hasil ke kedua layar.
+
+```kotlin
+val state by viewModel.state.collectAsStateWithLifecycle()
+viewModel.onEvent(TaskEvent.Toggle(task.id, !task.completed))
+```
+
 ## 11. Backlog Pasca-v1.0 (JANGAN dikerjakan sebelum v1.0 disetujui)
 
 Ditulis sekarang hanya agar struktur v1.0 (paket per fitur, migrasi Room, navigasi) tidak perlu dibongkar nanti. Navigasi tetap **5 tab**; fitur baru masuk ke tab yang sudah ada.
@@ -164,12 +172,14 @@ Ditulis sekarang hanya agar struktur v1.0 (paket per fitur, migrasi Room, naviga
 | **Quick Notes** | Widget Glance + Quick Settings Tile; catatan tersimpan sebagai `Note` yang sudah ada (tag "Quick") | Tile harus ditambahkan manual oleh pengguna ke panel. Tile membuka activity mini yang langsung fokus ke kolom ketik. |
 | **Habit & Streak** | Sub-tab di Task (Task \| Habit) | Maksimal 5 habit aktif. Heatmap bergaya contribution graph, digambar dengan Canvas. Entity: `Habit`, `HabitLog(date, habitId)`. |
 | **Rest timer** | Di dalam Workout (bukan fitur terpisah) | Pakai `AlarmManager` untuk bunyi saat waktu habis + notifikasi ongoing dengan chronometer. **Bukan foreground service** (lebih mudah dimatikan HyperOS dan sudah ada satu untuk tracking rute). |
+| **Inbox Link "Nanti Dibaca"** | Sub-bagian di Jurnal (tab Link) | Terdaftar sebagai target Share (`ACTION_SEND` text/plain). Simpan URL + teks bagikan + kategori + status baca di entity `SavedLink`. Tanpa mengambil judul dari internet (tetap offline); judul bisa diedit manual. |
 
 ### v1.2: Hobi & Catatan Pribadi
 | Fitur | Lokasi | Catatan teknis |
 |---|---|---|
 | **Pinjaman** | You > Pinjaman | Entity `Loan(person, item/amount, type: barang atau uang, date, returned)`. Tombol pengingat membuka `wa.me/<nomor>` dengan teks terisi. Hanya catatan, bukan pelacakan saldo. |
 | **Koleksi** (buku, film, game) | You > Koleksi | Satu entity `CollectionItem(type, title, status: wishlist, berjalan, selesai, note, rating?)`. Input manual, tanpa API cover (offline). |
+| **Perawatan Kendaraan** | You > Kendaraan | Entity `Vehicle(nama, plat)`, `ServiceLog(vehicleId, tanggal, odometer, jenis, biaya, catatan, nextDueKm?, nextDueDate?)`, `VehicleReminder` untuk servis berikutnya dan pajak STNK. Pengingat memakai infrastruktur reminder Task (AlarmManager). Input manual. |
 
 ### v1.3: Launcher Mode ("launcher-lite")
 Aplikasi bisa dipasang sebagai launcher default, dengan Home dashboard sebagai layar utama.
@@ -180,6 +190,22 @@ Aplikasi bisa dipasang sebagai launcher default, dengan Home dashboard sebagai l
 - Menu tekan lama pada ikon (info aplikasi, uninstal, shortcut app).
 - Pengaturan: tampilan wallpaper tembus pandang, tombol "kembali ke launcher bawaan" yang mudah ditemukan.
 - **Di luar cakupan**: hosting widget aplikasi lain (`AppWidgetHost`), folder ikon, icon pack, badge notifikasi.
+
+### v1.4: Dokumen & Scan (offline)
+Satu modul "Dokumen" (You > Dokumen) dengan dua kemampuan yang berbagi alur foto:
+- **Foto jadi PDF**: ambil/pilih foto, urutkan halaman, simpan PDF via `PdfDocument` + `Canvas`; lihat hasil via `PdfRenderer`. Potong/luruskan tepi dokumen adalah bagian tersulit; evaluasi ML Kit Document Scanner (on-device, tetapi butuh Google Play services dan mengunduh modul saat pemakaian pertama) atau cukup crop manual.
+- **OCR offline**: ML Kit Text Recognition (varian model terbundel agar tidak perlu unduhan; menambah ukuran APK). Hasil teks bisa disimpan sebagai catatan Jurnal dan dicari.
+- **Privasi wajib**: berkas disimpan di penyimpanan privat aplikasi, bukan galeri. Tambahkan kunci biometrik/PIN untuk membuka modul ini sebelum memindai KTP/ijazah. Putuskan kebijakan backup: berkas dokumen TIDAK ikut ekspor JSON default (hanya metadata), kecuali dipilih eksplisit.
+
+### v1.5: Opsional / Bersyarat
+| Fitur | Syarat | Catatan teknis |
+|---|---|---|
+| **Alat teks (`PROCESS_TEXT`)** | Tidak ada | Aksi di menu seleksi teks aplikasi lain. Prioritaskan **"Simpan ke Jurnal"** (paling berguna); tambahan: bersihkan tautan dari parameter pelacak, hitung kata. Mengembalikan teks hasil hanya jika sumbernya editable. |
+| **Timer bertahap + aba-aba suara** | Rest timer v1.1 sudah stabil | Memakai ulang mesin timer (AlarmManager). `TextToSpeech` butuh mesin TTS dan suara Indonesia terpasang di HP (uji di Xiaomi); membacakan saat layar mati kemungkinan butuh foreground service pendek. |
+| **Mode fokus otomatis berbasis lokasi** | **Hanya jika T-002 (lokasi latar belakang Xiaomi) lulus** | Geofencing + akses Do Not Disturb. Geofence dikenal tidak andal di HyperOS (hilang saat reboot atau saat izin/baterai berubah). Alternatif murah: tombol fokus manual di widget/Quick Settings Tile. |
+
+### Tidak direncanakan
+- **Local File Drop (server Ktor di jaringan lokal)**: menambah permukaan keamanan (port terbuka di Wi-Fi), melanggar prinsip "tanpa jaringan", dan Xiaomi sudah punya Mi Share/Quick Share. Evaluasi ulang hanya bila ada kebutuhan nyata.
 
 ### Backlog yang ditunda tanpa jadwal
 - **Flashcard spaced repetition**: cakupannya hampir satu aplikasi sendiri; kemungkinan menjadi proyek terpisah.

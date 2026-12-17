@@ -12,7 +12,7 @@ Buka HTML dari salinan lokal agar CSS dan JavaScript relatif ikut dimuat. `Desai
 
 Satu modul `:app` menjaga konfigurasi build sederhana. `MainActivity` menampung `LifeNavigation`. Setiap tab memiliki rute stabil, pemulihan state dan satu berkas layar di `feature/`. Layar tahap 1 hanya menampilkan judul untuk menguji rute. UI final dikembangkan per fase. Tema memakai Inter variabel hasil konversi WOFF2 ke TTF dengan lisensi terlampir, skala 34/22/17/13 sp, margin 16 dp dan radius 20 dp. DataStore Preferences menyimpan tema. Nilai hilang atau tidak dikenal mengikuti sistem.
 
-Gradle Wrapper 8.13, bytecode Java 17, SDK minimum 28, target dan compile 36. Versi plugin dan library langsung dipatok di [katalog](../gradle/libs.versions.toml). Entri Health Connect, lokasi, WorkManager dan MapLibre disiapkan untuk tahap integrasi. Modul aplikasi belum meminta izin lokasi, kesehatan atau jaringan.
+Gradle Wrapper 8.13, bytecode Java 17, SDK minimum 28, target dan compile 36. Versi plugin dan library langsung dipatok di [katalog](../gradle/libs.versions.toml). Entri Health Connect, lokasi, WorkManager dan MapLibre disiapkan untuk tahap integrasi. Health Connect dan lokasi hanya masuk APK debug untuk [probe Xiaomi](PROBE.md). Release tidak mendaftarkan komponen probe.
 
 ## Sistem desain Tahap 2
 
@@ -29,7 +29,7 @@ Gunakan [komponen Compose](../app/src/main/java/com/personallife/app/core/design
 | AppBottomBar | Urutan, ikon serta rute berasal dari Tab. ID memakai TestTags.tab. |
 | LargeTitleScaffold | Pasang testTag judul layar, aksi opsional dan isi. Pemanggil mengatur scroll dan insets. |
 
-Jalankan `.\scripts\verify.ps1` pada emulator-5554 untuk menjalankan `00_smoke` dan `01_design_system`. Flow kedua membuka `personallife-debug://components` di APK debug, menggunakan data contoh di memori dan menyimpan screenshot ke `build/maestro/`. Galeri dan tautan tidak tersedia di release. Lihat [alur PR](EXECUTOR.md) sebelum memulai tugas.
+Jalankan `.\scripts\verify.ps1` pada emulator-5554 untuk menjalankan seluruh flow aktif mulai `00_smoke` dan `01_design_system`. Flow kedua membuka `personallife-debug://components` di APK debug, menggunakan data contoh di memori dan menyimpan screenshot ke `build/maestro/`. Galeri dan tautan tidak tersedia di release. Lihat [alur PR](EXECUTOR.md) sebelum memulai tugas.
 
 ## Data dan migrasi
 
@@ -42,6 +42,16 @@ Hilt menyediakan satu database `personal-life.db` dan satu DataStore `settings`.
 - Untuk setiap perubahan berikutnya, naikkan versi Room, sediakan migrasi dari versi sebelumnya, periksa diff JSON dan uji data lama. Gunakan SQL eksplisit untuk transformasi data. Pertahankan berkas lama. Jangan gunakan `fallbackToDestructiveMigration`.
 
 Untuk v1.1, Quick Notes widget dapat memakai repository catatan, Habit mendapat paket dan migrasi sendiri, rest timer tetap di domain workout. Untuk v1.2, Pinjaman dan Koleksi dapat menambah paket serta tabel baru melalui migrasi. Tidak ada tabel, izin, navigasi atau kode fitur versi tersebut di v1.
+
+## Kontrak v1.0
+
+- Skema 3 memakai AutoMigration 2→3. Kolom nullable `anchorDay` mempertahankan tanggal bulanan sesudah bulan pendek. Indeks unik `generatedFrom` membatasi setiap tugas ke satu penerus. Tabel lama tetap ada. Instrumentasi menguji 1→2→3, pembatalan pengulangan dan rollback impor.
+- Contoh lengkap di `core/data/task` dan `feature/task`. Home dan Task berbagi satu TaskViewModel milik Activity. Urutan mengikuti hari, menit, lalu ID. Hari ini termasuk tugas terlambat. Tambah cepat memakai 21.00, formulir lengkap 18.00. Saat tugas selesai, buat penerus pertama setelah waktu sekarang pada jadwal asli. Buka kembali dari pengulangan terakhir untuk membatalkan penerus yang masih tertunda.
+- AlarmManager menjadwalkan alarm tidak presisi sesuai zona lokal. Penerima menghitung ulang setelah reboot, perubahan waktu dan zona. Android dapat menunda notifikasi. Pengguna dapat menolak izin tanpa kehilangan tugas. Pengingat yang sudah lewat tidak dikirim ulang.
+- Repository sederhana diimplementasikan DAO Room dan diberikan melalui interface oleh StorageModule. Gunakan JournalContract, FitnessContract dan YouContract untuk state dan event. LocalSettings menyimpan tema, profil, target, interval lokasi dan preferensi backup. Nilai awal hanya default UI yang bisa diubah.
+- Lima rute tab ada di Tab. Detail Task adalah lembar modal bersama Home dan Task. Destination menghubungkan placeholder Jurnal, Fitness dan You. Gunakan ID Long opsional (0 untuk entri baru). Segmen Fitness disimpan saat berganti tab. Ganti placeholder sesuai tugas saja.
+- LaunchShortcut memakai paket, deep link dan fallback. BackupJson menyimpan snapshot 13 tabel lokal dalam transaksi. Hanya format 1 skema 3 diterima. Fase 8 masih memerlukan pemilih folder, persetujuan pemulihan, pengujian data rusak, lampiran, DataStore dan penjadwalan ulang alarm. Jangan hubungkan impor ke berkas eksternal sebelum validasi seluruh entitas.
+- Uji integrasi melalui `scripts/verify.ps1`. Flow 02 memeriksa probe tanpa meminta izin. Flow 03 dan 04 memeriksa CRUD dan pengulangan. Flow terencana belum aktif. [Papan](tasks/INDEX.md) mencatat cakupan dan gerbang per fitur.
 
 ## Pengujian dan rilis
 
