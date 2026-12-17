@@ -8,12 +8,14 @@ Gunakan JDK 17, Android SDK 36, Build Tools 35.0.0, dan perangkat Android API 28
 
 ```powershell
 .\gradlew.bat assembleDebug testDebugUnitTest
-.\gradlew.bat connectedDebugAndroidTest
+.\scripts\verify.ps1 -Flow 00_smoke
 ```
 
-Pada Linux atau macOS gunakan `./gradlew`. APK debug ada di `app/build/outputs/apk/debug/app-debug.apk`. Pasang dengan `adb -s <serial> install -r app/build/outputs/apk/debug/app-debug.apk`. APK debug dan rilis menggunakan ID yang sama dengan kunci berbeda. Gunakan emulator terpisah untuk data uji.
+Pada Linux atau macOS gunakan `./gradlew`. APK debug ada di `app/build/outputs/apk/debug/app-debug.apk`. **Personal Life (debug)** memakai `com.personallife.app.debug` agar dapat dipasang bersama rilis `com.personallife.app`. Data masing-masing terpisah. Build debug Tahap 1 masih memakai ID lama dan tidak dihapus atau dimigrasi otomatis.
 
-Untuk menguji navigasi di Windows dengan Maestro dan emulator aktif, jalankan `.\scripts\verify.ps1 -Flow 00_smoke`. Skrip membersihkan data aplikasi **di emulator**. Hasil uji berada di `build/maestro/`.
+Di Windows, Executor hanya menjalankan verifikasi di `emulator-5554`. Maestro membersihkan data aplikasi debug di emulator itu. Laporan dan screenshot ada di `build/maestro/`. Hindari perintah instalasi atau pengujian Gradle yang memilih semua perangkat tersambung.
+
+Khusus pemilik, jalankan `.\scripts\install-phone.ps1 -Device <serial-HP>` untuk memasang atau memperbarui APK debug di satu HP tanpa membuka aplikasi atau menghapus datanya. Skrip memisahkan build dari instalasi dengan `adb -s` agar perangkat lain tidak ikut terpasang. Jika pemilik menjalankan `verify.ps1` dengan serial fisik, hanya `-AllowPhysical` disertai konfirmasi ketik di terminal interaktif yang diterima. Jalur itu hanya memasang APK dan tidak menjalankan Maestro.
 
 ## Dokumentasi
 
