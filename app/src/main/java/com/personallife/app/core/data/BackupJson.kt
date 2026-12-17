@@ -17,7 +17,7 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
     )
 
     suspend fun export(): String = withContext(Dispatchers.IO) {
-        val root = JSONObject().put("format", 1).put("schema", 2)
+        val root = JSONObject().put("format", 1).put("schema", 3)
         database.runInTransaction {
             val db = database.openHelper.writableDatabase
             for (table in tables) {
@@ -46,7 +46,7 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
 
     suspend fun restore(json: String) = withContext(Dispatchers.IO) {
         val root = JSONObject(json)
-        require(root.getInt("format") == 1 && root.getInt("schema") == 2)
+        require(root.getInt("format") == 1 && root.getInt("schema") == 3)
         require(tables.all { root.optJSONArray(it) != null })
         database.runInTransaction {
             val db = database.openHelper.writableDatabase
@@ -70,6 +70,7 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
                 require(!path.startsWith('/') && ".." !in path && '\\' !in path)
             }
             if (table == "tasks") {
+                require(row.isNull("anchorDay") || row.getInt("anchorDay") in 1..31)
                 require(row.getString("title").isNotBlank() && row.getString("title").length <= 150)
                 require(row.getInt("minute") in 0..1439)
                 require(row.isNull("reminderMinutes") || row.getInt("reminderMinutes") in listOf(0, 15, 60))

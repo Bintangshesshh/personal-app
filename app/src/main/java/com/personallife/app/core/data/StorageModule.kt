@@ -6,6 +6,10 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import com.personallife.app.core.data.task.TaskDao
+import com.personallife.app.core.data.task.AndroidReminders
+import com.personallife.app.core.data.task.ReminderScheduler
+import com.personallife.app.core.data.task.RoomTasks
+import com.personallife.app.core.data.task.TaskRepository
 import com.personallife.app.core.data.you.LocalSettings
 import com.personallife.app.core.data.you.SettingsRepository
 import dagger.Module
@@ -20,6 +24,12 @@ private val Context.settings by preferencesDataStore("settings")
 @Module
 @InstallIn(SingletonComponent::class)
 object StorageModule {
+    @Provides
+    fun reminders(local: AndroidReminders): ReminderScheduler = local
+
+    @Provides
+    fun taskRepository(local: RoomTasks): TaskRepository = local
+
     @Provides
     fun notes(database: LifeDatabase): com.personallife.app.core.data.journal.NoteRepository = database.notes()
 

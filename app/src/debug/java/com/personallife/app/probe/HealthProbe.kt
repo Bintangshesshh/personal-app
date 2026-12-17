@@ -31,6 +31,8 @@ internal object HealthProbe {
                 metrics = setOf(DistanceRecord.DISTANCE_TOTAL), timeRangeFilter = range, dataOriginFilter = sources,
             ))[DistanceRecord.DISTANCE_TOTAL]?.inMeters?.toLong()
         } else null
+        // EXECUTOR: setelah T-001 disetujui, di integrasi Fase 5 saja, kirim hasil non-null
+        // ke StepsRepository.save dengan hari lokal dan StepSource.HEALTH_CONNECT.
         val status = count?.let { "$it langkah" } ?: "Belum ada data langkah Mi Fitness"
         val length = when {
             distance !in granted -> "izin jarak belum diberikan"

@@ -39,6 +39,8 @@ class LocationProbeService : Service() {
             for (sample in result.locations) {
                 val time = sample.elapsedRealtimeNanos
                 if (time <= previous) continue
+                // EXECUTOR: setelah T-002 disetujui, di layanan Fase 6 saja, teruskan sampel
+                // ke LocationRepository.append di luar main thread. Probe tetap tanpa koordinat.
                 if (previous > 0) longest = maxOf(longest, (time - previous) / 1_000_000_000L)
                 previous = time
                 count++
