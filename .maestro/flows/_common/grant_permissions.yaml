@@ -1,0 +1,6 @@
+appId: com.personallife.app
+---
+- setPermissions:
+    permissions:
+      location: allow
+      notifications: allow

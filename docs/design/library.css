@@ -1,0 +1,32 @@
+
+body.library{margin:0;background:var(--group);padding:0 var(--g) 64px}
+.library main{max-width:1136px;margin:auto}
+.library header{display:flex;justify-content:space-between;align-items:center;padding-block:36px 24px;gap:16px;flex-wrap:wrap}
+.library .brand{font-size:15px;color:var(--secondary);margin-bottom:6px}
+.library h1{font-size:clamp(32px,5vw,48px)}
+.library h2.section{font-size:25px;margin:36px 0 16px}
+.library .seg{min-width:215px}
+.library .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+.library .sample{min-width:0;display:flex;flex-direction:column;gap:12px}
+.library .swatches{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.swatch{display:flex;gap:8px;align-items:center;font-size:13px}
+.swatch i{width:32px;height:32px;border-radius:9px;box-shadow:inset 0 0 0 1px var(--hair)}
+.library .spec{display:grid;gap:12px;background:var(--paper);border-radius:var(--r);padding:20px}
+.library .caption{padding:0}.size{font-size:var(--foot);color:var(--secondary);flex:none}
+.library .grid.tokens{align-items:stretch}
+.library .field input{max-width:52%}
+.library #tabs{border-radius:18px;overflow:hidden}
+.library .sheetDemo{position:relative;overflow:hidden;background:var(--check);padding-top:54px;border-radius:20px}
+.library #sheet{padding-bottom:20px;max-height:none}
+.library #sheet .bar{position:static}
+.library .ring{width:100px}
+.library .card .segment{padding-top:16px}
+.library .keyrow span{display:grid;place-items:center;background:var(--keycap);border-radius:5px;padding:7px 0;width:8.65%;font-size:15px;box-shadow:0 1px 1px #0004}
+.library .keyrow .space{width:55%}
+#keys{display:grid;border-radius:14px;background:var(--key);padding-bottom:10px}
+.library .primary{min-height:44px}
+.library .taskrow .name{font-size:14px}
+.library .stepper button{width:44px}
+.library .preview{display:flex;justify-content:center;align-items:center;border-radius:20px;height:116px;background:var(--paper)}
+@media(max-width:1080px){.library .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:730px){.library .grid{grid-template-columns:minmax(0,1fr)}.library main{max-width:410px}.library header{padding-top:22px}}

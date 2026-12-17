@@ -1,0 +1,44 @@
+appId: com.personallife.app
+name: Navigasi lima tab
+---
+- runFlow: _common/launch_clean.yaml
+- assertVisible:
+    id: tab_home
+- assertVisible:
+    id: tab_journal
+- assertVisible:
+    id: tab_task
+- assertVisible:
+    id: tab_fitness
+- assertVisible:
+    id: tab_you
+- tapOn:
+    id: tab_home
+- assertVisible:
+    id: home_screen
+- takeScreenshot: smoke_home
+- tapOn:
+    id: tab_journal
+- assertVisible:
+    id: journal_screen
+- takeScreenshot: smoke_journal
+- tapOn:
+    id: tab_task
+- assertVisible:
+    id: task_screen
+- takeScreenshot: smoke_task
+- tapOn:
+    id: tab_fitness
+- assertVisible:
+    id: fitness_screen
+- takeScreenshot: smoke_fitness
+- tapOn:
+    id: tab_you
+- assertVisible:
+    id: you_screen
+- takeScreenshot: smoke_you
+- tapOn:
+    id: tab_home
+- assertVisible:
+    id: home_screen
+- takeScreenshot: smoke_home

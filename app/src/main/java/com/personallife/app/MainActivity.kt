@@ -1,0 +1,34 @@
+package com.personallife.app
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.personallife.app.core.ui.AppViewModel
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import com.personallife.app.core.designsystem.LifeTheme
+import com.personallife.app.core.ui.LifeNavigation
+import dagger.hilt.android.AndroidEntryPoint
+
+@AndroidEntryPoint
+class MainActivity : ComponentActivity() {
+    private val viewModel by viewModels<AppViewModel>()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            Box(Modifier.semantics { testTagsAsResourceId = true }) {
+                val state by viewModel.state.collectAsStateWithLifecycle()
+                LifeTheme(state.theme.isDark(isSystemInDarkTheme())) { LifeNavigation() }
+            }
+        }
+    }
+}

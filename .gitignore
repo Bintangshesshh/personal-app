@@ -1,0 +1,32 @@
+# Local instructions and Open Design exports
+/ARCHITECT_PROMPT.md
+/MAESTRO_ADDENDUM.md
+/Pustaka-Komponen.zip
+/Desain-Personal-Life-App.zip
+/Pustaka-Komponen/
+/Desain-Personal-Life-App/
+
+# Android Studio and local SDK settings
+/.idea/
+*.iml
+/local.properties
+/.android/
+
+# Gradle and Android build outputs
+.gradle/
+.kotlin/
+build/
+.cxx/
+.externalNativeBuild/
+*.apk
+*.aab
+
+# Local signing credentials
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.keystore.b64
+*.jks.b64
+keystore.properties
+signing.properties

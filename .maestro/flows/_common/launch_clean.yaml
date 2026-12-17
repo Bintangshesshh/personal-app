@@ -1,0 +1,6 @@
+appId: com.personallife.app
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: deny
