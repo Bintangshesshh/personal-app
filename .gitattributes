@@ -1,5 +1,6 @@
 * text=auto
 gradlew text eol=lf
+.githooks/* text eol=lf
 gradlew.bat text eol=crlf
 docs/design/** -text
 *.jar binary
