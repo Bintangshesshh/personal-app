@@ -1,12 +1,104 @@
 package com.personallife.app.feature.home
 
-import androidx.compose.runtime.Composable
-import com.personallife.app.core.designsystem.LargeTitleScaffold
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import com.personallife.app.core.designsystem.*
 import com.personallife.app.core.ui.Tab
 import com.personallife.app.core.ui.TestTags
+import com.personallife.app.feature.task.*
 
 @Composable
-fun HomeScreen() {
-    val tab = Tab.HOME
-    LargeTitleScaffold(tab.label, TestTags.screen(tab)) {}
+fun HomeScreen(state: TaskUiState, send: (TaskEvent) -> Unit, allTasks: () -> Unit) {
+    val context = LocalContext.current
+    val focus = LocalFocusManager.current
+    var input by remember { mutableStateOf(state.quick) }
+    LaunchedEffect(state.expanded) {
+        if (!state.expanded) input = ""
+    }
+    val colors = MaterialTheme.colorScheme
+    LargeTitleScaffold("Home", TestTags.screen(Tab.HOME)) {
+        Column(Modifier.imePadding().verticalScroll(rememberScrollState())) {
+            AppCard {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Tugas", Modifier.weight(1f).testTag(TestTags.HOME_TASK_HEADING)
+                        .pointerInput(focus) { detectTapGestures { focus.clearFocus() } },
+                        style = MaterialTheme.typography.titleLarge)
+                    TextButton(allTasks, Modifier.testTag(TestTags.ALL_TASKS)) { Text("Lihat semua", color = colors.secondary) }
+                }
+                val upcoming = state.upcoming
+                if (upcoming.isEmpty()) EmptyState("Tidak ada tugas 🎉", TestTags.HOME_TASK_EMPTY)
+                upcoming.forEach { task ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TaskRow(task, state.today, compact = true, send)
+                    }
+                }
+                HorizontalDivider()
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    BasicTextField(
+                        value = input,
+                        onValueChange = { input = it.take(150); send(TaskEvent.Quick(input)) },
+                        modifier = Modifier.weight(1f).testTag(TestTags.HOME_TASK_INPUT)
+                            .onFocusChanged { if (it.isFocused && !state.expanded) send(TaskEvent.Quick(input)) },
+                        enabled = !state.busy, singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
+                        cursorBrush = SolidColor(colors.primary),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { send(TaskEvent.QuickAdd) }),
+                        decorationBox = { inner ->
+                            Box(Modifier.fillMaxWidth().heightIn(min = Spacing.touch), contentAlignment = Alignment.CenterStart) {
+                                if (input.isEmpty()) Text("Tambah tugas…", color = colors.onSurfaceVariant)
+                                inner()
+                            }
+                        },
+                    )
+                    FilledIconButton(
+                        { send(if (state.quick.isBlank()) TaskEvent.Quick("") else TaskEvent.QuickAdd) },
+                        Modifier.testTag(TestTags.HOME_TASK_ADD),
+                    ) { Text("+", style = MaterialTheme.typography.titleLarge) }
+                }
+                if (state.expanded) {
+                    val day = state.quickDay ?: state.today
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("Hari ini", "Besok", if (day > state.today + 1) dayLabel(day, state.today) else "Pilih tanggal")
+                            .forEachIndexed { index, label ->
+                                FilterChip(
+                                    selected = minOf(day - state.today, 2L) == index.toLong(),
+                                    onClick = {
+                                        if (index < 2) send(TaskEvent.Date(state.today + index))
+                                        else pickDate(context, day, true) { send(TaskEvent.Date(it)) }
+                                    },
+                                    label = { Text(label, style = MaterialTheme.typography.bodySmall) },
+                                    modifier = Modifier.testTag(TestTags.quickDate(index)),
+                                )
+                            }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        TextButton({ send(TaskEvent.CancelQuick) }, Modifier.testTag(TestTags.QUICK_CANCEL)) { Text("Batal") }
+                        Button({ send(TaskEvent.QuickAdd) }, Modifier.testTag(TestTags.HOME_TASK_SEND), enabled = !state.busy) {
+                            Text("Kirim")
+                        }
+                    }
+                    Spacer(Modifier.height(Spacing.unit))
+                }
+                if (state.editor == null) state.error?.let { Text(it, color = colors.error) }
+            }
+        }
+    }
 }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.personallife.app.core.ui.AppViewModel
+import com.personallife.app.feature.task.TaskViewModel
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
@@ -20,6 +21,7 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val viewModel by viewModels<AppViewModel>()
+    private val tasks by viewModels<TaskViewModel>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -27,7 +29,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             Box(Modifier.semantics { testTagsAsResourceId = true }) {
                 val state by viewModel.state.collectAsStateWithLifecycle()
-                LifeTheme(state.theme.isDark(isSystemInDarkTheme())) { LifeNavigation() }
+                LifeTheme(state.theme.isDark(isSystemInDarkTheme())) { LifeNavigation(tasks) }
             }
         }
     }
