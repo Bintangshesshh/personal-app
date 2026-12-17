@@ -1,0 +1,27 @@
+appId: com.personallife.app.debug
+name: Atur tiga slot dan jam makan
+---
+- runFlow: ../_common/launch_clean.yaml
+- tapOn:
+    id: tab_fitness
+- tapOn:
+    id: fitness_nutrition
+- assertVisible:
+    id: nutrition_morning_time
+- assertVisible:
+    id: nutrition_midday_time
+- scrollUntilVisible:
+    element:
+      id: nutrition_evening_time
+    direction: DOWN
+- assertVisible:
+    id: nutrition_evening_skip
+- scrollUntilVisible:
+    element:
+      id: nutrition_morning_skip
+    direction: UP
+- tapOn:
+    id: nutrition_morning_skip
+- assertVisible:
+    id: nutrition_morning_skipped
+- takeScreenshot: nutrition_slots

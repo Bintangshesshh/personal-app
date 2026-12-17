@@ -1,0 +1,78 @@
+appId: com.personallife.app.debug
+name: Tambah cepat, selesai, edit, filter dan hapus
+---
+- runFlow: _common/launch_clean.yaml
+- tapOn:
+    id: home_task_input
+- inputText: "Belajar Kotlin"
+- assertVisible: ".*Belajar Kotlin.*"
+- tapOn:
+    id: home_task_heading
+- assertVisible: ".*Belajar Kotlin.*"
+- assertVisible:
+    id: home_task_date_2
+- tapOn:
+    id: home_task_send
+- assertVisible:
+    id: home_task_row_.*
+- takeScreenshot: home_added
+- assertVisible: ".*Belajar Kotlin.*"
+- tapOn:
+    id: home_task_check_.*
+- assertVisible:
+    id: home_task_empty
+- tapOn:
+    id: tab_task
+- tapOn:
+    id: task_completed
+- assertVisible:
+    id: task_row_.*
+- tapOn:
+    id: task_check_.*
+- tapOn:
+    id: task_today
+- tapOn:
+    id: task_row_.*
+- tapOn:
+    id: task_title
+- eraseText
+- inputText: "Belajar Room"
+- assertVisible: ".*Belajar Room.*"
+- tapOn:
+    id: task_heading
+- assertVisible: ".*Belajar Room.*"
+- tapOn:
+    id: task_priority
+- tapOn:
+    id: task_priority_0
+- takeScreenshot: task_edit
+- tapOn:
+    id: task_save
+- tapOn:
+    id: task_filter_priority
+- tapOn:
+    id: task_filter_priority_3
+- assertVisible:
+    id: task_empty
+- tapOn:
+    id: task_filter_priority
+- tapOn:
+    id: task_filter_priority_1
+- assertVisible: ".*Belajar Room.*"
+- takeScreenshot: task_filtered
+- launchApp
+- tapOn:
+    id: tab_home
+- tapOn:
+    id: home_task_row_.*
+- scrollUntilVisible:
+    element:
+      id: task_delete
+    direction: DOWN
+- tapOn:
+    id: task_delete
+- tapOn:
+    id: task_confirm
+- assertVisible:
+    id: home_task_empty
+- takeScreenshot: task_deleted

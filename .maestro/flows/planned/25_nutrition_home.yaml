@@ -1,0 +1,30 @@
+appId: com.personallife.app.debug
+name: Hubungkan ring kalori Home ke Nutrisi
+---
+- runFlow: ../_common/launch_clean.yaml
+- tapOn:
+    id: tab_fitness
+- tapOn:
+    id: fitness_nutrition
+- tapOn:
+    id: nutrition_morning_add
+- tapOn:
+    id: food_name
+- inputText: "Roti"
+- hideKeyboard
+- tapOn:
+    id: food_calories
+- inputText: "80"
+- hideKeyboard
+- tapOn:
+    id: food_save
+- tapOn:
+    id: tab_home
+- assertVisible:
+    id: home_calories
+- assertVisible: ".*80.*"
+- tapOn:
+    id: home_calories
+- assertVisible:
+    id: nutrition_total_80
+- takeScreenshot: nutrition_home

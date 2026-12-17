@@ -2,6 +2,10 @@ package com.personallife.app.core.ui
 
 /** Stable Compose IDs for Maestro. Never derive IDs from translated labels or user data. */
 object TestTags {
+    const val PROBE = "you_probe"
+    const val HEALTH = "probe_health"
+    const val COUNTER = "probe_counter"
+    const val LOCATION = "probe_location"
     const val GALLERY = "gallery_screen"
     const val THEMES = "gallery_themes"
     const val LIGHT = "gallery_light"
@@ -18,12 +22,25 @@ object TestTags {
     fun sampleCheck(index: Int) = "gallery_check_$index"
 
     fun tab(tab: Tab) = "tab_${tab.route}"
+    fun link(page: Destination) = page.path.replace('/', '_')
+    fun section(key: String) = "fitness_$key"
+    const val JOURNAL_NEW = "journal_new"
     fun screen(tab: Tab) = "${tab.route}_screen"
     const val HOME_TASK_INPUT = "home_task_input"
+    const val HOME_TASK_HEADING = "home_task_heading"
     const val HOME_TASK_ADD = "home_task_add"
     const val HOME_TASK_SEND = "home_task_send"
     const val HOME_TASK_EMPTY = "home_task_empty"
     fun homeTaskCheck(id: Long) = "home_task_check_$id"
     const val TASK_COMPLETED = "task_completed"
+    const val ALL_TASKS = "home_task_all"
+    const val TASK_ADD = "task_add"
+    const val QUICK_CANCEL = "home_task_cancel"
+    fun quickDate(index: Int) = "home_task_date_$index"
+    fun taskCheck(id: Long) = "task_check_$id"
+    fun taskRow(compact: Boolean, id: Long) = if (compact) "home_task_row_$id" else "task_row_$id"
+    fun taskGroup(index: Int) = listOf("task_today", "task_future", TASK_COMPLETED)[index]
+    fun task(key: String) = "task_$key"
+    fun option(tag: String, index: Int) = "${tag}_$index"
     const val NUTRITION_MORNING_SKIP = "nutrition_morning_skip"
 }

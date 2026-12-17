@@ -1,6 +1,6 @@
 # Personal Life
 
-Aplikasi Android pribadi untuk catatan, tugas, dan aktivitas harian. Data disimpan di perangkat. Proyek masih pada tahap fondasi, dengan lima tab untuk menguji navigasi.
+Aplikasi Android pribadi untuk catatan, tugas, dan aktivitas harian. Data disimpan di perangkat. Home dan Task berbagi daftar tugas lokal. Jurnal, Fitness dan You memiliki rute sementara untuk pengembangan bertahap.
 
 ## Menjalankan proyek
 
@@ -18,6 +18,8 @@ Di Windows, Executor hanya menjalankan verifikasi di `emulator-5554`. Maestro me
 Khusus pemilik, jalankan `.\scripts\install-phone.ps1 -Device <serial-HP>` untuk memasang atau memperbarui APK debug di satu HP tanpa membuka aplikasi atau menghapus datanya. Skrip memisahkan build dari instalasi dengan `adb -s` agar perangkat lain tidak ikut terpasang. Jika pemilik menjalankan `verify.ps1` dengan serial fisik, hanya `-AllowPhysical` disertai konfirmasi ketik di terminal interaktif yang diterima. Jalur itu hanya memasang APK dan tidak menjalankan Maestro.
 
 ## Dokumentasi
+
+- [Uji manual Xiaomi untuk Mi Fitness dan lokasi latar belakang](docs/PROBE.md)
 
 - [Arsitektur, data, desain, dan proses rilis](docs/INDEX.md)
 - [Spesifikasi aplikasi](AGENTS.md)

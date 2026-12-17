@@ -11,38 +11,58 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import com.personallife.app.core.designsystem.AppBottomBar
 import com.personallife.app.feature.fitness.FitnessScreen
 import com.personallife.app.feature.home.HomeScreen
 import com.personallife.app.feature.journal.JournalScreen
-import com.personallife.app.feature.task.TaskScreen
+import com.personallife.app.feature.task.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.personallife.app.feature.you.YouScreen
 
 @Composable
-fun LifeNavigation() {
+fun LifeNavigation(tasks: TaskViewModel) {
+    val state by tasks.state.collectAsStateWithLifecycle()
     val nav = rememberNavController()
     val current by nav.currentBackStackEntryAsState()
-    val selected = Tab.entries.find { it.route == current?.destination?.route } ?: Tab.HOME
-    Scaffold(
-        bottomBar = {
-            AppBottomBar(selected) { tab ->
-                if (tab != selected) nav.navigate(tab.route) {
-                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                    restoreState = true
-                    launchSingleTop = true
-                }
-            }
-        },
-    ) { insets ->
+    val route = current?.destination?.route
+    val selected = Tab.entries.find { it.route == route?.substringBefore('/') } ?: Tab.HOME
+    fun open(page: Destination) = nav.navigate(page.route()) { launchSingleTop = true }
+    fun select(tab: Tab) {
+        if (tab == selected && route != tab.route) {
+            nav.popBackStack(tab.route, false)
+        } else if (tab != selected) nav.navigate(tab.route) {
+            popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+            restoreState = true
+            launchSingleTop = true
+        }
+    }
+    state.editor?.let { TaskEditor(it, state, tasks::onEvent) }
+    Scaffold(bottomBar = { AppBottomBar(selected) { select(it) } }) { insets ->
         NavHost(
             nav, startDestination = Tab.HOME.route,
             modifier = Modifier.padding(insets).consumeWindowInsets(insets),
         ) {
-            composable(Tab.HOME.route) { HomeScreen() }
-            composable(Tab.JOURNAL.route) { JournalScreen() }
-            composable(Tab.TASK.route) { TaskScreen() }
-            composable(Tab.FITNESS.route) { FitnessScreen() }
-            composable(Tab.YOU.route) { YouScreen() }
+            composable(Tab.HOME.route) {
+                HomeScreen(state, tasks::onEvent) {
+                    tasks.onEvent(TaskEvent.Filter(null, null))
+                    tasks.onEvent(TaskEvent.Group(state.upcoming.firstOrNull()?.let(state::groupFor) ?: TaskGroup.TODAY))
+                    select(Tab.TASK)
+                }
+            }
+            composable(Tab.JOURNAL.route) { JournalScreen { open(Destination.NOTE) } }
+            composable(Tab.TASK.route) { TaskScreen(state, tasks::onEvent) }
+            composable(Tab.FITNESS.route) { FitnessScreen(::open) }
+            composable(Tab.YOU.route) { YouScreen(::open) }
+            Destination.entries.forEach { page ->
+                composable(page.pattern, arguments = listOf(navArgument("id") {
+                    type = NavType.LongType
+                    defaultValue = 0L
+                })) {
+                    Placeholder(page, ::open) { nav.popBackStack() }
+                }
+            }
         }
     }
 }

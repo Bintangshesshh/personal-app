@@ -1,0 +1,33 @@
+appId: com.personallife.app.debug
+name: Kelola pin, tag dan hapus catatan
+---
+- runFlow: ../_common/launch_clean.yaml
+- tapOn:
+    id: tab_journal
+- tapOn:
+    id: journal_new
+- tapOn:
+    id: editor_title
+- inputText: "Ide"
+- hideKeyboard
+- tapOn:
+    id: editor_pin
+- tapOn:
+    id: editor_tag
+- tapOn:
+    id: editor_tag_idea
+- tapOn:
+    id: editor_back
+- tapOn:
+    id: journal_tag_idea
+- assertVisible:
+    id: journal_pinned
+- tapOn:
+    id: journal_row_.*
+- tapOn:
+    id: editor_delete
+- tapOn:
+    id: editor_confirm
+- assertVisible:
+    id: journal_empty
+- takeScreenshot: journal_pin

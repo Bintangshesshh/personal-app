@@ -1,0 +1,28 @@
+appId: com.personallife.app.debug
+name: Hubungkan editor dan autosave lokal
+---
+- runFlow: ../_common/launch_clean.yaml
+- tapOn:
+    id: tab_journal
+- tapOn:
+    id: journal_new
+- tapOn:
+    id: editor_title
+- inputText: "Pagi"
+- hideKeyboard
+- tapOn:
+    id: editor_body
+- inputText: "Jalan"
+- hideKeyboard
+- tapOn:
+    id: editor_back
+- assertVisible:
+    id: journal_row_.*
+- launchApp
+- tapOn:
+    id: tab_journal
+- assertVisible: ".*Pagi.*"
+- tapOn:
+    id: journal_row_.*
+- assertVisible: ".*Jalan.*"
+- takeScreenshot: journal_edit

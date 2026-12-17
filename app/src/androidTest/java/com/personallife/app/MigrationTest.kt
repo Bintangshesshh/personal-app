@@ -21,11 +21,13 @@ class MigrationTest {
             )
             close()
         }
-        helper.runMigrationsAndValidate(file, 2, true).use { db ->
-            db.query("SELECT title, reminderMinutes FROM tasks").use {
+        helper.runMigrationsAndValidate(file, 3, true).use { db ->
+            db.query("SELECT title, reminderMinutes, anchorDay, generatedFrom FROM tasks").use {
                 assertTrue(it.moveToFirst())
                 assertEquals("Belajar", it.getString(0))
                 assertTrue(it.isNull(1))
+                assertTrue(it.isNull(2))
+                assertTrue(it.isNull(3))
                 assertFalse(it.moveToNext())
             }
         }

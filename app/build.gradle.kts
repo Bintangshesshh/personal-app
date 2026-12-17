@@ -56,6 +56,8 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.preview)
     debugImplementation(libs.compose.tooling)
+    debugImplementation(libs.health)
+    debugImplementation(libs.location)
     implementation(libs.material3)
     implementation(libs.navigation)
     implementation(libs.lifecycle.runtime)

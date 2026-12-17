@@ -1,0 +1,16 @@
+appId: com.personallife.app.debug
+name: Lampirkan foto lokal dengan pemilih sistem
+---
+- runFlow: ../_common/launch_clean.yaml
+- tapOn:
+    id: tab_journal
+- tapOn:
+    id: journal_new
+- tapOn:
+    id: editor_photo
+- back
+- assertVisible:
+    id: editor_body
+- assertNotVisible:
+    id: editor_attachment_.*
+- takeScreenshot: journal_photo

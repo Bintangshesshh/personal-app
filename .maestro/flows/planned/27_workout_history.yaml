@@ -1,0 +1,41 @@
+appId: com.personallife.app.debug
+name: Simpan sesi dan tampilkan riwayat
+---
+- runFlow: ../_common/launch_clean.yaml
+- tapOn:
+    id: tab_fitness
+- tapOn:
+    id: fitness_workout
+- tapOn:
+    id: workout_start
+- tapOn:
+    id: workout_add
+- tapOn:
+    id: workout_name_0
+- inputText: "Squat"
+- hideKeyboard
+- tapOn:
+    id: workout_sets_0
+- eraseText
+- inputText: "3"
+- hideKeyboard
+- tapOn:
+    id: workout_reps_0
+- eraseText
+- inputText: "8"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: workout_finish
+    direction: DOWN
+- tapOn:
+    id: workout_finish
+- launchApp
+- tapOn:
+    id: tab_fitness
+- tapOn:
+    id: fitness_workout
+- assertVisible:
+    id: workout_history
+- assertVisible: ".*Squat.*"
+- takeScreenshot: workout_history

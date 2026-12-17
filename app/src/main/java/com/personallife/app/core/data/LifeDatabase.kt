@@ -24,10 +24,18 @@ import com.personallife.app.core.data.you.QuickApp
         MealEntry::class, Food::class, WorkoutSession::class, WorkoutExercise::class,
         StepsDaily::class, LocationPoint::class, QuickApp::class, FavoriteContact::class,
     ],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
     exportSchema = true,
 )
 abstract class LifeDatabase : RoomDatabase() {
     abstract fun tasks(): TaskDao
+    abstract fun notes(): com.personallife.app.core.data.journal.NoteDao
+    abstract fun moods(): com.personallife.app.core.data.journal.MoodDao
+    abstract fun meals(): com.personallife.app.core.data.fitness.MealDao
+    abstract fun workouts(): com.personallife.app.core.data.fitness.WorkoutDao
+    abstract fun steps(): com.personallife.app.core.data.fitness.StepsDao
+    abstract fun points(): com.personallife.app.core.data.fitness.LocationDao
+    abstract fun apps(): com.personallife.app.core.data.you.QuickAppDao
+    abstract fun contacts(): com.personallife.app.core.data.you.FavoriteContactDao
 }

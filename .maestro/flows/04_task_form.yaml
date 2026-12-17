@@ -1,0 +1,60 @@
+appId: com.personallife.app.debug
+name: Tugas berulang dari formulir lengkap
+---
+- runFlow: _common/launch_clean.yaml
+- tapOn:
+    id: home_task_all
+- tapOn:
+    id: task_add
+- tapOn:
+    id: task_save
+- assertVisible: "Isi judul tugas."
+- tapOn:
+    id: task_title
+- inputText: "Olahraga"
+- assertVisible: ".*Olahraga.*"
+- tapOn:
+    id: task_heading
+- assertVisible: ".*Olahraga.*"
+- tapOn:
+    id: task_category
+- tapOn:
+    id: task_category_3
+- tapOn:
+    id: task_repeat
+- tapOn:
+    id: task_repeat_1
+- tapOn:
+    id: task_notes
+- inputText: "Jalan pagi"
+- assertVisible: ".*Jalan pagi.*"
+- tapOn:
+    id: task_heading
+- assertVisible: ".*Jalan pagi.*"
+- tapOn:
+    id: task_save
+- assertVisible:
+    id: task_row_.*
+- tapOn:
+    id: task_check_.*
+- tapOn:
+    id: task_future
+- assertVisible:
+    id: task_row_.*
+- takeScreenshot: task_next
+- tapOn:
+    id: task_completed
+- tapOn:
+    id: task_check_.*
+- tapOn:
+    id: task_future
+- assertVisible:
+    id: task_empty
+- tapOn:
+    id: task_today
+- assertVisible:
+    id: task_row_.*
+- tapOn:
+    id: tab_home
+- assertVisible:
+    id: home_task_row_.*
