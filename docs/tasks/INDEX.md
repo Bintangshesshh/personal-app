@@ -16,13 +16,15 @@ Status mengikuti `todo → in-progress → in-review → done`. Hanya PR terbuka
 
 ## Fase 1 · design-system (Tahap 2 Architect)
 
+[PR fitur di GitHub](https://github.com/Bintangshesshh/personal-app/pulls?q=is%3Apr+head%3Afeat%2Fdesign-system) · Verifikasi melalui `gh pr view feat/design-system --json number,state`.
+
 | ID | Tugas | Branch | Dependensi | Status |
 | --- | --- | --- | --- | --- |
-| [T-006](T-006.md) | Pisahkan APK debug dan batasi verifikasi ke emulator | `feat/design-system` | none | in-progress |
-| [T-007](T-007.md) | Terapkan alur PR dan penjaga push ke main | `feat/design-system` | T-006 | in-progress |
-| [T-008](T-008.md) | Susun papan fitur dan panduan uji Xiaomi | `feat/design-system` | T-007 | in-progress |
-| [T-009](T-009.md) | Lengkapi delapan komponen Compose | `feat/design-system` | T-008 | todo |
-| [T-010](T-010.md) | Uji galeri komponen dua tema | `feat/design-system` | T-009 | todo |
+| [T-006](T-006.md) | Pisahkan APK debug dan batasi verifikasi ke emulator | `feat/design-system` | none | in-review |
+| [T-007](T-007.md) | Terapkan alur PR dan penjaga push ke main | `feat/design-system` | T-006 | in-review |
+| [T-008](T-008.md) | Susun papan fitur dan panduan uji Xiaomi | `feat/design-system` | T-007 | in-review |
+| [T-009](T-009.md) | Lengkapi delapan komponen Compose | `feat/design-system` | T-008 | in-review |
+| [T-010](T-010.md) | Uji galeri komponen dua tema | `feat/design-system` | T-009 | in-review |
 
 ## Fase 1 · cek-fondasi
 
