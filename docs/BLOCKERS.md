@@ -20,6 +20,7 @@ Jangan menyalin data contoh ke database produksi. Tunda kontrol atau layar yang 
 
 - **Fase 0 / 5** — Belum ada bukti sumber langkah dan jarak Mi Fitness di Health Connect. Catat asal data dan hasil pembandingan pada hari yang sama, tanpa menyalin riwayat kesehatan ke Git. Uji sensor HP secara terpisah. Jangan mulai fase 5 sebelum sumber terverifikasi.
 - **Fase 0 / 6** — Uji lokasi saat layar mati dan ketika aplikasi berada di latar belakang di HyperOS/MIUI. Emulator tidak membuktikan kebijakan baterai Xiaomi.
+- **Fase 0 / launcher** — Tunggu build spike khusus debug dan [hasil manual pemilik](SPIKE_LAUNCHER.md). Belum ada keputusan mengenai v1.3. Kembalikan launcher bawaan sebelum melanjutkan.
 - **Fase 7** — Periksa pembukaan aplikasi terpasang dan tautan kontak dengan perangkat yang memiliki aplikasi tujuan. Jangan mengirim pesan.
 
 ## Catatan Executor
