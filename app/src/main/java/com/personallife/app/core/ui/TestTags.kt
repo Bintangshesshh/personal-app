@@ -25,6 +25,12 @@ object TestTags {
     fun link(page: Destination) = page.path.replace('/', '_')
     fun section(key: String) = "fitness_$key"
     const val JOURNAL_NEW = "journal_new"
+    const val JOURNAL_SEARCH = "journal_search"
+    const val JOURNAL_EMPTY = "journal_empty"
+    const val JOURNAL_LIST = "journal_list"
+    const val JOURNAL_TAG_ALL = "journal_tag_all"
+    fun journalTag(id: Long) = "journal_tag_$id"
+    fun journalRow(id: Long) = "journal_row_$id"
     fun screen(tab: Tab) = "${tab.route}_screen"
     const val HOME_TASK_INPUT = "home_task_input"
     const val HOME_TASK_HEADING = "home_task_heading"
