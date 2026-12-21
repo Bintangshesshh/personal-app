@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -47,7 +48,6 @@ internal fun RowScope.NoteRow(note: Note, tagName: String?, onClick: () -> Unit 
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (note.pinned) Text("📌 ", style = MaterialTheme.typography.bodySmall)
             Text(
                 note.title.ifBlank { "Tanpa judul" },
                 Modifier.weight(1f),
@@ -129,7 +129,7 @@ private fun TagChips(tags: List<com.personallife.app.core.data.journal.Tag>, sel
                 selected = selected == tag.id,
                 onClick = { onTag(tag.id) },
                 label = { Text(tag.name, style = MaterialTheme.typography.bodySmall) },
-                modifier = Modifier.testTag(TestTags.journalTag(tag.id)),
+                modifier = Modifier.testTag(TestTags.journalTag(tag.id, tag.name)),
             )
         }
     }
@@ -140,20 +140,40 @@ fun JournalScreen(model: JournalViewModel = hiltViewModel(), openNote: (Long) ->
     val state by model.state.collectAsStateWithLifecycle()
     val tab = Tab.JOURNAL
     val names = state.tags.associate { it.id to it.name }
+    val (pinned, recent) = state.notes.partition { it.pinned }
     LargeTitleScaffold(tab.label, TestTags.screen(tab)) {
         SearchField(state.query) { model.onEvent(JournalEvent.Search(it)) }
         TagChips(state.tags, state.filter) { model.onEvent(JournalEvent.Filter(it)) }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             Column(
-                Modifier.fillMaxSize().padding(bottom = 88.dp),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(Spacing.unit),
             ) {
                 if (state.notes.isEmpty()) {
                     AppCard { EmptyState("Tidak ada catatan yang cocok.", TestTags.JOURNAL_EMPTY) }
                 } else {
-                    InsetGroupedList(
-                        state.notes, { it.id }, TestTags.JOURNAL_LIST, "Tidak ada catatan yang cocok.",
-                    ) { note -> NoteRow(note, names[note.tagId]) { openNote(note.id) } }
+                    if (pinned.isNotEmpty()) {
+                        Text(
+                            "Disematkan",
+                            Modifier.testTag(TestTags.JOURNAL_PINNED),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        InsetGroupedList(
+                            pinned, { it.id }, TestTags.JOURNAL_LIST + "_pinned",
+                            "Tidak ada catatan yang cocok.",
+                        ) { note -> NoteRow(note, names[note.tagId]) { openNote(note.id) } }
+                    }
+                    if (recent.isNotEmpty()) {
+                        Text(
+                            "Terbaru",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        InsetGroupedList(
+                            recent, { it.id }, TestTags.JOURNAL_LIST, "Tidak ada catatan yang cocok.",
+                        ) { note -> NoteRow(note, names[note.tagId]) { openNote(note.id) } }
+                    }
                 }
             }
             FloatingActionButton(

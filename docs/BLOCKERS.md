@@ -28,3 +28,11 @@ Jangan menyalin data contoh ke database produksi. Tunda kontrol atau layar yang 
 ## Catatan Executor
 
 Untuk setiap kendala baru, tulis ID, langkah reproduksi, hasil yang diharapkan, hasil aktual, dan upaya yang sudah dicoba. Hindari data pribadi, koordinat, dan rahasia penandatanganan.
+
+### T-018 · Penanda `journal_pinned` tidak dapat dipasang dari file yang diizinkan — selesai/diputuskan pemilik
+
+- **Langkah reproduksi:** jalankan flow `18_journal_pin`. Setelah menekan `editor_pin`, memilih `editor_tag_idea`, kembali lewat `editor_back`, lalu memfilter `journal_tag_idea`, flow memeriksa `assertVisible: id journal_pinned`.
+- **Hasil yang diharapkan:** daftar Jurnal menampilkan penanda atau bagian "Disematkan" dengan ID stabil `journal_pinned`, sesuai desain `flows.js` (`noteList()` memisahkan bagian Disematkan dan Terbaru).
+- **Hasil aktual:** `JournalScreen.kt` dan `NoteRow` saat ini tidak memasang ID `journal_pinned`; keduanya hanya memasang `journal_row_<id>` dan emoji pin. Daftar/tag berada di `JournalScreen.kt`, yang tidak termasuk daftar file yang boleh diubah pada T-018.
+- **Upaya yang sudah dicoba:** menelusuri `TestTags.kt`, `JournalScreen.kt`, `NoteRow`, `InsetGroupedList`, dan flow `18_journal_pin`. Tidak ada ID `journal_pinned` di kode. Saya tidak mengubah `JournalScreen.kt`, tidak mengubah flow, dan tidak menambahkan ID palsu karena di luar lingkup serta akan menebak lokasi UI.
+- **Keputusan pemilik (selesai)** — `JournalScreen.kt`, `JournalViewModel.kt` (bila perlu), dan `TestTags.kt` diizinkan pada T-018. Judul “Disematkan” memakai `journal_pinned` hanya saat ada catatan tersemat yang lolos filter tag dan pencarian. Flow hanya dipindahkan dengan penyesuaian jalur `_common/`.
