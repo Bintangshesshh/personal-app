@@ -16,12 +16,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -110,7 +112,9 @@ class AttachmentTest {
             onEvent(EditorEvent.Attach("image"))
             flush()
         }
-        val items = state.value.attachments
+        val items = withTimeout(5_000) {
+            state.first { it.attachments.size == 2 }.attachments
+        }
         assertEquals(2, items.map { it.relativePath }.distinct().size)
         for (item in items) {
             assertEquals(1L, item.noteId)
