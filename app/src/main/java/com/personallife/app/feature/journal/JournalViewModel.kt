@@ -35,11 +35,14 @@ internal fun visibleNotes(
     (tagId == null || note.tagId == tagId) && matches(note, tagNames[note.tagId].orEmpty(), query)
 }
 
+internal fun notePreview(note: Note): String =
+    RichText.plainText(note.body).ifBlank { if (note.title.isBlank()) "Foto" else "" }
+
 internal fun matches(note: Note, tagName: String, query: String): Boolean {
     val text = query.trim()
     if (text.isEmpty()) return true
     return note.title.contains(text, ignoreCase = true) ||
-        note.body.contains(text, ignoreCase = true) ||
+        RichText.plainText(note.body).contains(text, ignoreCase = true) ||
         tagName.contains(text, ignoreCase = true)
 }
 

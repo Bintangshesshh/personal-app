@@ -63,7 +63,7 @@ internal fun RowScope.NoteRow(note: Note, tagName: String?, onClick: () -> Unit 
             )
         }
         Text(
-            note.body.ifBlank { "Foto" },
+            notePreview(note),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodySmall,
