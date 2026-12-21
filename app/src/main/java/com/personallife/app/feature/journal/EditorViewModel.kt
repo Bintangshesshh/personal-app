@@ -135,7 +135,9 @@ class EditorViewModel @Inject constructor(
         val draft = pending ?: return@withLock
         val revision = pendingRevision
         if (revision <= savedRevision) return@withLock
-        if (draft.title.isBlank() && draft.body.isBlank()) {
+        if (draft.title.isBlank() && RichText.plainText(draft.body).isBlank() &&
+            RichText.decode(draft.body).blocks.none { it.checklist }
+        ) {
             savedRevision = revision
             if (pendingRevision == revision) pending = null
             return@withLock

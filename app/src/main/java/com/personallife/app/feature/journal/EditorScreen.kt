@@ -1,10 +1,10 @@
 package com.personallife.app.feature.journal
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
@@ -22,10 +22,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -33,6 +50,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.personallife.app.core.designsystem.LargeTitleScaffold
 import com.personallife.app.core.designsystem.Spacing
+import com.personallife.app.core.designsystem.RoundCheckbox
+import com.personallife.app.feature.journal.RichText.Block
+import com.personallife.app.feature.journal.RichText.Document
 import com.personallife.app.core.ui.Destination
 import com.personallife.app.core.ui.TestTags
 import kotlinx.coroutines.launch
@@ -77,7 +97,7 @@ fun EditorScreen(
         },
     ) {
         Column(
-            Modifier.fillMaxWidth().weight(1f),
+            Modifier.fillMaxWidth().weight(1f).imePadding(),
             verticalArrangement = Arrangement.spacedBy(Spacing.gap),
         ) {
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -106,14 +126,10 @@ fun EditorScreen(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
-            OutlinedTextField(
-                value = state.note.body,
-                onValueChange = { model.onEvent(EditorEvent.Change(state.note.copy(body = it))) },
-                modifier = Modifier.fillMaxWidth().weight(1f).testTag(TestTags.EDITOR_BODY),
-                placeholder = { Text("Tulis catatan") },
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            )
-            if (state.note.id != 0L) {
+            BodyEditor(state.note.body) { body ->
+                model.onEvent(EditorEvent.Change(state.note.copy(body = body)))
+            }
+            if (state.note.id != 0L && WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
                 TextButton(
                     { model.onEvent(EditorEvent.Delete) },
                     Modifier.fillMaxWidth().testTag(TestTags.EDITOR_DELETE),
@@ -173,4 +189,128 @@ fun EditorScreen(
             },
         )
     }
+}
+
+@Composable
+private fun ColumnScope.BodyEditor(body: String, onChange: (String) -> Unit) {
+    val document = remember(body) { RichText.decode(body) }
+    var input by remember { mutableStateOf(TextFieldValue(document.text)) }
+    val value = if (input.text == document.text) input else TextFieldValue(document.text)
+    val selection = value.selection
+    val start = selection.min
+    val end = selection.max
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    var typingBold by remember { mutableStateOf<Boolean?>(null) }
+    var layout by remember(document.text) { mutableStateOf<TextLayoutResult?>(null) }
+    val checks = document.blocks.withIndex().filter { it.value.checklist }
+    val colors = MaterialTheme.colorScheme
+    val offsets = remember(document.text) {
+        buildList {
+            add(0)
+            document.text.forEachIndexed { i, c -> if (c == '\n') add(i + 1) }
+        }
+    }
+    val styled = remember(document) {
+        buildAnnotatedString {
+            append(document.text)
+            document.blocks.forEachIndexed { line, block ->
+                if (block == Block.HEADING) {
+                    val limit = offsets.getOrNull(line + 1)?.minus(1) ?: length
+                    addStyle(SpanStyle(fontSize = 22.sp, fontWeight = FontWeight.SemiBold), offsets[line], limit)
+                }
+            }
+            document.bold.forEach {
+                addStyle(SpanStyle(fontWeight = FontWeight.Bold), it.first, it.last + 1)
+            }
+        }
+    }
+
+    fun applyFormat(next: Document) {
+        onChange(next.encode())
+        focus.requestFocus()
+        keyboard?.show()
+    }
+
+    Box(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
+        BasicTextField(
+            value = value,
+            onValueChange = { next ->
+                input = next
+                if (next.text != value.text) {
+                    onChange(document.edit(next.text, start, typingBold, next.selection.min).encode())
+                } else if (next.selection != selection) {
+                    typingBold = null
+                }
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp)
+                .padding(start = if (checks.isEmpty()) 0.dp else Spacing.touch)
+                .focusRequester(focus).testTag(TestTags.EDITOR_BODY),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                color = colors.onSurface, lineHeight = if (checks.isEmpty()) 30.sp else 48.sp,
+            ),
+            cursorBrush = SolidColor(colors.primary),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            visualTransformation = { source ->
+                TransformedText(if (source.text == styled.text) styled else source, OffsetMapping.Identity)
+            },
+            onTextLayout = { layout = it },
+            decorationBox = { inner ->
+                Box {
+                    if (value.text.isEmpty()) Text("Tulis catatan", color = colors.onSurfaceVariant)
+                    inner()
+                }
+            },
+        )
+        val size = with(LocalDensity.current) { Spacing.touch.roundToPx() }
+        layout?.let { result ->
+            checks.forEachIndexed { index, (line, block) ->
+                val row = result.getLineForOffset(offsets[line])
+                val top = (result.getLineTop(row) + result.getLineBottom(row) - size) / 2
+                RoundCheckbox(
+                    block == Block.DONE, "Selesai", TestTags.editorCheck(index),
+                    modifier = Modifier.offset { IntOffset(0, top.toInt().coerceAtLeast(0)) },
+                ) { onChange(document.check(line).encode()) }
+            }
+        }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        val block = document.blocks[document.line(start)]
+        FormatTool("Aa", "Judul bagian", TestTags.EDITOR_HEADING, block == Block.HEADING) {
+            applyFormat(document.style(start, end, Block.HEADING))
+        }
+        val strong = typingBold ?: document.bold.any { (if (selection.collapsed) start - 1 else start) in it }
+        FormatTool("B", "Tebal", TestTags.EDITOR_BOLD, strong) {
+            if (selection.collapsed) {
+                typingBold = !strong
+                focus.requestFocus()
+                keyboard?.show()
+            } else {
+                applyFormat(document.toggleBold(start, end))
+            }
+        }
+        FormatTool("☑", "Daftar centang", TestTags.EDITOR_CHECKLIST, block.checklist) {
+            if (selection.collapsed && !block.checklist && start > 0 && value.text[start - 1] != '\n') {
+                val next = value.text.substring(0, start) + "\n" + value.text.substring(start)
+                input = TextFieldValue(next, TextRange(start + 1))
+                applyFormat(document.edit(next, start, false).style(start + 1, start + 1, Block.OPEN))
+            } else {
+                applyFormat(document.style(start, end, Block.OPEN))
+            }
+        }
+        FormatTool("⌄", "Tutup papan ketik", TestTags.EDITOR_HIDE_KEYS, false) { keyboard?.hide() }
+    }
+}
+
+@Composable
+private fun FormatTool(icon: String, label: String, tag: String, active: Boolean, action: () -> Unit) {
+    androidx.compose.material3.IconButton(
+        onClick = action,
+        modifier = Modifier.testTag(tag).semantics { contentDescription = label },
+        colors = androidx.compose.material3.IconButtonDefaults.iconButtonColors(
+            containerColor = if (active) MaterialTheme.colorScheme.primaryContainer
+                else androidx.compose.ui.graphics.Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.primary,
+        ),
+    ) { Text(icon, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
 }

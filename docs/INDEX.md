@@ -53,6 +53,12 @@ Untuk v1.1, Quick Notes widget dapat memakai repository catatan, Habit mendapat 
 - LaunchShortcut memakai paket, deep link dan fallback. BackupJson menyimpan snapshot 13 tabel lokal dalam transaksi. Hanya format 1 skema 3 diterima. Fase 8 masih memerlukan pemilih folder, persetujuan pemulihan, pengujian data rusak, lampiran, DataStore dan penjadwalan ulang alarm. Jangan hubungkan impor ke berkas eksternal sebelum validasi seluruh entitas.
 - Uji integrasi melalui `scripts/verify.ps1`. Flow 02 memeriksa probe tanpa meminta izin. Flow 03 dan 04 memeriksa CRUD dan pengulangan. Flow terencana belum aktif. [Papan](tasks/INDEX.md) mencatat cakupan dan gerbang per fitur.
 
+## Format catatan Jurnal (T-020)
+
+`Note.body` tetap satu kolom teks. Dokumen berformat diawali `<!-- personal-life:md1 -->` dan baris baru, lalu subset Markdown. Setiap baris adalah satu blok. Awalan `## ` menandai judul, `- [ ] ` dan `- [x] ` menandai item checklist. Pasangan `**` menandai teks tebal dalam satu baris. Karakter literal `\`, `*`, `#`, dan `-` diberi awalan garis miring terbalik. Rentang tebal yang beririsan digabung saat disimpan.
+
+Catatan tanpa penanda versi tetap berupa teks biasa meskipun mengandung sintaks Markdown. Versi tak dikenal atau penanda tebal dan escape yang rusak dibaca utuh sebagai teks. Gunakan `RichText.plainText` untuk pratinjau dan pencarian. Tidak ada perubahan skema Room.
+
 ## Pengujian dan rilis
 
 [Workflow Android](../.github/workflows/android.yml) membangun APK debug dan menjalankan unit test pada setiap push dan pull request ke main. Push tag `v*` menjalankan job rilis setelah debug berhasil. Isi GitHub Actions Secrets `KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_ALIAS`, dan `KEY_PASSWORD`. Simpan keystore asli beserta salinan aman di luar Git. Job membuat keystore sementara, memverifikasi tanda tangan APK, lalu membuat GitHub Release. Nomor run workflow menjadi versionCode. Pertahankan urutan meningkat saat mengganti workflow.

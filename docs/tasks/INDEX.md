@@ -51,7 +51,7 @@ Status berjalan dari `todo` → `in-progress` → `in-review` (PR terbuka) → `
 
 | ID | Judul | Fase | Branch | Dependensi | Status |
 | --- | --- | --- | --- | --- | --- |
-| [T-020](T-020.md) | Simpan heading, tebal dan checklist | 3 | `feat/jurnal-editor` | T-019 | todo |
+| [T-020](T-020.md) | Simpan heading, tebal dan checklist | 3 | `feat/jurnal-editor` | T-019 | in-progress |
 | [T-021](T-021.md) | Gunakan teks tampilan untuk pratinjau dan pencarian | 3 | `feat/jurnal-editor` | T-020 | todo |
 | [T-022](T-022.md) | Lampirkan foto lokal dengan pemilih sistem | 3 | `feat/jurnal-editor` | T-021 | todo |
 
