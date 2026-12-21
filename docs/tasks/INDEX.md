@@ -42,10 +42,10 @@ Status berjalan dari `todo` → `in-progress` → `in-review` (PR terbuka) → `
 
 | ID | Judul | Fase | Branch | Dependensi | Status |
 | --- | --- | --- | --- | --- | --- |
-| [T-016](T-016.md) | Tampilkan daftar, pencarian dan filter tag | 3 | `feat/jurnal` | T-015 | in-progress |
-| [T-017](T-017.md) | Hubungkan editor dan autosave lokal | 3 | `feat/jurnal` | T-016 | in-progress |
-| [T-018](T-018.md) | Kelola pin, tag dan hapus catatan | 3 | `feat/jurnal` | T-017 | in-progress |
-| [T-019](T-019.md) | Simpan mood satu kali per hari | 3 | `feat/jurnal` | T-018 | todo |
+| [T-016](T-016.md) | Tampilkan daftar, pencarian dan filter tag | 3 | `feat/jurnal` | T-015 | in-review |
+| [T-017](T-017.md) | Hubungkan editor dan autosave lokal | 3 | `feat/jurnal` | T-016 | in-review |
+| [T-018](T-018.md) | Kelola pin, tag dan hapus catatan | 3 | `feat/jurnal` | T-017 | in-review |
+| [T-019](T-019.md) | Simpan mood satu kali per hari | 3 | `feat/jurnal` | T-018 | in-review |
 
 ## Fase 3 · jurnal-editor
 

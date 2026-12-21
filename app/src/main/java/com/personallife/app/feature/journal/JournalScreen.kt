@@ -1,6 +1,10 @@
 package com.personallife.app.feature.journal
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -18,10 +22,12 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.personallife.app.core.data.journal.Note
@@ -135,6 +141,42 @@ private fun TagChips(tags: List<com.personallife.app.core.data.journal.Tag>, sel
     }
 }
 
+private val moods = listOf(
+    "😞" to "Sangat sedih", "🙁" to "Sedih", "😐" to "Biasa",
+    "🙂" to "Senang", "😄" to "Sangat senang",
+)
+
+@Composable
+private fun MoodCard(model: MoodViewModel = hiltViewModel()) {
+    val entry by model.state.collectAsStateWithLifecycle()
+    val error by model.error.collectAsStateWithLifecycle()
+    val colors = MaterialTheme.colorScheme
+    AppCard(padding = PaddingValues(Spacing.gap)) {
+        Text("Bagaimana perasaanmu hari ini?", style = MaterialTheme.typography.titleMedium)
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp).selectableGroup(),
+            horizontalArrangement = Arrangement.SpaceAround,
+        ) {
+            moods.forEachIndexed { index, (icon, label) ->
+                val level = index + 1
+                val selected = entry?.level == level
+                val highlight = if (selected) Modifier.background(colors.surfaceVariant, CircleShape)
+                    .border(2.dp, colors.primary, CircleShape) else Modifier
+                Box(
+                    Modifier.size(48.dp).then(highlight)
+                        .testTag(TestTags.journalMood(level, selected))
+                        .semantics { contentDescription = label }
+                        .selectable(selected, role = Role.RadioButton) {
+                            model.onEvent(JournalEvent.Mood(level))
+                        },
+                    contentAlignment = Alignment.Center,
+                ) { Text(icon, fontSize = 28.sp, lineHeight = 34.sp) }
+            }
+        }
+        error?.let { Text(it, color = colors.error) }
+    }
+}
+
 @Composable
 fun JournalScreen(model: JournalViewModel = hiltViewModel(), openNote: (Long) -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -149,6 +191,7 @@ fun JournalScreen(model: JournalViewModel = hiltViewModel(), openNote: (Long) ->
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(Spacing.unit),
             ) {
+                MoodCard()
                 if (state.notes.isEmpty()) {
                     AppCard { EmptyState("Tidak ada catatan yang cocok.", TestTags.JOURNAL_EMPTY) }
                 } else {
