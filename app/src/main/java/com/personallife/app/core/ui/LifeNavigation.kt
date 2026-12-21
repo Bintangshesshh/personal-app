@@ -16,6 +16,7 @@ import androidx.navigation.navArgument
 import com.personallife.app.core.designsystem.AppBottomBar
 import com.personallife.app.feature.fitness.FitnessScreen
 import com.personallife.app.feature.home.HomeScreen
+import com.personallife.app.feature.journal.EditorScreen
 import com.personallife.app.feature.journal.JournalScreen
 import com.personallife.app.feature.task.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,7 +29,7 @@ fun LifeNavigation(tasks: TaskViewModel) {
     val current by nav.currentBackStackEntryAsState()
     val route = current?.destination?.route
     val selected = Tab.entries.find { it.route == route?.substringBefore('/') } ?: Tab.HOME
-    fun open(page: Destination) = nav.navigate(page.route()) { launchSingleTop = true }
+    fun open(page: Destination, id: Long? = null) = nav.navigate(page.route(id)) { launchSingleTop = true }
     fun select(tab: Tab) {
         if (tab == selected && route != tab.route) {
             nav.popBackStack(tab.route, false)
@@ -51,16 +52,25 @@ fun LifeNavigation(tasks: TaskViewModel) {
                     select(Tab.TASK)
                 }
             }
-            composable(Tab.JOURNAL.route) { JournalScreen { open(Destination.NOTE) } }
+            composable(Tab.JOURNAL.route) { JournalScreen { open(Destination.NOTE, it) } }
             composable(Tab.TASK.route) { TaskScreen(state, tasks::onEvent) }
             composable(Tab.FITNESS.route) { FitnessScreen(::open) }
             composable(Tab.YOU.route) { YouScreen(::open) }
-            Destination.entries.forEach { page ->
+            composable(Destination.NOTE.pattern, arguments = listOf(navArgument("id") {
+                type = NavType.LongType
+                defaultValue = 0L
+            })) { entry ->
+                EditorScreen(
+                    id = entry.arguments?.getLong("id") ?: 0L,
+                    back = { nav.popBackStack() },
+                )
+            }
+            Destination.entries.filterNot { it == Destination.NOTE }.forEach { page ->
                 composable(page.pattern, arguments = listOf(navArgument("id") {
                     type = NavType.LongType
                     defaultValue = 0L
                 })) {
-                    Placeholder(page, ::open) { nav.popBackStack() }
+                    Placeholder(page, { open(it) }) { nav.popBackStack() }
                 }
             }
         }

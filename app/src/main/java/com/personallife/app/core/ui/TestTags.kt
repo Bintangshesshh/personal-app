@@ -25,6 +25,26 @@ object TestTags {
     fun link(page: Destination) = page.path.replace('/', '_')
     fun section(key: String) = "fitness_$key"
     const val JOURNAL_NEW = "journal_new"
+    const val JOURNAL_SEARCH = "journal_search"
+    const val JOURNAL_EMPTY = "journal_empty"
+    const val JOURNAL_LIST = "journal_list"
+    const val JOURNAL_TAG_ALL = "journal_tag_all"
+    const val JOURNAL_PINNED = "journal_pinned"
+    fun journalMood(level: Int, selected: Boolean) =
+        if (selected) "journal_mood_selected_$level" else "journal_mood_$level"
+    private fun tagSlug(name: String) = if (name.equals("Ide", ignoreCase = true)) "idea" else name.lowercase()
+    fun journalTag(id: Long, name: String) =
+        if (name.equals("Ide", ignoreCase = true)) "journal_tag_idea" else "journal_tag_$id"
+    fun journalRow(id: Long) = "journal_row_$id"
+    const val EDITOR_TITLE = "editor_title"
+    const val EDITOR_BODY = "editor_body"
+    const val EDITOR_BACK = "editor_back"
+    const val EDITOR_PIN = "editor_pin"
+    const val EDITOR_TAG = "editor_tag"
+    fun editorTag(name: String) = "editor_tag_${tagSlug(name)}"
+    const val EDITOR_DELETE = "editor_delete"
+    const val EDITOR_CONFIRM = "editor_confirm"
+    const val EDITOR_CANCEL = "editor_cancel"
     fun screen(tab: Tab) = "${tab.route}_screen"
     const val HOME_TASK_INPUT = "home_task_input"
     const val HOME_TASK_HEADING = "home_task_heading"

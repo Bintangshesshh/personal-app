@@ -1,7 +1,7 @@
 appId: com.personallife.app.debug
 name: Tampilkan daftar, pencarian dan filter tag
 ---
-- runFlow: ../_common/launch_clean.yaml
+- runFlow: _common/launch_clean.yaml
 - tapOn:
     id: tab_journal
 - assertVisible:
