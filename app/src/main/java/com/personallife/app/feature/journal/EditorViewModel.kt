@@ -3,6 +3,7 @@ package com.personallife.app.feature.journal
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.personallife.app.core.data.journal.Attachment
 import com.personallife.app.core.data.journal.Note
 import com.personallife.app.core.data.journal.NoteRepository
 import com.personallife.app.core.data.journal.Tag
@@ -10,15 +11,19 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 @HiltViewModel
 class EditorViewModel @Inject constructor(
@@ -30,6 +35,7 @@ class EditorViewModel @Inject constructor(
         EditorUiState(note = Note(title = "", body = "", updatedAt = System.currentTimeMillis())),
     )
     val state: StateFlow<EditorUiState> = ui.asStateFlow()
+    @Inject lateinit var photos: PhotoStore
 
     private val writer = Mutex()
     private var tagJob: Job? = null
@@ -39,6 +45,17 @@ class EditorViewModel @Inject constructor(
     private var debounceJob: Job? = null
 
     init {
+        viewModelScope.launch {
+            var observer: Job? = null
+            state.map { it.note.id }.distinctUntilChanged().collect { id ->
+                observer?.cancel()
+                if (id != 0L) observer = viewModelScope.launch {
+                    notes.attachments(id).collect { items ->
+                        ui.update { it.copy(attachments = items) }
+                    }
+                }
+            }
+        }
         viewModelScope.launch {
             notes.tags().collect { tags -> ui.update { it.copy(tags = tags) } }
         }
@@ -62,7 +79,7 @@ class EditorViewModel @Inject constructor(
                 deleteNote()
             }
             EditorEvent.Flush -> { viewModelScope.launch { flush() } }
-            is EditorEvent.Attach -> Unit
+            is EditorEvent.Attach -> if (event.uri.isNotBlank()) attach(event.uri)
         }
     }
 
@@ -108,6 +125,59 @@ class EditorViewModel @Inject constructor(
         }
     }
 
+    private fun attach(uri: String) = viewModelScope.launch {
+        flush()
+        writer.withLock {
+            if (ui.value.deleted || pending != null) return@withLock
+            val draft = ui.value.note
+            ui.update { it.copy(saving = true, error = null) }
+            // Finish linking the file or undo the insert even when the editor closes.
+            withContext(NonCancellable) {
+                try {
+                    val id = if (draft.id == 0L) notes.save(draft) else draft.id
+                    var path: String? = null
+                    try {
+                        path = photos.copy(uri)
+                        notes.attach(Attachment(noteId = id, relativePath = path))
+                    } catch (failure: Exception) {
+                        try {
+                            if (path != null) photos.remove(path)
+                        } finally {
+                            if (draft.id == 0L) notes.delete(id)
+                        }
+                        throw failure
+                    }
+                    pending = pending?.copy(id = id)
+                    ui.update { it.copy(note = it.note.copy(id = id), saving = false) }
+                } catch (_: Exception) {
+                    ui.update { it.copy(saving = false, error = "Foto tidak dapat disimpan. Coba gambar lain.") }
+                }
+            }
+        }
+    }
+
+    fun detach(item: Attachment) = viewModelScope.launch {
+        flush()
+        writer.withLock {
+            val note = ui.value.note
+            if (ui.value.deleted || item.noteId != note.id || item !in ui.value.attachments) return@withLock
+            withContext(NonCancellable) {
+                try {
+                    if (note.title.isBlank() && note.body.isBlank() && notes.attachments(note.id).first().size == 1) {
+                        notes.delete(note.id)
+                        pending = pending?.copy(id = 0)
+                        ui.update { it.copy(note = it.note.copy(id = 0), attachments = emptyList()) }
+                    } else {
+                        notes.detach(item.id)
+                    }
+                    photos.remove(item.relativePath)
+                } catch (_: Exception) {
+                    ui.update { it.copy(error = "Foto gagal dihapus. Coba lagi.") }
+                }
+            }
+        }
+    }
+
     private fun deleteNote() {
         viewModelScope.launch {
             debounceJob?.cancel()
@@ -116,7 +186,14 @@ class EditorViewModel @Inject constructor(
                 val id = ui.value.note.id
                 ui.update { it.copy(saving = true, error = null) }
                 try {
-                    if (id != 0L) notes.delete(id)
+                    if (id != 0L) withContext(NonCancellable) {
+                        val files = notes.attachments(id).first()
+                        notes.delete(id)
+                        files.forEach { item ->
+                            runCatching { photos.remove(item.relativePath) }
+                                .onFailure { android.util.Log.w("Journal", "Gagal membersihkan foto") }
+                        }
+                    }
                     pending = null
                     savedRevision = pendingRevision
                     ui.update { it.copy(saving = false, deleted = true) }
@@ -135,7 +212,7 @@ class EditorViewModel @Inject constructor(
         val draft = pending ?: return@withLock
         val revision = pendingRevision
         if (revision <= savedRevision) return@withLock
-        if (draft.title.isBlank() && RichText.plainText(draft.body).isBlank() &&
+        if (ui.value.attachments.isEmpty() && draft.title.isBlank() && RichText.plainText(draft.body).isBlank() &&
             RichText.decode(draft.body).blocks.none { it.checklist }
         ) {
             savedRevision = revision

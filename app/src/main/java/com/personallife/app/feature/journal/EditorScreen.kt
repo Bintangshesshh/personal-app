@@ -1,6 +1,12 @@
 package com.personallife.app.feature.journal
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
@@ -18,10 +24,13 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -49,6 +58,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.personallife.app.core.designsystem.LargeTitleScaffold
+import com.personallife.app.core.data.journal.Attachment
 import com.personallife.app.core.designsystem.Spacing
 import com.personallife.app.core.designsystem.RoundCheckbox
 import com.personallife.app.feature.journal.RichText.Block
@@ -66,6 +76,9 @@ fun EditorScreen(
     model: EditorViewModel = hiltViewModel(),
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
+        if (uri != null) model.onEvent(EditorEvent.Attach(uri.toString()))
+    }
     val scope = rememberCoroutineScope()
     var showTags by remember { mutableStateOf(false) }
     val leave: () -> Unit = {
@@ -126,9 +139,16 @@ fun EditorScreen(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
-            BodyEditor(state.note.body) { body ->
-                model.onEvent(EditorEvent.Change(state.note.copy(body = body)))
-            }
+            BodyEditor(
+                body = state.note.body,
+                onChange = { model.onEvent(EditorEvent.Change(state.note.copy(body = it))) },
+                pickPhoto = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
+                photos = {
+                    if (state.attachments.isNotEmpty()) {
+                        PhotoStrip(state.attachments, model.photos) { model.detach(it) }
+                    }
+                },
+            )
             if (state.note.id != 0L && WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
                 TextButton(
                     { model.onEvent(EditorEvent.Delete) },
@@ -192,7 +212,32 @@ fun EditorScreen(
 }
 
 @Composable
-private fun ColumnScope.BodyEditor(body: String, onChange: (String) -> Unit) {
+private fun PhotoStrip(items: List<Attachment>, store: PhotoStore, remove: (Attachment) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+        items(items, key = { it.id }) { item ->
+            val bitmap by produceState<android.graphics.Bitmap?>(null, item.relativePath) {
+                value = store.preview(item.relativePath)
+            }
+            Box(Modifier.size(144.dp, 96.dp).testTag(TestTags.editorAttachment(item.id))) {
+                bitmap?.let { Image(it.asImageBitmap(), "Foto catatan", Modifier.fillMaxSize()) }
+                    ?: Text("Foto", Modifier.align(Alignment.Center))
+                androidx.compose.material3.FilledTonalIconButton(
+                    onClick = { remove(item) },
+                    modifier = Modifier.align(Alignment.TopEnd).testTag(TestTags.editorRemovePhoto(item.id))
+                        .semantics { contentDescription = "Lepas foto" },
+                ) { Text("×", fontSize = 20.sp) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.BodyEditor(
+    body: String,
+    onChange: (String) -> Unit,
+    pickPhoto: () -> Unit,
+    photos: @Composable () -> Unit,
+) {
     val document = remember(body) { RichText.decode(body) }
     var input by remember { mutableStateOf(TextFieldValue(document.text)) }
     val value = if (input.text == document.text) input else TextFieldValue(document.text)
@@ -274,6 +319,7 @@ private fun ColumnScope.BodyEditor(body: String, onChange: (String) -> Unit) {
             }
         }
     }
+    photos()
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
         val block = document.blocks[document.line(start)]
         FormatTool("Aa", "Judul bagian", TestTags.EDITOR_HEADING, block == Block.HEADING) {
@@ -298,6 +344,7 @@ private fun ColumnScope.BodyEditor(body: String, onChange: (String) -> Unit) {
                 applyFormat(document.style(start, end, Block.OPEN))
             }
         }
+        FormatTool("▧", "Tambahkan foto", TestTags.EDITOR_PHOTO, false, pickPhoto)
         FormatTool("⌄", "Tutup papan ketik", TestTags.EDITOR_HIDE_KEYS, false) { keyboard?.hide() }
     }
 }

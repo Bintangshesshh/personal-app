@@ -51,9 +51,9 @@ Status berjalan dari `todo` → `in-progress` → `in-review` (PR terbuka) → `
 
 | ID | Judul | Fase | Branch | Dependensi | Status |
 | --- | --- | --- | --- | --- | --- |
-| [T-020](T-020.md) | Simpan heading, tebal dan checklist | 3 | `feat/jurnal-editor` | T-019 | in-progress |
-| [T-021](T-021.md) | Gunakan teks tampilan untuk pratinjau dan pencarian | 3 | `feat/jurnal-editor` | T-020 | in-progress |
-| [T-022](T-022.md) | Lampirkan foto lokal dengan pemilih sistem | 3 | `feat/jurnal-editor` | T-021 | todo |
+| [T-020](T-020.md) | Simpan heading, tebal dan checklist | 3 | `feat/jurnal-editor` | T-019 | in-review |
+| [T-021](T-021.md) | Gunakan teks tampilan untuk pratinjau dan pencarian | 3 | `feat/jurnal-editor` | T-020 | in-review |
+| [T-022](T-022.md) | Lampirkan foto lokal dengan pemilih sistem | 3 | `feat/jurnal-editor` | T-021 | in-review |
 
 **REVIEW GATE 3** · Verifikasi FAB, pencarian, autosave, tag, pin, mood, format dan lampiran setelah membuka ulang aplikasi.
 
