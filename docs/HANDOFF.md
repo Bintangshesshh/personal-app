@@ -78,3 +78,10 @@ Log lokal `build/builder-logs/` (diabaikan Git). Seluruh verifikasi perangkat me
 - Branch saat ini `feat/langkah-v3`, HEAD implementasi `a3e467b` (T-043), PR #15 terbuka di atas PR #14. PR terbuka dilaporkan 2/3.
 - Reviewer belum memberi temuan konkret. `personal-life.html` tetap untracked dan tidak boleh disentuh.
 - T-044 `[DEVICE-ONLY]` menunggu pemilik; setelah T-042, T-045 adalah fitur independen berikutnya, bila kuota PR masih mengizinkan.
+
+## Verifikasi lanjutan sesi
+
+- T-042 diulang di branch lanjutan: `42_workout_manual`, `42_workout_history`, `42_workout_delete`, dan `00_smoke` lulus. Setiap run membangun debug + unit test, menjalankan 19 tes Room, dan memvalidasi 48 flow YAML. Log ada di `build/builder-logs/T042-retry-*.log` (diabaikan Git).
+- T-045 dikerjakan pada branch `feat/you-v3`. Implementasi commit `e5c30cb`; perbaikan ID dialog `486bf80`. Build/unit lulus. `45_apps` dan `45_chat` lulus; `45_chat` awal menemukan dialog konfirmasi yang tag-nya tidak terekspos, diperbaiki dengan semantics `testTagsAsResourceId` dan lulus saat retry. `00_smoke` lulus. Setiap verifikasi mencatat 19 tes Room dan 50 YAML valid.
+- PR T-045 belum dibuat; T-046 dan T-047 masih harus diselesaikan pada branch `feat/you-v3` sebelum PR fitur You.
+- Catatan reviewer T-043 masih tidak menyebut temuan konkret. T-044 tetap `[DEVICE-ONLY]` menunggu pemilik.
