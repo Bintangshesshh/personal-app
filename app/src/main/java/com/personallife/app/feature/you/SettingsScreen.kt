@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -35,7 +36,7 @@ fun SettingsScreen(model: YouViewModel, back: () -> Unit, openBackup: () -> Unit
         reading = state.targets.reading.toString(); workout = state.targets.workout.toString(); water = state.waterTarget.toString()
     }
     val values = listOf(academic, coding, reading, workout, water).map { it.toIntOrNull() }
-    val targetsValid = values.all { it != null && it in 1..9999 }
+    val targetsValid = values.take(4).all { it != null && it in 1..9999 } && values.last()?.let { it in 1..99 } == true
     LargeTitleScaffold("Pengaturan", TestTags.YOU_SETTINGS_SCREEN, action = {
         IconButton(onClick = back, modifier = Modifier.testTag(TestTags.YOU_BACK)) { SymbolIcon(Symbol.ARROW_BACK, description = "Kembali") }
     }) {
@@ -52,16 +53,16 @@ fun SettingsScreen(model: YouViewModel, back: () -> Unit, openBackup: () -> Unit
                     Text("Tampilan", style = MaterialTheme.typography.titleLarge)
                     Text("Tema", style = MaterialTheme.typography.titleMedium)
                     ThemeMode.entries.forEachIndexed { index, mode ->
-                        Row(Modifier.fillMaxWidth().testTag(TestTags.youTheme(index)), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(Modifier.fillMaxWidth().clickable { model.setTheme(mode) }.testTag(TestTags.youTheme(index)), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(when (mode) { ThemeMode.SYSTEM -> "Ikuti perangkat"; ThemeMode.LIGHT -> "Terang"; ThemeMode.DARK -> "Gelap" })
-                            RadioButton(mode == state.theme, { model.setTheme(mode) })
+                            RadioButton(mode == state.theme, null)
                         }
                     }
                     Text("Material", style = MaterialTheme.typography.titleMedium)
                     MaterialMode.entries.forEachIndexed { index, mode ->
-                        Row(Modifier.fillMaxWidth().testTag(TestTags.youMaterial(index)), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Row(Modifier.fillMaxWidth().clickable { model.setMaterial(mode) }.testTag(TestTags.youMaterial(index)), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(if (mode == MaterialMode.TINTED) "Tinted" else "Solid")
-                            RadioButton(mode == state.material, { model.setMaterial(mode) })
+                            RadioButton(mode == state.material, null)
                         }
                     }
                 }
@@ -86,7 +87,11 @@ fun SettingsScreen(model: YouViewModel, back: () -> Unit, openBackup: () -> Unit
                     Text("Izin aplikasi", style = MaterialTheme.typography.titleLarge)
                     Text("Kelola izin melalui pengaturan Android. Izin langkah dan Health Connect dapat berubah sesuai perangkat.", style = MaterialTheme.typography.bodyMedium)
                     OutlinedButton(onClick = {
-                        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
+                        runCatching {
+                            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
+                        }.recoverCatching {
+                            context.startActivity(Intent(Settings.ACTION_SETTINGS))
+                        }
                     }, Modifier.testTag(TestTags.YOU_PERMISSION_OPEN)) { Text("Buka izin Android") }
                 }
             }

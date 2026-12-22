@@ -13,6 +13,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.io.File
 import java.io.ByteArrayInputStream
+import java.util.UUID
 import androidx.sqlite.db.SupportSQLiteDatabase
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -73,9 +74,11 @@ class BackupJson private constructor(private val database: LifeDatabase, private
 
     suspend fun restore(json: String): JSONObject? = withContext(Dispatchers.IO) {
         val root = JSONObject(json)
+        require(!root.has("settings") || root.isNull("settings") || root.optJSONObject("settings") != null)
+        require(!root.has("attachmentFiles") || root.isNull("attachmentFiles") || root.optJSONObject("attachmentFiles") != null)
         val schema = root.getInt("schema")
         require(root.getInt("format") == 1 && schema in 3..11)
-        require(!root.has("schemaVersion") || root.getInt("schemaVersion") == schema)
+        require(root.has("schemaVersion") && root.getInt("schemaVersion") == schema)
         if (schema < 6) {
             root.put("focus_sessions", JSONArray())
             root.put("pillar_day_targets", JSONArray())
@@ -100,11 +103,14 @@ class BackupJson private constructor(private val database: LifeDatabase, private
         val attachments = root.getJSONArray("attachments")
         val staged = mutableListOf<Pair<File, File>>()
         val files = root.optJSONObject("attachmentFiles")
-        if (attachments.length() > 0 && files != null && filesDir != null) {
+        require(attachments.length() == 0 || (files != null && filesDir != null))
+        if (attachments.length() > 0) {
+            requireNotNull(files)
+            requireNotNull(filesDir)
             require(files.length() == attachments.length())
             val expected = (0 until attachments.length()).map { attachments.getJSONObject(it).getString("relativePath") }.toSet()
             require(expected.size == attachments.length() && expected == files.keys().asSequence().toSet())
-            val stageDir = File(filesDir, ".backup-stage").apply { deleteRecursively(); check(mkdirs()) }
+            val stageDir = File(filesDir, ".backup-stage-${UUID.randomUUID()}").apply { check(mkdirs()) }
             try {
                 files.keys().forEach { path ->
                     val destination = resolvePhoto(path) ?: error("Jalur lampiran tidak valid")
@@ -119,9 +125,12 @@ class BackupJson private constructor(private val database: LifeDatabase, private
                 throw error
             }
         } else if (files != null) {
-            require(attachments.length() == 0 && files.length() == 0)
+            require(files.length() == 0)
         }
-        database.runInTransaction {
+        try {
+            validateRowKeys(root, schema)
+            prevalidateRows(root, schema)
+            database.runInTransaction {
             val db = database.openHelper.writableDatabase
             db.execSQL("DELETE FROM active_focus")
             tables.asReversed().forEach { db.execSQL("DELETE FROM $it") }
@@ -133,17 +142,77 @@ class BackupJson private constructor(private val database: LifeDatabase, private
             db.query("""SELECT n.id FROM notes n LEFT JOIN insight_states s ON s.savedNoteId=n.id AND s.insightId=n.insightId
                 WHERE n.insightId IS NOT NULL AND s.insightId IS NULL""").use { require(!it.moveToFirst()) }
             db.query("PRAGMA foreign_key_check").use { require(!it.moveToFirst()) }
-        }
-        try {
-            staged.forEach { (stage, destination) ->
-                destination.parentFile?.mkdirs()
-                if (destination.exists()) check(destination.delete())
-                check(stage.renameTo(destination))
+            }
+            val replaced = mutableListOf<Pair<File, File?>>()
+            try {
+                staged.forEach { (stage, destination) ->
+                    destination.parentFile?.mkdirs()
+                    val previous = if (destination.exists()) File(stage.parentFile, "old-${destination.name}") else null
+                    if (previous != null) check(destination.renameTo(previous))
+                    try {
+                        check(stage.renameTo(destination))
+                        replaced += destination to previous
+                    } catch (failure: Throwable) {
+                        if (previous != null) check(previous.renameTo(destination))
+                        throw failure
+                    }
+                }
+            } catch (failure: Throwable) {
+                replaced.asReversed().forEach { (destination, previous) ->
+                    destination.delete()
+                    if (previous != null) check(previous.renameTo(destination))
+                }
+                throw failure
+            }
+            val retained = (0 until attachments.length()).map { attachments.getJSONObject(it).getString("relativePath") }.toSet()
+            filesDir?.let { directory ->
+                File(directory, "journal").listFiles()?.filter { it.name.matches(Regex("[a-f0-9-]{36}\\.img")) }
+                    ?.filterNot { "journal/${it.name}" in retained }?.forEach { it.delete() }
             }
         } finally {
             staged.firstOrNull()?.first?.parentFile?.deleteRecursively()
         }
         root.optJSONObject("settings")
+    }
+
+    /** Reject unknown/missing columns before any existing row is deleted. */
+    private fun validateRowKeys(root: JSONObject, schema: Int) {
+        val db = database.openHelper.readableDatabase
+        for (table in tables) {
+            val columns = db.query("SELECT * FROM $table LIMIT 0").use { it.columnNames.toSet() }
+            val rows = root.getJSONArray(table)
+            for (index in 0 until rows.length()) {
+                val row = rows.getJSONObject(index)
+                val expected = columns.toMutableSet()
+                if (table == "tasks" && schema < 5) { expected.remove("isMit"); expected.remove("pillar") }
+                if ((table == "notes" || table == "tasks") && schema < 8) expected.remove("insightId")
+                if (table == "workouts" && schema < 7) expected.remove("day")
+                if (table == "workouts" && schema < 11) expected.remove("durationSec")
+                if (table == "exercises" && schema < 11) { expected.remove("type"); expected.remove("durationSec") }
+                if (table == "quick_apps" && schema < 9) expected.remove("category")
+                require(row.keys().asSequence().toSet() == expected) { "Kolom backup $table tidak cocok" }
+            }
+        }
+    }
+
+    /** Run the complete row parser against TEMP shadow tables before replacing real data. */
+    private fun prevalidateRows(root: JSONObject, schema: Int) {
+        database.runInTransaction {
+            val db = database.openHelper.writableDatabase
+            try {
+                tables.forEach { table ->
+                    db.execSQL("CREATE TEMP TABLE `$table` AS SELECT * FROM main.`$table` WHERE 0")
+                }
+                tables.forEach { table ->
+                    val source = root.getJSONArray(table)
+                    val copy = JSONArray()
+                    for (index in 0 until source.length()) copy.put(JSONObject(source.getJSONObject(index).toString()))
+                    insertRows(db, table, copy, schema)
+                }
+            } finally {
+                tables.asReversed().forEach { table -> db.execSQL("DROP TABLE IF EXISTS temp.`$table`") }
+            }
+        }
     }
 
     private fun resolvePhoto(path: String): File? {
@@ -154,7 +223,9 @@ class BackupJson private constructor(private val database: LifeDatabase, private
     private fun isImage(bytes: ByteArray): Boolean = runCatching {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeStream(ByteArrayInputStream(bytes), null, options)
-        options.outWidth > 0 && options.outHeight > 0 && options.outMimeType in setOf("image/png", "image/jpeg", "image/webp")
+        options.outWidth in 1..8192 && options.outHeight in 1..8192 &&
+            options.outWidth.toLong() * options.outHeight <= 40_000_000L &&
+            options.outMimeType in setOf("image/png", "image/jpeg", "image/webp")
     }.getOrDefault(false)
 
     private fun insertRows(db: SupportSQLiteDatabase, table: String, rows: JSONArray, schema: Int) {
@@ -208,7 +279,7 @@ class BackupJson private constructor(private val database: LifeDatabase, private
             require(row.length() == columns.size)
             if (table == "attachments") {
                 val path = row.getString("relativePath")
-                require(!path.startsWith('/') && ".." !in path && '\\' !in path)
+                require(resolvePhoto(path) != null)
             }
             if (table == "tasks") {
                 require(row.isNull("anchorDay") || row.getInt("anchorDay") in 1..31)
@@ -250,7 +321,18 @@ class BackupJson private constructor(private val database: LifeDatabase, private
                     row.getInt("academic"), row.getInt("coding"), row.getInt("reading"), row.getInt("workout"),
                 )
             }
-            if (table == "steps_daily") com.personallife.app.core.data.fitness.StepSource.valueOf(row.getString("source"))
+            if (table == "steps_daily") {
+                com.personallife.app.core.data.fitness.StepSource.valueOf(row.getString("source"))
+                LocalDate.ofEpochDay(row.getLong("day"))
+                require(row.getLong("steps") >= 0 && row.getLong("syncedAt") >= 0)
+                require(row.isNull("distanceMeters") || row.getDouble("distanceMeters").let { it.isFinite() && it >= 0.0 })
+            }
+            if (table == "location_points") {
+                require(row.getLong("timestamp") >= 0)
+                require(row.getDouble("lat").let { it.isFinite() && it in -90.0..90.0 })
+                require(row.getDouble("lng").let { it.isFinite() && it in -180.0..180.0 })
+                require(row.getDouble("accuracyMeters").let { it.isFinite() && it >= 0.0 })
+            }
             if (table == "favorite_contacts") com.personallife.app.core.data.you.Messenger.valueOf(row.getString("messenger"))
             val values = columns.map { key -> row.get(key).takeUnless { it === JSONObject.NULL } }
             db.execSQL("INSERT INTO $table ($fields) VALUES ($marks)", values.toTypedArray())

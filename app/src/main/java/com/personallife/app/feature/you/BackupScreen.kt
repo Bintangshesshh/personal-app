@@ -49,9 +49,17 @@ fun BackupScreen(model: YouViewModel, back: () -> Unit) {
             try {
                 val json = withContext(Dispatchers.IO) {
                     context.contentResolver.openInputStream(uri)?.use { input ->
-                        val bytes = input.readNBytes(MAX_BACKUP_BYTES + 1)
-                        require(bytes.size <= MAX_BACKUP_BYTES) { "Berkas backup terlalu besar." }
-                        bytes.toString(Charsets.UTF_8)
+                        val output = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        var total = 0
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            require(total <= MAX_BACKUP_BYTES) { "Berkas backup terlalu besar." }
+                            output.write(buffer, 0, count)
+                        }
+                        output.toByteArray().toString(Charsets.UTF_8)
                     } ?: error("Berkas tidak dapat dibaca.")
                 }
                 val root = JSONObject(json)
@@ -96,7 +104,7 @@ fun BackupScreen(model: YouViewModel, back: () -> Unit) {
             scope.launch {
                 busy = true
                 try { model.restoreBackup(json); error = "Backup berhasil dipulihkan." }
-                catch (_: Exception) { error = "Backup tidak valid atau pemulihan gagal. Data lama dipertahankan." }
+                catch (_: Exception) { error = "Backup tidak valid atau pemulihan gagal. Periksa data yang tampil sebelum melanjutkan." }
                 finally { busy = false }
             }
         }, modifier = Modifier.testTag(TestTags.YOU_BACKUP_CONFIRM)) { Text("Pulihkan") } },
@@ -107,4 +115,4 @@ fun BackupScreen(model: YouViewModel, back: () -> Unit) {
 
 private fun stateBackupLabel(state: YouAppsState): String = state.backup.lastSuccess?.let { "${java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate()}" } ?: "belum ada"
 
-private const val MAX_BACKUP_BYTES = 128 * 1024 * 1024
+private const val MAX_BACKUP_BYTES = 64 * 1024 * 1024

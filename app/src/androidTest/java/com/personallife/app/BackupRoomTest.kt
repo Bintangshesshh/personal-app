@@ -37,16 +37,43 @@ class BackupRoomTest {
             assertTrue(exported.getJSONObject("attachmentFiles").has(path))
 
             assertTrue(photo.delete())
+            val orphan = File(context.filesDir, "journal/${UUID.randomUUID()}.img").apply {
+                parentFile?.mkdirs()
+                writeBytes(byteArrayOf(1, 2, 3))
+            }
             db.notes().delete(noteId)
             val restoredSettings = backup.restore(exported.toString())
             assertEquals("TINTED", restoredSettings?.getString("material"))
             assertEquals(listOf(path), db.notes().attachments(noteId).first().map { it.relativePath })
+            backup.restore(exported.toString())
+            assertEquals(1, db.notes().observe().first().size)
+            assertEquals(listOf(path), db.notes().attachments(noteId).first().map { it.relativePath })
             val restoredPhoto = BitmapFactory.decodeFile(photo.absolutePath)
             assertNotNull(restoredPhoto)
             restoredPhoto?.recycle()
+            assertFalse(orphan.exists())
         } finally {
             photo.delete()
             db.close()
         }
+    }
+
+    @Test fun restoreRejectsMissingAttachmentPayloadBeforeReplacingDatabase(): Unit = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, LifeDatabase::class.java).build()
+        try {
+            val backup = BackupJson(db, context)
+            db.notes().save(Note(title = "Tetap ada", body = "data lama", updatedAt = 200))
+            val root = JSONObject(backup.export())
+            val note = root.getJSONArray("notes").getJSONObject(0)
+            val noteId = note.getLong("id")
+            root.getJSONArray("attachments").put(JSONObject().put("id", 77).put("noteId", noteId).put("relativePath", "journal/${UUID.randomUUID()}.img"))
+            root.remove("attachmentFiles")
+            try {
+                backup.restore(root.toString())
+                fail("Restore must reject missing photo bytes")
+            } catch (_: IllegalArgumentException) { }
+            assertEquals("Tetap ada", db.notes().observe().first().single().title)
+        } finally { db.close() }
     }
 }

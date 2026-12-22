@@ -2,6 +2,10 @@ appId: com.personallife.app.debug
 name: Buka alur backup dan pemulihan
 ---
 - runFlow: _common/launch_clean.yaml
+- extendedWaitUntil:
+    visible:
+      id: tab_you
+    timeout: 45000
 - tapOn:
     id: tab_you
 - tapOn:

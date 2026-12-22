@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.personallife.app.core.data.you.*
 import com.personallife.app.core.data.focus.PillarTargets
 import com.personallife.app.core.data.BackupJson
+import com.personallife.app.core.data.fitness.PhoneStepsSource
 import com.personallife.app.core.data.task.TaskRepository
 import com.personallife.app.core.data.task.ReminderScheduler
 import org.json.JSONObject
@@ -16,6 +17,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 data class YouAppsState(
     val apps: List<QuickApp> = emptyList(),
@@ -51,6 +54,7 @@ class YouViewModel @Inject constructor(
     private val backup: BackupJson,
     private val tasks: TaskRepository,
     private val reminders: ReminderScheduler,
+    private val phoneSteps: PhoneStepsSource,
 ) : ViewModel() {
     private val busy = kotlinx.coroutines.flow.MutableStateFlow(false)
     private val message = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
@@ -118,14 +122,12 @@ class YouViewModel @Inject constructor(
     fun setTheme(mode: ThemeMode) = write { settings.setTheme(mode); null }
     fun setMaterial(mode: MaterialMode) = write { settings.setMaterial(mode); null }
     fun saveTargets(targets: PillarTargets, waterTarget: Int) = write {
-        settings.setPillarTargets(targets)
-        settings.setWaterTarget(waterTarget)
+        settings.setTargets(targets, waterTarget)
         "Target disimpan."
     }
 
     suspend fun exportBackup(): String {
         val prefs = preferences.first()
-        val savedBackup = settings.backup.first()
         val interval = settings.intervalSeconds.first()
         val snapshot = JSONObject()
             .put("profileName", prefs.profile.name)
@@ -140,29 +142,30 @@ class YouViewModel @Inject constructor(
             .put("waterTarget", prefs.waterTarget)
             .put("focusMode", settings.focusMode.first())
             .put("intervalSeconds", interval)
-            .put("backupFolder", savedBackup.folder ?: JSONObject.NULL)
-            .put("lastBackup", savedBackup.lastSuccess ?: JSONObject.NULL)
+            // SAF URIs and timestamps describe this device and must not migrate.
         return backup.export(snapshot)
     }
 
     suspend fun restoreBackup(json: String) {
         val root = JSONObject(json)
         val snapshot = root.optJSONObject("settings")?.let(::parseSettings)
-        val oldTasks = tasks.tasks.first()
-        backup.restore(json)
-        snapshot?.let {
-            settings.setProfile(it.profile)
-            settings.setTheme(it.theme)
-            settings.setMaterial(it.material)
-            settings.setPillarTargets(it.targets)
-            settings.setWaterTarget(it.waterTarget)
-            settings.setFocusMode(it.focusMode)
-            settings.setInterval(it.intervalSeconds)
-            settings.setBackup(it.backup)
+        withContext(NonCancellable) {
+            val oldTasks = tasks.tasks.first()
+            backup.restore(json)
+            phoneSteps.resetBaseline()
+            snapshot?.let {
+                settings.setProfile(it.profile)
+                settings.setTheme(it.theme)
+                settings.setMaterial(it.material)
+                settings.setTargets(it.targets, it.waterTarget)
+                settings.setFocusMode(it.focusMode)
+                settings.setInterval(it.intervalSeconds)
+                settings.setBackup(it.backup)
+            }
+            val restored = tasks.tasks.first()
+            (oldTasks.map { it.id } - restored.map { it.id }.toSet()).forEach { reminders.update(it, null) }
+            restored.forEach { reminders.update(it.id, it) }
         }
-        val restored = tasks.tasks.first()
-        (oldTasks.map { it.id } - restored.map { it.id }.toSet()).forEach { reminders.update(it, null) }
-        restored.forEach { reminders.update(it.id, it) }
     }
     suspend fun recordBackup(uri: String) {
         settings.setBackup(BackupSettings(uri, System.currentTimeMillis()))
@@ -182,8 +185,6 @@ class YouViewModel @Inject constructor(
         val targets = PillarTargets(json.getInt("academicTarget"), json.getInt("codingTarget"), json.getInt("readingTarget"), json.getInt("workoutTarget"))
         val water = json.getInt("waterTarget").also { require(it in 1..99) }
         val interval = json.getInt("intervalSeconds").also { require(it in 1..3600) }
-        val folder = if (json.isNull("backupFolder")) null else json.getString("backupFolder")
-        val last = if (json.isNull("lastBackup")) null else json.getLong("lastBackup").also { require(it >= 0) }
-        return SettingsSnapshot(profile, theme, material, targets, water, json.getBoolean("focusMode"), interval, BackupSettings(folder, last))
+        return SettingsSnapshot(profile, theme, material, targets, water, json.getBoolean("focusMode"), interval, BackupSettings())
     }
 }
