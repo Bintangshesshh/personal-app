@@ -1,6 +1,10 @@
 # Kendala dan keputusan yang dibutuhkan
 
-## Audit Open Design
+## Audit desain V3
+
+HTML final V3, Catatan Desain dan Design Tokens menggantikan audit lama untuk fitur V3. State tiap tab sudah diperiksa. Keputusan batas rilis mengikuti AGENTS dan UI_V3_DELTA: Habit/Reading Tracker/templat/rapor terperinci ditunda, Bank Insight dasar masuk v1.0, Mode Fokus terbatas pada pintasan aplikasi, jadwal launcher/kaca ditunda. Perbedaan aturan nutrisi: HTML final menghitung Minim gula bila ada makanan dan tidak ada tag Manis/Gorengan, sesuai Catatan Desain; delta memberi ringkasan yang lebih longgar. T-039 mengikuti HTML final.
+
+## Audit Open Design (riwayat V1)
 
 Kedua arsip memiliki 22 berkas dengan jalur dan isi yang sama. Salinan bersama ada di [design](design/). Semua tab utama tersedia. Daftar ini membedakan rancangan yang sudah ada dari bagian yang belum boleh ditebak.
 

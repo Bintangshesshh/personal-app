@@ -1,10 +1,10 @@
 # AGENTS.md: Personal Life App (Android)
 
-> Baca file ini di awal setiap sesi. Struktur dan perilaku mengikuti spesifikasi ini. Sumber visual resmi ada di [docs/design](docs/design/), termasuk prototipe, pustaka komponen dan token CSS. Baca [audit desain](docs/BLOCKERS.md) sebelum mengubah UI.
+> Baca file ini di awal setiap sesi. [Desain final V3](docs/design/personal-life-v3.html) dan [UI V3 Delta](docs/UI_V3_DELTA.md) mengatur UI dan perilaku. Gunakan batas rilis di dokumen ini dan baca [audit desain](docs/BLOCKERS.md) sebelum mengubah UI.
 
 ## 1. Ringkasan
 
-Aplikasi personal untuk satu pengguna (pemilik), **Android only**, **offline-first**, tanpa backend dan tanpa akun. Data disimpan lokal di HP. Dirilis sebagai APK bertanda tangan lewat GitHub Release saat push tag.
+Personal Life adalah aplikasi belajar dan aktivitas harian dengan empat pilar (Akademik, Coding, Baca, Olahraga) untuk satu pengguna (pemilik), **Android only**, **offline-first**, tanpa backend dan tanpa akun. Data disimpan lokal di HP. Dirilis sebagai APK bertanda tangan lewat GitHub Release saat push tag.
 
 **Perangkat target:** HP Xiaomi (HyperOS/MIUI) dan jam tangan Xiaomi via aplikasi Mi Fitness.
 
@@ -14,7 +14,7 @@ Aplikasi personal untuk satu pengguna (pemilik), **Android only**, **offline-fir
 
 | Kebutuhan | Teknologi |
 |---|---|
-| Bahasa & UI | Kotlin + Jetpack Compose + Material 3 (komponen kustom bergaya Apple) |
+| Bahasa & UI | Kotlin + Jetpack Compose + Material 3 (komponen kustom warm pop minimal V3) |
 | Arsitektur | MVVM, single-activity, Navigation Compose, Hilt |
 | Database | Room (SQLite) |
 | Settings | DataStore |
@@ -25,61 +25,50 @@ Aplikasi personal untuk satu pengguna (pemilik), **Android only**, **offline-fir
 | Backup | Export/import JSON (otomatis ke folder pilihan) |
 | CI/CD | GitHub Actions: build APK signed saat push tag `v*` |
 
-Minimum SDK: 28. Font: Inter. Ikon: Material Symbols Rounded (menyerupai SF Symbols).
+Minimum SDK: 28. Font Inter dan Material Symbols Rounded dibundel lokal. Nama tampil Personal Life, package tetap. Nama profil awal Nara.
 
 ## 3. Navigasi
 
-Bottom nav, lima tab, urutan tetap: **Home, Jurnal, Task, Fitness, You**.
+Bottom nav pil melayang, lima tab dalam urutan tetap **Home, Jurnal, Task, Fitness, You**. Material awal Tinted/Solid tanpa blur, palet per tab, token mengikuti Design Tokens di HTML final. Subhalaman memakai navigasi kembali. Jaga inset status, gestur dan IME.
 
-## 4. Spesifikasi per Menu
+## 4. Spesifikasi per Menu V3
 
-### HOME (dashboard)
-Urutan dari atas ke bawah:
-1. **Map card**: tinggi ±25% layar, lokasi saat ini, non-interaktif saat scroll. Tap membuka peta/rute di Fitness.
-2. **Quick Actions**: baris ikon horizontal (isi dari You > Apps).
-3. **Row dua card sejajar**: Kalori (progress ring, tap ke Fitness > Nutrisi) dan Langkah (progress ring, tap ke Fitness > Aktivitas).
-4. **Task card**: 3 task terdekat (urut deadline, lalu waktu).
-   - Checkbox selesai langsung dari card.
-   - Merah jika overdue atau hari ini.
-   - **Inline quick add** di card yang sama (input teks + chip Hari ini/Besok/Pilih tanggal); card mengembang, tidak pindah halaman.
-   - Empty state: "Tidak ada tugas 🎉" dengan field tambah tetap ada.
-   - "Lihat semua" menuju halaman Task; tap item menuju detail.
+### A. Home
+- Header: "Halo, <nama>", tanggal, avatar, **lencana streak** (ketuk: ringkasan streak; riwayat 30 hari + rekor di v1.1).
+- **Daily Insight:** 40 insight bawaan (aset JSON), berganti saat tanggal lokal berubah, bisa digeser atau panah (mis. 9/40). Bintang = favorit. Ikon penanda = simpan ke Jurnal sebagai catatan (indeks unik pada `insightId`, simpan dua kali tidak menggandakan). "Jadikan tugas" menyalin aksi ("Coba hari ini") menjadi tugas hari ini. Tautan "Bank Insight".
+- **Progres hari ini:** empat cincin: Akademik (menit, target awal 60), Coding (menit, 60), Baca (**halaman**, 15), Olahraga (set tersimpan, 10). Tautan "Riwayat".
+- **Pintasan:** chip kategori (Semua, Belajar, Komunikasi, Utilitas, Hiburan), strip aplikasi, tombol tambah, dan **Mode Fokus** (saklar). Mode Fokus aktif: membuka pintasan kategori Hiburan meminta konfirmasi (Batal / Tetap Buka). Di v1.0 hanya berlaku pada pintasan di dalam aplikasi.
+- **Fokus Berikutnya:** maksimal 3 tugas aktif hari ini; bintang MIT didahulukan, lalu jam tenggat; centang, play (timer fokus), "Semua" ke Task, tambah cepat inline.
 
-Aturan UX: satu card = satu tujuan navigasi.
+### B. Timer fokus dan pilar
+- Timer, stopwatch, dan input manual memakai satu formulir. Dicatat sebagai `FocusSession(pillar, taskId?, startedAt, durationSec, source)`; yang dicatat adalah detik yang benar-benar berjalan, disimpan saat pengguna memilih **Selesai & Catat**. Gunakan `SystemClock.elapsedRealtime` untuk durasi dan simpan `startedAt` agar sesi bertahan saat aplikasi di-background atau proses dimatikan.
+- Cincin Akademik dan Coding memakai menit fokus. Baca: menit masuk riwayat dan Reading Tracker, **halaman** mengisi cincin dan grafik. Olahraga: jumlah set tersimpan hari itu.
+- **Streak:** hari berurutan yang memenuhi minimal satu target pilar. Sejak v1.1, satu habit tercentang juga memenuhi syarat. Streak kemarin bertahan sampai hari ini berakhir. Hari baru mengikuti jam perangkat.
 
-### JURNAL (gaya Notes HP)
-List catatan (pin di atas, terbaru dulu), search, folder/tag, editor rich text (heading, checklist, bold), lampiran foto, autosave, mood tracker opsional (1 tap per hari), FAB catatan baru.
+### C. Task dan Jurnal
+- Tugas: tab Tugas | Habit, filter kategori/prioritas, pencarian, pengulangan dan reminder yang sudah ada. Progres hanya untuk tugas bertenggat. Hari ini menghitung tugas hari ini, Mendatang hari berikutnya hingga tujuh hari ke depan, Selesai semua tugas bertenggat (label Semua). Tanpa tugas: Belum ada tugas, bar kosong. Bintang MIT, pilar dan play tersedia. Habit menampilkan state kosong sampai v1.1.
+- Jurnal: tag awal Akademik, Coding, Baca, Insight, tanpa menghapus tag pengguna lama. Pertahankan sematan, pencarian, foto, format teks, autosave dan ID sumber insight. Mood dihapus dengan migrasi.
 
-### TASK
-Tab Hari ini | Mendatang | Selesai. Filter kategori dan prioritas. Detail: judul, deadline, prioritas, catatan, repeat. Reminder via notifikasi. Form tambah versi lengkap.
+**Ditunda ke v1.1:**
+- **Habit** (maksimal sekitar 5 aktif): kartu per habit dengan strip 7 hari, tombol Mulai (timer pilar terkait), lencana streak per habit. Habit selesai otomatis saat ambang tercapai (mis. Coding 30 menit, yang boleh berbeda dari target pilar 60 menit). Kartu atas: "Habit hari ini x/y" + streak.
+- **Reading Tracker:** buku aktif, halaman x/y, bar, "Mulai Fokus Baca", "Update halaman", "Kelola" (daftar buku), log halaman dan menit.
+- Templat TIL dan tindak lanjut menjadi tugas.
 
-### FITNESS
-Tiga sub-bagian (segmented control atas):
+### D. Fitness: Nutrisi (v1.0)
+- Slot **Pagi, Siang, Sore** dihitung tercatat bila berisi makanan atau ditandai **Tidak makan** (dapat diurungkan, tidak mengisi pilar). **Camilan** dicatat terpisah, tetap berkontribusi ke pilar, dan tampil sebagai item di daftar.
+- Jam bawaan per slot: Pagi 07.30, Siang 12.15, Sore 18.30; jam tiap makanan ditampilkan berlabel.
+- Sheet tambah makanan: "Cepat tambah" (Favorit + Kemarin; sekali ketuk tercatat dengan Urungkan), Nama (+bintang favorit) dan Jam, toggle tag **Protein, Sayur/Buah, Manis/Gorengan** yang disarankan otomatis dari kata kunci nama makanan dan bisa diubah (ikut tersimpan ke favorit); Porsi dan perkiraan kalori opsional di "Detail".
+- **Air:** 8 gelas (1 gelas = 250 ml), ketuk gelas untuk mengisi, ketuk gelas terakhir terisi untuk mengurangi. Target dapat diubah.
+- **Empat pilar otomatis** (tidak bisa dicentang manual): Air cukup (gelas mencapai target), Ada protein, Ada sayur/buah, Minim gula (ada catatan makanan dan tidak ada tag Manis/Gorengan, sesuai aturan HTML final). Ketuk chip pilar untuk melihat sumbernya; ketuk hari di grafik 7 hari untuk melihat catatannya.
+- Tombol bawah memilih slot kosong terakhir yang sudah memasuki jam target, atau slot kosong terdekat berikutnya; bila semua terisi menjadi "+ Camilan".
 
-**a. Aktivitas**
-- Steps dan jarak harian dari Health Connect (sumber: Mi Fitness).
-- Grafik mingguan.
-- **Tracking rute**: titik GPS di background, digambar sebagai garis rute per hari; riwayat 7 hari. Toggle on/off dan interval sampling bisa diatur.
-- Tampilkan sumber data dan status sinkron.
+### E. Fitness: Workout dan Langkah
+- **Workout v1.0:** catat latihan yang sudah selesai (tanggal/jam, gerakan; tipe **Repetisi** atau **Durasi** per gerakan; set, repetisi atau detik, beban kg), ubah dan hapus dari riwayat, ringkasan 7 hari (sesi, total set, hari aktif, titik 7 hari), volume = repetisi × beban. Set tersimpan mengisi cincin Olahraga.
+- **Workout v1.1:** template (Latihan di rumah: Full Body 15 Menit, Core & Postur, Upper Body), sesi langsung dengan timer (waktu aktif berhenti selama istirahat, set dikonfirmasi saat jeda selesai atau dilewati, realisasi per set, ringkasan akhir, sesi terakhir bisa dilanjutkan).
+- **Langkah:** langkah dan jarak dari Health Connect (fallback sensor), grafik 7 hari, Rute (toggle lacak, chip hari, detail rute). **Istirahat gerak** (v1.1): panduan 3 atau 5 menit untuk empat bagian tubuh, hitung sesi hari ini.
 
-**b. Nutrisi (input manual)**
-- Slot per hari: **Pagi, Siang, Sore**, masing-masing punya **jam sendiri**, daftar makanan, **kalori opsional**.
-- Tombol **"Tidak makan"** selalu tersedia di tiap slot.
-- Total kalori harian dipakai card Home. Target kalori diatur di You > Pengaturan.
-
-**c. Workout (input manual)**
-- Per sesi: tanggal/jam, daftar gerakan, tiap gerakan punya set × repetisi (beban opsional).
-- Riwayat sesi.
-
-### YOU
-```
-YOU
-├── Chat       : shortcut WhatsApp & Telegram + kontak favorit
-│                (wa.me/<nomor>, t.me/<username>); tidak membaca isi chat
-├── Apps       : grid Quick Action (YouTube, game, dll), tambah/hapus/urutkan
-└── Pengaturan : profil & target (kalori, steps), tema, izin,
-                 panduan battery optimization, backup/restore
-```
+### F. You
+Profil (nama, streak), Apps (pintasan dan daftar aplikasi dalam aplikasi), Bank Insight (favorit, tersimpan), Chat (WhatsApp, Telegram, kontak favorit via `wa.me` dan `t.me`), Pengaturan (target pilar dan air, tema, material Tinted/Solid, izin, panduan baterai Xiaomi, ekspor/impor JSON berisi `schemaVersion` dengan validasi struktur dan konfirmasi sebelum menimpa). Rapor mingguan, riwayat terperinci dan fitur launcher sistem mengikuti pembagian rilis.
 
 ## 5. Quick Action (buka aplikasi lain)
 
@@ -88,52 +77,59 @@ Satu konfigurasi per app: `{nama, ikon, packageName, deepLink, fallbackUrl}`.
 - Deklarasikan `<queries>` di manifest (Android 11+).
 - Ikon diambil dari app terpasang. Daftar dapat diubah dari You > Apps.
 
-## 6. Data Model (Room), gambaran awal
+## 6. Data Model (Room)
 
-`Task`, `Note`, `Folder/Tag`, `MoodEntry`, `MealEntry(date, slot, time, description, calories, skipped)`, `WorkoutSession`, `WorkoutExercise(sets, reps, weight)`, `LocationPoint(timestamp, lat, lng, accuracy)`, `QuickApp`, `FavoriteContact`, `StepsDaily` (cache Health Connect). Settings di DataStore.
+Pertahankan data yang masih berlaku serta skema historis. Skema aktif saat mulai V3 adalah 3. Setiap perubahan memakai migrasi eksplisit atau AutoMigration yang diuji.
 
-Entity backlog (v1.1 sampai v1.5) **belum dibuat di v1.0**; lihat bagian 11. Database wajib punya skema migrasi sejak awal agar penambahan nanti tidak menghapus data.
+- Task (+isMit, pillar: AKADEMIK, CODING, BACA, OLAHRAGA, NONE), Note (+insightId nullable unik), Tag, Attachment. Hapus MoodEntry dengan migrasi khusus.
+- FocusSession (pillar, taskId?, startedAt, durationSec, source). Rekap Baca membutuhkan jumlah halaman, catat halaman melalui input sesi Baca sampai Reading Tracker tersedia. Target pilar dan air di DataStore.
+- Insight statis dari aset JSON, InsightState (insightId, favorite, savedNoteId?, lastShownDate). Simpan idempoten melalui indeks unik Note.insightId.
+- MealEntry, Food (jam, tag, porsi, kalori opsional), WaterLog (hari, gelas), favorit makanan; Camilan slot terpisah.
+- WorkoutSession, WorkoutExercise (jenis repetisi/durasi, set, reps, durationSec, weightKg), StepsDaily, LocationPoint, QuickApp (kategori), FavoriteContact.
+- Habit, HabitLog, Book dan ReadingLog masuk v1.1. Format cadangan JSON wajib mencatat schemaVersion, memvalidasi seluruh isi dan mempertahankan lampiran lokal serta pengaturan saat pemulihan.
 
 ## 7. Risiko Spesifik Xiaomi (wajib ditangani)
 
 1. **Background tracking dibunuh HyperOS/MIUI.** Sediakan panduan di dalam app: Autostart ON, Battery saver "No restrictions", kunci app di Recents, izin lokasi "Allow all the time". Pakai foreground service dengan notifikasi permanen.
-2. **Sinkronisasi Mi Fitness → Health Connect harus diverifikasi sebelum membangun fitur langkah Fase 5.** Jika steps tidak masuk, fallback ke `TYPE_STEP_COUNTER` dan tampilkan peringatan sumber data.
+2. **Sinkronisasi Mi Fitness → Health Connect harus diverifikasi sebelum mengesahkan sumber data langkah di HP.** Jika steps tidak masuk, fallback ke `TYPE_STEP_COUNTER` dan tampilkan peringatan sumber data.
 3. Rute GPS dari jam hanya ada jika sesi olahraga dimulai di jam. Rute harian utama dari GPS HP.
 4. Android 13+ untuk APK sideload: sebagian izin perlu diaktifkan manual lewat "Allow restricted settings".
 
-## 8. Fase Pengerjaan
+## 8. Fase pengerjaan V3
 
-| Fase | Isi | Selesai jika |
-|---|---|---|
-| 0 | Spike: cek Mi Fitness ↔ Health Connect, uji foreground location di HP Xiaomi, **dan spike launcher** (lihat bagian 11) | Steps dari jam terbaca di app uji; hasil uji gestur launcher tercatat |
-| 1 | Setup project, tema (ikuti design tokens), bottom nav 5 tab, Room, Hilt, CI build APK | APK terpasang dan navigasi jalan |
-| 2 | Task (CRUD, reminder) + task card Home + inline add | Tambah dari Home muncul di halaman Task |
-| 3 | Jurnal | Catatan tersimpan, search, autosave |
-| 4 | Fitness: Nutrisi dan Workout (manual) + card kalori Home | Total kalori tampil di Home |
-| 5 | Fitness: Steps/jarak Health Connect + grafik mingguan | Angka cocok dengan Mi Fitness |
-| 6 | Tracking rute + map card Home + riwayat 7 hari | Rute hari ini tergambar |
-| 7 | You: Apps, Chat, Pengaturan | Semua shortcut membuka app tujuan |
-| 8 | Backup/restore JSON, polishing, dark mode, release workflow | Tag `v1.0.0` menghasilkan APK di GitHub Release |
+Urutan branch mengikuti [papan tugas](docs/tasks/INDEX.md). PR dapat bertingkat dari branch sebelumnya. Semua tugas perangkat dilakukan manual oleh pemilik.
+
+| Urutan | Branch | Isi |
+| --- | --- | --- |
+| 0 | chore/spec-v3 | Integrasi spesifikasi dan papan |
+| 1 | chore/remove-mood | Hapus Mood dan uji migrasi |
+| 2 | feat/design-v3 | Token, font, ikon, komponen, navigasi |
+| 3 | feat/task-v3 | MIT, pilar, progres, play, tab Habit kosong |
+| 4 | feat/focus-pillars | Timer, pencatatan, cincin dan streak |
+| 5 | feat/home-v3 | Header, insight, pintasan, Mode Fokus, Fokus Berikutnya |
+| 6 | feat/jurnal-v3 | Tag, insight, tampilan jurnal |
+| 7 | feat/nutrisi-v3 | Slot dan camilan, air, pilar, riwayat |
+| 8 | feat/workout-v3 | Workout manual dan ringkasan |
+| 9 | feat/langkah-v3 | Langkah, jarak, grafik; pemeriksaan sumber dan rute oleh pemilik |
+| 10 | feat/you-v3 | Apps, Chat, Pengaturan, backup |
+| 11 | chore/release | CI APK signed, uji pengingat oleh pemilik |
+
+v1.1: Habit, Reading Tracker, templat TIL, rapor mingguan, riwayat fokus dan streak lengkap, workout template/sesi langsung/rest timer, istirahat gerak. Bank Insight dasar termasuk v1.0 karena Home memiliki tautan ke sana. v1.2: launcher sistem dan Mode Fokus sistem setelah spike perangkat, material kaca setelah spike. Backlog lama dibekukan.
 
 ## 9. Ketentuan Rilis
 
 - Keystore penandatanganan disimpan di luar repo; kredensial lewat GitHub Secrets. **Keystore tidak boleh hilang atau berubah**, karena update tidak bisa menimpa versi lama.
 - Backup wajib ada karena data hanya di HP.
 
-## 10. Aturan Kerja Agent
+## 10. Aturan kerja Builder
 
-- Kerjakan berurutan per fase dan **berhenti di akhir tiap fase** untuk konfirmasi.
-- Mulai dari **Fase 0**; jangan lanjut ke Fase 5 sebelum sumber steps terverifikasi.
-- **Gerbang perangkat Fase 0 (tugas [DEVICE-ONLY]) hanya menahan Fase 5 (steps), Fase 6 (rute), dan spike/launcher.** Fase 2, 3, 4, dan 7 tidak bergantung padanya dan boleh berjalan di emulator. Tugas yang hanya butuh emulator tidak boleh punya dependensi ke tugas [DEVICE-ONLY].
-- UI mengikuti ekspor Open Design di `docs/design/`. Bila ada perbedaan, catat di `docs/BLOCKERS.md` dan minta keputusan pemilik.
-- Material 3, thumb-friendly, empty state di semua list.
-- Tidak ada permintaan jaringan selain tile peta; tidak ada analytics atau akun.
-- Jangan menambah fitur di luar spec ini tanpa persetujuan.
-- **Backlog (bagian 11) tidak boleh diimplementasikan sebelum v1.0 selesai dan disetujui.** Satu-satunya pengecualian: spike launcher di Fase 0 dan persiapan struktur yang disebut di bagian 11.
-- Setiap akhir fase: ringkas apa yang selesai, cara mengujinya di HP, dan masalah yang ditemukan.
-
-- Tahap 1 di main dipertahankan. Mulai Tahap 2, gunakan branch per fitur dari main terbaru dan PR ke main. Hanya pemilik yang review dan merge. Ikuti [alur Git](docs/EXECUTOR.md).
-- Executor hanya boleh memakai `emulator-5554`. Semua pengujian HP fisik bertanda [DEVICE-ONLY] dan dilakukan manual oleh pemilik. Build debug memakai ID `com.personallife.app.debug`.
+- Builder merancang dan mengimplementasikan berurutan. Maksimal tiga PR terbuka sekaligus. Berhenti saat mencapai batas tersebut atau semua tugas tersisa terblokir.
+- Satu fitur = satu branch = satu PR ke main. Branch bertingkat dari branch fitur sebelumnya diizinkan; deskripsi PR menyatakan "merge PR #N lebih dulu". Hanya pemilik yang review dan merge. Dilarang commit/push main, merge PR, force-push, menulis ulang history, dan menghapus branch. Ikuti [alur Git](docs/EXECUTOR.md).
+- Builder hanya boleh memakai `emulator-5554` dan tidak pernah menyentuh HP fisik. Semua [DEVICE-ONLY] dilakukan pemilik dan berstatus needs-device-check. Build debug memakai ID `com.personallife.app.debug`. T-001 menahan pengesahan Health Connect, T-002 menahan Rute, T-005 menahan launcher. Gerbang perangkat tidak menahan fitur independen.
+- Satu commit per tugas dengan subjek `T-0XX: <judul>`. Build dan unit test setelah tiap tugas. Setelah tiap fitur, jalankan verify.ps1 untuk flow fitur dan 00_smoke; Maestro cukup 3–6 langkah kritis di luar setup. Flow lama yang sengaja berubah hanya di commit terpisah berawalan `test:` dengan alasan di PR. Jangan melemahkan tes, memakai @Ignore atau Thread.sleep. Gunakan extendedWaitUntil/idling bila perlu.
+- UI mengikuti HTML final di docs/design. ID `data-testid` dipakai apa adanya pada kontrol yang masuk lingkup. Material 3, thumb-friendly, empty state. Warna, font dan ukuran berasal dari core/designsystem. Jangan menambah fitur di luar spesifikasi. Tidak ada jaringan selain tile peta, analytics atau akun.
+- Jika keputusan produk belum tersedia atau error sama gagal tiga kali, catat di docs/BLOCKERS.md dan lanjutkan tugas independen. Tiap PR memuat ringkasan, tugas, verifikasi, perubahan flow/test, dependensi baru, keputusan Builder, area rawan bug dan [DEVICE-ONLY].
+- Backlog lama dibekukan. Jangan mengimplementasikan v1.1/v1.2 sebelum v1.0 disetujui.
 
 ### Konvensi kode
 
@@ -148,7 +144,7 @@ val state = settings.theme.map(::AppUiState)
 
 - Ambil ID Maestro dari `TestTags.kt`, dengan format `fitur_elemen`. Pasang pada elemen interaktif, jangan gunakan teks pribadi sebagai ID.
 - Simpan dan uji setiap migrasi. Jangan ubah skema historis atau memakai migrasi destruktif. Lihat [keputusan teknis](docs/INDEX.md).
-- Executor mengikuti [panduan](docs/EXECUTOR.md) dan [papan tugas](docs/tasks/INDEX.md). Versi di `gradle/libs.versions.toml` hanya diubah oleh Architect.
+- Builder mengikuti [panduan](docs/EXECUTOR.md) dan [papan tugas](docs/tasks/INDEX.md). Prioritaskan Compose/Android bawaan. Bila perlu dependensi baru, patok versi di `gradle/libs.versions.toml` dan jelaskan di PR.
 
 Contoh Task memakai satu ViewModel dari host navigasi untuk Home dan Task. UI mengirim event, lalu Room mengalirkan hasil ke kedua layar.
 
@@ -157,9 +153,9 @@ val state by viewModel.state.collectAsStateWithLifecycle()
 viewModel.onEvent(TaskEvent.Toggle(task.id, !task.completed))
 ```
 
-## 11. Backlog Pasca-v1.0 (JANGAN dikerjakan sebelum v1.0 disetujui)
+## 11. Backlog lama (DIBEKUKAN)
 
-Ditulis sekarang hanya agar struktur v1.0 (paket per fitur, migrasi Room, navigasi) tidak perlu dibongkar nanti. Navigasi tetap **5 tab**; fitur baru masuk ke tab yang sudah ada.
+Daftar historis ini dipertahankan untuk referensi. Jadwal rilis mengikuti bagian 8 V3. Fitur lain dibekukan sampai pemilik memprioritaskan ulang. Navigasi tetap lima tab.
 
 ### Persiapan murah yang BOLEH masuk v1.0
 - `MainActivity` menangani `onNewIntent` dan bisa mereset ke tab Home.
