@@ -6,6 +6,11 @@ name: Buka alur backup dan pemulihan
     id: tab_you
 - tapOn:
     id: you_settings
+- scrollUntilVisible:
+    element:
+      id: you_backup_open
+    direction: DOWN
+    timeout: 15000
 - tapOn:
     id: you_backup_open
 - assertVisible:
