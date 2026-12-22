@@ -25,7 +25,7 @@ import com.personallife.app.core.ui.TestTags
 import com.personallife.app.feature.task.*
 
 @Composable
-fun HomeScreen(state: TaskUiState, send: (TaskEvent) -> Unit, allTasks: () -> Unit) {
+fun HomeScreen(state: TaskUiState, send: (TaskEvent) -> Unit, onFocus: (com.personallife.app.core.data.task.Task) -> Unit, allTasks: () -> Unit) {
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     var input by remember { mutableStateOf(state.quick) }
@@ -46,7 +46,7 @@ fun HomeScreen(state: TaskUiState, send: (TaskEvent) -> Unit, allTasks: () -> Un
                 if (upcoming.isEmpty()) EmptyState("Tidak ada tugas 🎉", TestTags.HOME_TASK_EMPTY)
                 upcoming.forEach { task ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        TaskRow(task, state.today, compact = true, send)
+                        TaskRow(task, state.today, compact = true, send, onFocus)
                     }
                 }
                 HorizontalDivider()

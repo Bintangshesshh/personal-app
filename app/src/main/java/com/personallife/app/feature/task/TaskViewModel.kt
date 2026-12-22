@@ -10,21 +10,39 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 enum class TaskGroup(val label: String) { TODAY("Hari ini"), FUTURE("Mendatang"), COMPLETED("Selesai") }
+
+data class TaskProgress(val total: Int, val completed: Int) {
+    val fraction get() = if (total == 0) 0f else completed.toFloat() / total
+    val percent get() = (100 * fraction).roundToInt()
+}
+
+/** Every Task has a required dueDay in the V3 form. Filters only affect the displayed list. */
+fun taskProgress(tasks: List<Task>, today: Long, group: TaskGroup): TaskProgress {
+    val period = tasks.filter { task ->
+        when (group) {
+            TaskGroup.TODAY -> task.dueDay == today
+            TaskGroup.FUTURE -> task.dueDay in (today + 1)..(today + 7)
+            TaskGroup.COMPLETED -> true
+        }
+    }
+    return TaskProgress(period.size, period.count { it.completed })
+}
 
 data class Draft(
     val title: String = "",
     val day: Long = LocalDate.now().toEpochDay(),
     val minute: Int = 18 * 60,
-    val category: Category = Category.PERSONAL,
+    val category: Category = Category.AKADEMIK,
     val priority: Priority = Priority.MEDIUM,
     val notes: String = "",
     val recurrence: Recurrence = Recurrence.NONE,
     val reminder: Int? = null,
     val original: Task? = null,
     val isMit: Boolean = false,
-    val pillar: Pillar = Pillar.NONE,
+    val pillar: Pillar = Pillar.AKADEMIK,
 ) {
     fun toTask(): Task = Task(
         original?.id ?: 0L, title.trim(), day, minute, category, priority, notes, recurrence,
@@ -48,6 +66,8 @@ data class TaskUiState(
     val quick: String = "",
     val quickDay: Long? = null,
     val expanded: Boolean = false,
+    val search: String = "",
+    val mitOnly: Boolean = false,
 ) {
     val upcoming get() = tasks.filterNot { it.completed }.take(3)
     fun groupFor(t: Task) = when {
@@ -55,17 +75,25 @@ data class TaskUiState(
         t.dueDay > today -> TaskGroup.FUTURE
         else -> TaskGroup.TODAY
     }
-    val visible get() = tasks.filter {
-        groupFor(it) == group && (category == null || category == it.category) &&
-            (priority == null || priority == it.priority)
-    }
+    val progress get() = taskProgress(tasks, today, group)
+    val visible get() = tasks.filter { task ->
+        val inGroup = when (group) {
+            TaskGroup.TODAY -> task.dueDay <= today && (!task.completed || task.dueDay == today)
+            TaskGroup.FUTURE -> task.dueDay > today && (!task.completed || task.dueDay <= today + 7)
+            TaskGroup.COMPLETED -> task.completed
+        }
+        inGroup && (category == null || category == task.category) &&
+            (priority == null || priority == task.priority) && (!mitOnly || task.isMit) &&
+            (task.title.contains(search.trim(), ignoreCase = true) || task.notes.contains(search.trim(), ignoreCase = true))
+    }.let { if (group == TaskGroup.COMPLETED) it.asReversed() else it }
 }
 
 sealed interface TaskEvent {
     data class Toggle(val id: Long, val done: Boolean) : TaskEvent
     data class Mit(val id: Long, val pinned: Boolean) : TaskEvent
     data class Group(val group: TaskGroup) : TaskEvent
-    data class Filter(val category: Category?, val priority: Priority?) : TaskEvent
+    data class Filter(val category: Category?, val priority: Priority?, val mitOnly: Boolean = false) : TaskEvent
+    data class Search(val query: String) : TaskEvent
     data class Edit(val task: Task?) : TaskEvent
     data class Change(val draft: Draft) : TaskEvent
     data class Quick(val text: String) : TaskEvent
@@ -117,7 +145,8 @@ class TaskViewModel @Inject constructor(private val repository: TaskRepository) 
         if (s.busy) return
         when (event) {
             is TaskEvent.Group -> ui.value = s.copy(group = event.group)
-            is TaskEvent.Filter -> ui.value = s.copy(category = event.category, priority = event.priority)
+            is TaskEvent.Filter -> ui.value = s.copy(category = event.category, priority = event.priority, mitOnly = event.mitOnly)
+            is TaskEvent.Search -> ui.value = s.copy(search = event.query.take(150))
             is TaskEvent.Toggle -> write { repository.toggle(event.id, event.done) }
             is TaskEvent.Mit -> {
                 val task = s.tasks.find { it.id == event.id } ?: return
@@ -141,7 +170,8 @@ class TaskViewModel @Inject constructor(private val repository: TaskRepository) 
                     return
                 }
                 write {
-                    repository.save(Task(title = s.quick.trim(), dueDay = day, minute = 21 * 60))
+                    repository.save(Task(title = s.quick.trim(), dueDay = day, minute = 21 * 60,
+                        category = Category.AKADEMIK, pillar = Pillar.AKADEMIK))
                     ui.update { it.copy(quick = "", quickDay = null, expanded = false) }
                 }
             }
@@ -154,7 +184,8 @@ class TaskViewModel @Inject constructor(private val repository: TaskRepository) 
                 write {
                     val saved = draft.toTask()
                     repository.save(saved)
-                    ui.update { it.copy(editor = null, group = it.groupFor(saved), priority = null, category = null) }
+                    ui.update { it.copy(editor = null, group = it.groupFor(saved), priority = null, category = null,
+                        search = "", mitOnly = false) }
                 }
             }
             TaskEvent.Delete -> {

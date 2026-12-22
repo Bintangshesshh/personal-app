@@ -12,6 +12,7 @@ import com.personallife.app.core.designsystem.LargeTitleScaffold
 
 enum class Destination(val tab: Tab, val title: String, val parent: Destination? = null) {
     NOTE(Tab.JOURNAL, "Catatan"),
+    FOCUS(Tab.TASK, "Focus Timer"),
     ROUTE(Tab.FITNESS, "Rute"),
     MEAL(Tab.FITNESS, "Makanan"),
     SESSION(Tab.FITNESS, "Sesi workout"),

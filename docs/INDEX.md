@@ -62,6 +62,10 @@ Untuk v1.1, Quick Notes widget dapat memakai repository catatan, Habit mendapat 
 
 Skema 4 menghapus tabel moods melalui AutoMigration dengan DeleteTable. Tabel dan data lain, termasuk catatan bertag Mood, tetap ada. Skema 1–3 dipertahankan. Ini menghapus riwayat mood saat database dimigrasikan. Uji migrasi 1→4 dan 3→4 serta rollback impor dijalankan di emulator.
 
+## Task V3 (T-032 dan T-033)
+
+Skema 5 menambah kolom isMit dan pillar melalui AutoMigration 4→5. Tugas lama mulai tanpa MIT dan pilar, kategori serta jadwalnya tetap. Ekspor schemaVersion 5 dan impor skema 3/4 mengisi default kedua kolom. Form V3 mewajibkan tanggal tenggat seperti prototipe, sehingga seluruh Task yang valid mempunyai tenggat. Progres dihitung tanpa filter: Hari ini tepat tanggal lokal, Mendatang tujuh hari berikutnya, Semua seluruh tugas bertenggat. Tugas selesai hari ini tetap tampil di tab Hari ini. Kategori V3 tersedia, kategori lama tetap dapat dipilih jika telah digunakan. Pengingat baru menawarkan 10 menit dan pilihan lama 15 menit tetap dapat diedit. Tombol play menerima ID tugas melalui Destination.FOCUS, pencatatan timer dihubungkan oleh T-035.
+
 ## Format catatan Jurnal (T-020)
 
 `Note.body` tetap satu kolom teks. Dokumen berformat diawali `<!-- personal-life:md1 -->` dan baris baru, lalu subset Markdown. Setiap baris adalah satu blok. Awalan `## ` menandai judul, `- [ ] ` dan `- [x] ` menandai item checklist. Pasangan `**` menandai teks tebal dalam satu baris. Karakter literal `\`, `*`, `#`, dan `-` diberi awalan garis miring terbalik. Rentang tebal yang beririsan digabung saat disimpan.
