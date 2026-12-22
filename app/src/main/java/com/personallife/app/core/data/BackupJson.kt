@@ -129,6 +129,7 @@ class BackupJson private constructor(private val database: LifeDatabase, private
         }
         try {
             validateRowKeys(root, schema)
+            prevalidateRows(root, schema)
             database.runInTransaction {
             val db = database.openHelper.writableDatabase
             db.execSQL("DELETE FROM active_focus")
@@ -190,6 +191,26 @@ class BackupJson private constructor(private val database: LifeDatabase, private
                 if (table == "exercises" && schema < 11) { expected.remove("type"); expected.remove("durationSec") }
                 if (table == "quick_apps" && schema < 9) expected.remove("category")
                 require(row.keys().asSequence().toSet() == expected) { "Kolom backup $table tidak cocok" }
+            }
+        }
+    }
+
+    /** Run the complete row parser against TEMP shadow tables before replacing real data. */
+    private fun prevalidateRows(root: JSONObject, schema: Int) {
+        database.runInTransaction {
+            val db = database.openHelper.writableDatabase
+            try {
+                tables.forEach { table ->
+                    db.execSQL("CREATE TEMP TABLE `$table` AS SELECT * FROM main.`$table` WHERE 0")
+                }
+                tables.forEach { table ->
+                    val source = root.getJSONArray(table)
+                    val copy = JSONArray()
+                    for (index in 0 until source.length()) copy.put(JSONObject(source.getJSONObject(index).toString()))
+                    insertRows(db, table, copy, schema)
+                }
+            } finally {
+                tables.asReversed().forEach { table -> db.execSQL("DROP TABLE IF EXISTS temp.`$table`") }
             }
         }
     }

@@ -39,3 +39,4 @@
 - `assembleRelease` tanpa signing/version env gagal pada guard `packageRelease` seperti diharapkan; task compile dan lint sebelumnya berjalan. Log lokal lengkap ada di `build/builder-logs/review-release-guard.log`.
 - Flow verify penuh dari pemilik tidak memiliki kegagalan tambahan selain temuan reviewer. Flow baru syntax-only: tidak ada.
 - PR #18 dibuka ke `main`; dua run CI debug tercatat `IN_PROGRESS` saat handoff.
+- Tambahan validasi pra-hapus: setiap row diproses melalui validator insert pada TEMP shadow tables, lalu tabel TEMP di-rollback/dihapus sebelum transaksi penggantian data utama.
