@@ -31,11 +31,16 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK;
     }
 }
 
+enum class MaterialMode { TINTED, SOLID;
+    companion object { fun fromStored(value: String?) = entries.find { it.name == value } ?: TINTED }
+}
+
 data class Profile(val name: String = "Nara", val steps: Int = 10_000, val calories: Int = 2_000)
 data class BackupSettings(val folder: String? = null, val lastSuccess: Long? = null)
 
 interface SettingsRepository {
     val theme: Flow<ThemeMode>
+    val material: Flow<MaterialMode>
     val profile: Flow<Profile>
     val intervalSeconds: Flow<Int>
     val backup: Flow<BackupSettings>
@@ -48,6 +53,7 @@ interface SettingsRepository {
     suspend fun setInterval(seconds: Int)
     suspend fun setBackup(settings: BackupSettings)
     suspend fun setTheme(mode: ThemeMode)
+    suspend fun setMaterial(mode: MaterialMode)
     suspend fun setPillarTargets(targets: PillarTargets)
 }
 
@@ -58,6 +64,7 @@ class LocalSettings @Inject constructor(
     private val waterTargetKey = intPreferencesKey("target_water_glasses")
     private val focusModeKey = booleanPreferencesKey("focus_mode")
     private val themeKey = stringPreferencesKey("theme")
+    private val materialKey = stringPreferencesKey("material")
 
     private val name = stringPreferencesKey("profile_name")
     private val steps = intPreferencesKey("target_steps")
@@ -73,6 +80,7 @@ class LocalSettings @Inject constructor(
         if (error is IOException) emit(emptyPreferences()) else throw error
     }
     override val theme = data.map { ThemeMode.fromStored(it[themeKey]) }
+    override val material = data.map { MaterialMode.fromStored(it[materialKey]) }
     override val profile = data.map { Profile(it[name]?.takeIf(String::isNotBlank) ?: "Nara", it[steps] ?: 10_000, it[calories] ?: 2_000) }
     override val intervalSeconds = data.map { it[interval] ?: 30 }
     override val backup = data.map { BackupSettings(it[folder], it[lastBackup]) }
@@ -125,5 +133,8 @@ class LocalSettings @Inject constructor(
 
     override suspend fun setTheme(mode: ThemeMode) {
         store.edit { it[themeKey] = mode.name }
+    }
+    override suspend fun setMaterial(mode: MaterialMode) {
+        store.edit { it[materialKey] = mode.name }
     }
 }

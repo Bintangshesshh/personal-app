@@ -27,8 +27,8 @@ fun AppCard(
     require(onClick == null || !testTag.isNullOrBlank()) { "Interactive cards require a testTag" }
     Surface(
         modifier = modifier.fillMaxWidth().alpha(if (enabled) 1f else .5f),
-        color = if (tinted) lifePalette.tint(lifeDarkMode) else MaterialTheme.colorScheme.surface,
-        contentColor = if (tinted) lifePalette.ink(lifeDarkMode) else MaterialTheme.colorScheme.onSurface,
+        color = if (tinted || lifeMaterialMode == com.personallife.app.core.data.you.MaterialMode.TINTED) lifePalette.tint(lifeDarkMode) else MaterialTheme.colorScheme.surface,
+        contentColor = if (tinted || lifeMaterialMode == com.personallife.app.core.data.you.MaterialMode.TINTED) lifePalette.ink(lifeDarkMode) else MaterialTheme.colorScheme.onSurface,
         shape = if (hero) MaterialTheme.shapes.extraLarge else MaterialTheme.shapes.large,
         shadowElevation = if (lifeDarkMode) 0.dp else 2.dp,
         border = if (lifeDarkMode) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,

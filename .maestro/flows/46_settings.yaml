@@ -1,0 +1,20 @@
+appId: com.personallife.app.debug
+name: Atur tampilan dan target You
+---
+- runFlow: _common/launch_clean.yaml
+- tapOn:
+    id: tab_you
+- tapOn:
+    id: you_settings
+- assertVisible:
+    id: you_settings_screen
+- tapOn:
+    id: you_theme_2
+- tapOn:
+    id: you_material_1
+- assertVisible:
+    id: you_target_academic
+- assertVisible:
+    id: you_target_water
+- assertVisible: "Panduan baterai Xiaomi"
+- takeScreenshot: you_settings
