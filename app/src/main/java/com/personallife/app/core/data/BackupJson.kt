@@ -164,8 +164,10 @@ class BackupJson private constructor(private val database: LifeDatabase, private
                 throw failure
             }
             val retained = (0 until attachments.length()).map { attachments.getJSONObject(it).getString("relativePath") }.toSet()
-            File(requireNotNull(filesDir), "journal").listFiles()?.filter { it.name.matches(Regex("[a-f0-9-]{36}\\.img")) }
-                ?.filterNot { "journal/${it.name}" in retained }?.forEach { it.delete() }
+            filesDir?.let { directory ->
+                File(directory, "journal").listFiles()?.filter { it.name.matches(Regex("[a-f0-9-]{36}\\.img")) }
+                    ?.filterNot { "journal/${it.name}" in retained }?.forEach { it.delete() }
+            }
         } finally {
             staged.firstOrNull()?.first?.parentFile?.deleteRecursively()
         }
