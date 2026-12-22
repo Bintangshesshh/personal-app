@@ -55,10 +55,10 @@ PR #1–#4 sudah MERGED. T-019 selesai secara historis dan digantikan oleh T-029
 | T-042 | Bangun editor dan riwayat workout | workout-v3 | `feat/workout-v3` | T-041 | done | — |
 | T-043 | Bangun langkah dan grafik dengan sumber teridentifikasi | langkah-v3 | `feat/langkah-v3` | T-042 | done | - |
 | T-044 | Verifikasi dan integrasikan Rute Xiaomi | langkah-v3 | `feat/langkah-v3` | T-001, T-002, T-043 | needs-device-check | [DEVICE-ONLY] |
-| T-045 | Bangun Apps dan Chat | you-v3 | `feat/you-v3` | T-043 | in-review | — |
-| T-046 | Bangun profil, tampilan dan panduan izin | you-v3 | `feat/you-v3` | T-045 | in-review | — |
-| T-047 | Ekspor dan impor JSON tervalidasi | you-v3 | `feat/you-v3` | T-046 | in-review | — |
-| T-048 | Siapkan rilis signed dan CI tag | release | `chore/release` | T-047 | in-review | — |
+| T-045 | Bangun Apps dan Chat | you-v3 | `feat/you-v3` | T-043 | done | — |
+| T-046 | Bangun profil, tampilan dan panduan izin | you-v3 | `feat/you-v3` | T-045 | done | — |
+| T-047 | Ekspor dan impor JSON tervalidasi | you-v3 | `feat/you-v3` | T-046 | done | — |
+| T-048 | Siapkan rilis signed dan CI tag | release | `chore/release` | T-047 | done | — |
 | T-049 | Uji pengingat Task di HP | release | `chore/release` | T-048 | needs-device-check | [DEVICE-ONLY] |
 
 ### Kontrak tugas V3

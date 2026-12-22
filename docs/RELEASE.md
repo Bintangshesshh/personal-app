@@ -13,7 +13,7 @@
 Encode keystore secara lokal tanpa menampilkan hasilnya ke terminal atau menyimpannya di repository. Contoh PowerShell untuk menyalin nilai ke clipboard:
 
 ```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes('D:\secure\personal-life-release.jks')) | Set-Clipboard
+[Convert]::ToBase64String([IO.File]::ReadAllBytes('<path-to-release-keystore>.jks')) | Set-Clipboard
 ```
 
 Tempel hasilnya langsung ke secret `KEYSTORE_BASE64`. Jangan menaruh nilai secret atau path keystore di issue, log, atau file proyek.
@@ -29,7 +29,11 @@ Tempel hasilnya langsung ke secret `KEYSTORE_BASE64`. Jangan menaruh nilai secre
    ```
 
 3. Workflow `Android` menjalankan build debug dan unit test, lalu membangun `assembleRelease` dengan secret signing. `apksigner` memverifikasi APK sebelum workflow membuat GitHub Release.
-4. Periksa tab Actions dan Release. APK terbit sebagai `app-release.apk`; `versionName` mengikuti nama tag dan `versionCode` memakai nomor run workflow.
+4. Periksa tab Actions dan Release. APK terbit sebagai `app-release.apk`; tag wajib berbentuk `vMAJOR.MINOR.PATCH`. `versionCode` diturunkan stabil dari tag sebagai `MAJOR * 1.000.000 + MINOR * 1.000 + PATCH` (MINOR dan PATCH harus di bawah 1.000).
+
+Build release lokal wajib menyediakan signing lengkap (`SIGNING_FILE`, `STORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`) serta versi (`APP_VERSION_CODE`, `APP_VERSION_NAME`). Tanpa semua nilai tersebut, task release gagal sebelum build APK. Debug tidak terpengaruh.
+
+Release sengaja belum mengaktifkan R8/minify. Tidak ada aturan keep yang diuji untuk APK minified; keputusan mengaktifkannya menunggu verifikasi release tersendiri.
 
 Workflow memakai tag `v*`; push branch biasa hanya menjalankan build debug dan unit test. T-049 tetap memerlukan uji pengingat oleh pemilik di HP Xiaomi.
 

@@ -47,6 +47,17 @@ android {
     buildFeatures { compose = true }
 }
 
+tasks.configureEach {
+    if (name in setOf("assembleRelease", "bundleRelease", "packageRelease")) {
+        doFirst {
+            val required = listOf("SIGNING_FILE", "STORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD", "APP_VERSION_CODE", "APP_VERSION_NAME")
+            val missing = required.filter { System.getenv(it).isNullOrBlank() }
+            check(missing.isEmpty()) { "Release build requires signing and version environment variables: ${missing.joinToString()}" }
+            check(file(requireNotNull(System.getenv("SIGNING_FILE"))).isFile) { "Release keystore file is unavailable" }
+        }
+    }
+}
+
 kotlin { jvmToolchain(17) }
 room { schemaDirectory("$projectDir/schemas") }
 

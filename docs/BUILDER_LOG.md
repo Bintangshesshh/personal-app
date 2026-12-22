@@ -28,3 +28,12 @@
 - `assembleDebug testDebugUnitTest` dan smoke lulus; 20 tes Room, 52 flow YAML valid.
 - PR #17 dibuka ke main, bertingkat di atas PR #16. PR terbuka 2/3. Tidak dibuat tag/release karena itu menunggu pemilik.
 - T-049 adalah satu-satunya tugas rilis tersisa dan `[DEVICE-ONLY]`.
+
+## 2026-12-23 — Review v1.0
+
+- PR #16/#17 sudah MERGED; keduanya memiliki CI debug/unit test lulus dan release dilewati karena tidak ada tag. Papan T-045–T-048 diperbarui menjadi done; T-049 tetap needs-device-check.
+- Branch `fix/backup-review-v1`: schemaVersion wajib, attachmentFiles harus berpasangan lengkap, exact key baris dicek sebelum DELETE, tipe settings divalidasi, gambar dibatasi ukuran/dimensi, stage foto dibersihkan, penggantian foto memakai pemulihan nama lama saat gagal, foto yatim dibersihkan setelah restore. Ada tes restore idempoten dan lampiran tanpa payload ditolak sebelum mengganti data.
+- Target air divalidasi di 1–99 sebelum penyimpanan target lain; satu edit DataStore menyimpan target pilar dan air. Input backup dibatasi 64 MiB dengan loop kompatibel API 28; baseline sensor reset setelah restore. `active_focus` adalah draf sementara, URI backup adalah metadata perangkat. Restore berjalan NonCancellable dan pesan gagal tidak mengklaim data lama terjamin.
+- Release guard Gradle menolak task release tanpa signing/versi; workflow memakai semver tag untuk versionCode deterministik dan checkout `persist-credentials: false`. R8 tetap nonaktif; actions belum dipin SHA karena referensi commit action belum diverifikasi. Contoh path keystore disanitasi.
+- Verifikasi awal review: `47_backup` lulus dengan 21 tes Room dan flow 1/1; `00_smoke` lulus 1/1. Setelah hardening foto, `review-final-build.log` lulus; verifikasi Maestro pasca-commit masih harus diulang.
+- Flow verify penuh dari pemilik tidak memiliki kegagalan tambahan selain temuan reviewer. Flow baru syntax-only: tidak ada.

@@ -55,6 +55,7 @@ interface SettingsRepository {
     suspend fun setTheme(mode: ThemeMode)
     suspend fun setMaterial(mode: MaterialMode)
     suspend fun setPillarTargets(targets: PillarTargets)
+    suspend fun setTargets(targets: PillarTargets, waterGlasses: Int)
 }
 
 class LocalSettings @Inject constructor(
@@ -107,6 +108,21 @@ class LocalSettings @Inject constructor(
             it[codingTarget] = targets.coding
             it[readingTarget] = targets.reading
             it[workoutTarget] = targets.workout
+        }
+    }
+
+    override suspend fun setTargets(targets: PillarTargets, waterGlasses: Int) {
+        require(waterGlasses in 1..99)
+        // Validate both values before touching the daily snapshot or DataStore.
+        PillarTargets(targets.academic, targets.coding, targets.reading, targets.workout)
+        val previous = pillarTargets.first()
+        focus.saveDayTarget(PillarDayTarget(LocalDate.now().toEpochDay(), previous))
+        store.edit {
+            it[academicTarget] = targets.academic
+            it[codingTarget] = targets.coding
+            it[readingTarget] = targets.reading
+            it[workoutTarget] = targets.workout
+            it[waterTargetKey] = waterGlasses
         }
     }
 

@@ -32,7 +32,7 @@ class TaskRoomTest {
             assertEquals(11, current.getInt("schemaVersion"))
             assertFalse(current.has("moods"))
             val legacy = org.json.JSONObject(text).put("schema", 3)
-            legacy.remove("schemaVersion")
+            legacy.put("schemaVersion", 3)
             val legacyTasks = legacy.getJSONArray("tasks")
             for (i in 0 until legacyTasks.length()) {
                 legacyTasks.getJSONObject(i).remove("isMit")

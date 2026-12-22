@@ -50,6 +50,7 @@ interface HealthStepsClient {
 interface PhoneStepsSource {
     fun state(): PhoneSensorState
     fun readings(): Flow<PhoneStepReading>
+    fun resetBaseline() = Unit
 }
 
 enum class StepSimulationScenario { HEALTH_CONNECT, PHONE_SENSOR, DENIED }
@@ -152,6 +153,10 @@ class AndroidPhoneStepsSource @Inject constructor(@ApplicationContext private va
             return PhoneSensorState.PERMISSION_REQUIRED
         }
         return if (sensor.type == Sensor.TYPE_STEP_COUNTER) PhoneSensorState.AVAILABLE else PhoneSensorState.UNAVAILABLE
+    }
+
+    override fun resetBaseline() {
+        prefs.edit().clear().apply()
     }
 
     @SuppressLint("MissingPermission")
