@@ -34,3 +34,10 @@ Log lokal `build/builder-logs/` (diabaikan Git). Seluruh verifikasi perangkat me
 - T-036: `T036-final-maestro.log` lulus 2/2 flow insight (Bank Insight dan aksi tugas).
 - T-037: schema 9 dengan kategori pintasan (data lama masuk Utilitas), Mode Fokus persisten DataStore, pemilihan aplikasi terpasang, header Nara/tanggal/streak dan Fokus Berikutnya. MIT didahulukan, hanya tugas aktif hari ini, maksimal tiga. `T037-final-build.log` lulus; `T037-final-37_home_focus.log` lulus termasuk 12 tes Room dan konfirmasi Batal. Regresi awal pada ID dialog sudah diperbaiki. Ikon bookmark memakai vector lokal dari prototipe karena glyph tidak ada dalam subset font.
 - Verifikasi smoke dan regresi flow awal Home dijalankan sesudah pembaruan layout. Flow lama perlu scroll pada dashboard baru, tanpa menghapus asersi.
+
+- PR #11 MERGED (`d95fc8d`, menggabungkan `2c501bc` dan perbaikan sheet fokus). Smoke Home lulus; tiga regresi Task pertama lulus. Hasil lengkap batch regresi dicatat di `T037-regressions.log`.
+
+## Jurnal V3
+
+- T-038: tag bawaan Akademik, Coding, Baca, Insight ditambahkan secara idempoten saat Room dibuka/restore. Tag lama dan ID sumber insight dipertahankan. Daftar memakai kartu V3, pencarian/clear, filter, pin, thumbnail lampiran dan indikator Sumber: Insight. Editor menunggu pembacaan catatan sebelum menerima perubahan, tetap mendukung format, autosave, foto dan tag buatan pengguna.
+- `T038-final-build.log` lulus; `T038-38_journal_insight.log` lulus dengan 13 tes Room termasuk seed lama dan preview lampiran. `T037-regressions.log` lulus 8/8. Smoke dan regresi Jurnal berjalan.

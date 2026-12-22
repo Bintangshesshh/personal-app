@@ -68,6 +68,7 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
             tables.asReversed().forEach { db.execSQL("DELETE FROM $it") }
             tables.forEach { insertRows(db, it, root.getJSONArray(it), schema) }
             backfillPillarTargets(db)
+            com.personallife.app.core.data.journal.seedJournalTags(db)
             db.query("""SELECT s.insightId FROM insight_states s JOIN notes n ON n.id=s.savedNoteId
                 WHERE n.insightId IS NULL OR n.insightId != s.insightId""").use { require(!it.moveToFirst()) }
             db.query("""SELECT n.id FROM notes n LEFT JOIN insight_states s ON s.savedNoteId=n.id AND s.insightId=n.insightId

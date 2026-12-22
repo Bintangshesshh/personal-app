@@ -2,6 +2,7 @@ package com.personallife.app.core.data.journal
 
 import androidx.room.*
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 
 interface NoteRepository {
     fun observe(): Flow<List<Note>>
@@ -11,6 +12,7 @@ interface NoteRepository {
     fun tags(): Flow<List<Tag>>
     suspend fun saveTag(tag: Tag): Long
     suspend fun deleteTag(id: Long)
+    fun attachmentPreviews(): Flow<List<Attachment>> = flowOf(emptyList())
     fun attachments(noteId: Long): Flow<List<Attachment>>
     suspend fun attach(attachment: Attachment): Long
     suspend fun detach(id: Long)
@@ -44,6 +46,9 @@ interface NoteDao : NoteRepository {
 
     @Query("DELETE FROM tags WHERE id=:id")
     override suspend fun deleteTag(id: Long)
+
+    @Query("SELECT * FROM attachments WHERE id IN (SELECT MIN(id) FROM attachments GROUP BY noteId)")
+    override fun attachmentPreviews(): Flow<List<Attachment>>
 
     @Query("SELECT * FROM attachments WHERE noteId=:noteId ORDER BY id")
     override fun attachments(noteId: Long): Flow<List<Attachment>>

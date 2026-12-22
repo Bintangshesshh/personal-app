@@ -46,9 +46,9 @@ PR #1–#4 sudah MERGED. T-019 selesai secara historis dan digantikan oleh T-029
 | T-033 | Tampilkan Task V3 dan progres kontekstual | task-v3 | `feat/task-v3` | T-032 | done | — |
 | T-034 | Simpan sesi fokus dan rekap pilar | focus-pillars | `feat/focus-pillars` | T-033 | done | — |
 | T-035 | Sediakan timer, stopwatch, input manual dan cincin | focus-pillars | `feat/focus-pillars` | T-034 | done | — |
-| T-036 | Bangun insight harian dan penyimpanan idempoten | home-v3 | `feat/home-v3` | T-035 | in-review | — |
-| T-037 | Bangun dashboard dan Fokus Berikutnya | home-v3 | `feat/home-v3` | T-036 | in-review | — |
-| T-038 | Perbarui tag dan daftar/editor Jurnal | jurnal-v3 | `feat/jurnal-v3` | T-037 | todo | — |
+| T-036 | Bangun insight harian dan penyimpanan idempoten | home-v3 | `feat/home-v3` | T-035 | done | — |
+| T-037 | Bangun dashboard dan Fokus Berikutnya | home-v3 | `feat/home-v3` | T-036 | done | — |
+| T-038 | Perbarui tag dan daftar/editor Jurnal | jurnal-v3 | `feat/jurnal-v3` | T-037 | in-review | — |
 | T-039 | Migrasikan catatan nutrisi dan air | nutrisi-v3 | `feat/nutrisi-v3` | T-038 | todo | — |
 | T-040 | Bangun layar nutrisi V3 | nutrisi-v3 | `feat/nutrisi-v3` | T-039 | todo | — |
 | T-041 | Migrasikan workout manual dan rekap | workout-v3 | `feat/workout-v3` | T-040 | todo | — |

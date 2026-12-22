@@ -67,7 +67,7 @@ import com.personallife.app.core.ui.Destination
 import com.personallife.app.core.ui.TestTags
 import kotlinx.coroutines.launch
 
-private val tagNames = listOf("Pribadi", "Ide", "Kerja")
+private val tagNames = com.personallife.app.core.data.journal.initialJournalTags
 
 @Composable
 fun EditorScreen(
@@ -81,6 +81,7 @@ fun EditorScreen(
     }
     val scope = rememberCoroutineScope()
     var showTags by remember { mutableStateOf(false) }
+    var customTag by remember { mutableStateOf("") }
     val leave: () -> Unit = {
         scope.launch {
             model.flush()
@@ -114,6 +115,11 @@ fun EditorScreen(
             verticalArrangement = Arrangement.spacedBy(Spacing.gap),
         ) {
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            if (state.loading) {
+                if (state.error == null) androidx.compose.material3.CircularProgressIndicator()
+                return@Column
+            }
+            if (state.note.insightId != null) Text("Sumber: Insight", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.unit),
@@ -166,8 +172,8 @@ fun EditorScreen(
             onDismissRequest = { showTags = false },
             title = { Text("Pilih tag") },
             text = {
-                Column {
-                    (tagNames + state.tags.map { it.name }).distinct().forEach { name ->
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    (tagNames + state.tags.map { it.name }).distinctBy { it.lowercase() }.forEach { name ->
                         val selected = state.note.tagId != null && state.tags.firstOrNull {
                             it.name.equals(name, ignoreCase = true)
                         }?.id == state.note.tagId
@@ -181,9 +187,13 @@ fun EditorScreen(
                             Text(name + if (selected) " ✓" else "")
                         }
                     }
+                    OutlinedTextField(customTag, { customTag = it.take(40) }, Modifier.testTag("editor_tag_custom"),
+                        label = { Text("Tag baru") }, singleLine = true)
                 }
             },
-            confirmButton = {},
+            confirmButton = {
+                TextButton({ model.onEvent(EditorEvent.Tag(customTag)); customTag = ""; showTags = false }, enabled = customTag.isNotBlank()) { Text("Tambah tag") }
+            },
         )
     }
 
