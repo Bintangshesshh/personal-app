@@ -14,6 +14,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.personallife.app.core.designsystem.AppBottomBar
+import com.personallife.app.core.designsystem.LifeTheme
+import com.personallife.app.core.designsystem.lifeDarkMode
 import com.personallife.app.feature.fitness.FitnessScreen
 import com.personallife.app.feature.home.HomeScreen
 import com.personallife.app.feature.journal.EditorScreen
@@ -39,38 +41,42 @@ fun LifeNavigation(tasks: TaskViewModel) {
             launchSingleTop = true
         }
     }
-    state.editor?.let { TaskEditor(it, state, tasks::onEvent) }
-    Scaffold(bottomBar = { AppBottomBar(selected) { select(it) } }) { insets ->
-        NavHost(
-            nav, startDestination = Tab.HOME.route,
-            modifier = Modifier.padding(insets).consumeWindowInsets(insets),
-        ) {
-            composable(Tab.HOME.route) {
-                HomeScreen(state, tasks::onEvent) {
-                    tasks.onEvent(TaskEvent.Filter(null, null))
-                    tasks.onEvent(TaskEvent.Group(state.upcoming.firstOrNull()?.let(state::groupFor) ?: TaskGroup.TODAY))
-                    select(Tab.TASK)
+    LifeTheme(darkMode = lifeDarkMode, tab = selected) {
+        state.editor?.let { TaskEditor(it, state, tasks::onEvent) }
+        Scaffold(bottomBar = {
+            if (route == selected.route) AppBottomBar(selected) { select(it) }
+        }) { insets ->
+            NavHost(
+                nav, startDestination = Tab.HOME.route,
+                modifier = Modifier.padding(insets).consumeWindowInsets(insets),
+            ) {
+                composable(Tab.HOME.route) {
+                    HomeScreen(state, tasks::onEvent) {
+                        tasks.onEvent(TaskEvent.Filter(null, null))
+                        tasks.onEvent(TaskEvent.Group(state.upcoming.firstOrNull()?.let(state::groupFor) ?: TaskGroup.TODAY))
+                        select(Tab.TASK)
+                    }
                 }
-            }
-            composable(Tab.JOURNAL.route) { JournalScreen { open(Destination.NOTE, it) } }
-            composable(Tab.TASK.route) { TaskScreen(state, tasks::onEvent) }
-            composable(Tab.FITNESS.route) { FitnessScreen(::open) }
-            composable(Tab.YOU.route) { YouScreen(::open) }
-            composable(Destination.NOTE.pattern, arguments = listOf(navArgument("id") {
-                type = NavType.LongType
-                defaultValue = 0L
-            })) { entry ->
-                EditorScreen(
-                    id = entry.arguments?.getLong("id") ?: 0L,
-                    back = { nav.popBackStack() },
-                )
-            }
-            Destination.entries.filterNot { it == Destination.NOTE }.forEach { page ->
-                composable(page.pattern, arguments = listOf(navArgument("id") {
+                composable(Tab.JOURNAL.route) { JournalScreen { open(Destination.NOTE, it) } }
+                composable(Tab.TASK.route) { TaskScreen(state, tasks::onEvent) }
+                composable(Tab.FITNESS.route) { FitnessScreen(::open) }
+                composable(Tab.YOU.route) { YouScreen(::open) }
+                composable(Destination.NOTE.pattern, arguments = listOf(navArgument("id") {
                     type = NavType.LongType
                     defaultValue = 0L
-                })) {
-                    Placeholder(page, { open(it) }) { nav.popBackStack() }
+                })) { entry ->
+                    EditorScreen(
+                        id = entry.arguments?.getLong("id") ?: 0L,
+                        back = { nav.popBackStack() },
+                    )
+                }
+                Destination.entries.filterNot { it == Destination.NOTE }.forEach { page ->
+                    composable(page.pattern, arguments = listOf(navArgument("id") {
+                        type = NavType.LongType
+                        defaultValue = 0L
+                    })) {
+                        Placeholder(page, { open(it) }) { nav.popBackStack() }
+                    }
                 }
             }
         }

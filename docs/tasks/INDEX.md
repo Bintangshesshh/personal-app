@@ -40,7 +40,7 @@ PR #1–#4 sudah MERGED. T-019 selesai secara historis dan digantikan oleh T-029
 | --- | --- | --- | --- | --- | --- | --- |
 | T-028 | Integrasikan spesifikasi V3 dan papan tugas | spec-v3 | `chore/spec-v3` | T-022 | in-review | — |
 | T-029 | Hapus Mood dan migrasikan database | remove-mood | `chore/remove-mood` | T-028 | in-review | — |
-| T-030 | Terapkan token, Inter, ikon dan navigasi pil | design-v3 | `feat/design-v3` | T-029 | todo | — |
+| T-030 | Terapkan token, Inter, ikon dan navigasi pil | design-v3 | `feat/design-v3` | T-029 | in-progress | — |
 | T-031 | Lengkapi komponen V3 | design-v3 | `feat/design-v3` | T-030 | todo | — |
 | T-032 | Migrasikan MIT dan pilar Task | task-v3 | `feat/task-v3` | T-031 | todo | — |
 | T-033 | Tampilkan Task V3 dan progres kontekstual | task-v3 | `feat/task-v3` | T-032 | todo | — |
