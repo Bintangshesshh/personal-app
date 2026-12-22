@@ -2,7 +2,7 @@ package com.personallife.app.feature.fitness
 
 import com.personallife.app.core.data.fitness.*
 
-enum class Section { ACTIVITY, NUTRITION, WORKOUT }
+enum class Section { WORKOUT, NUTRITION, ACTIVITY }
 
 data class ActivityUiState(
     val day: Long, val week: List<StepsDaily> = emptyList(),
@@ -13,17 +13,6 @@ sealed interface ActivityEvent {
     data object Refresh : ActivityEvent
     data class SelectDay(val day: Long) : ActivityEvent
     data class Track(val enabled: Boolean, val intervalSeconds: Int) : ActivityEvent
-}
-
-data class NutritionUiState(
-    val day: Long, val meals: List<MealWithFoods> = emptyList(), val total: Long = 0,
-    val target: Int = 2000, val error: String? = null,
-)
-sealed interface NutritionEvent {
-    data class SetTime(val slot: MealSlot, val minute: Int) : NutritionEvent
-    data class Skip(val slot: MealSlot, val skipped: Boolean) : NutritionEvent
-    data class Save(val slot: MealSlot, val food: Food) : NutritionEvent
-    data class Remove(val id: Long) : NutritionEvent
 }
 
 data class WorkoutUiState(

@@ -42,6 +42,22 @@ class NutritionRoomTest {
             assertEquals(1, repo.favorites().first().size)
             assertEquals(7, repo.waterHistory(day, day).first().single().glasses)
             assertFalse(nutritionSummary(repo.observe(day).first(), 7, 8).status[3])
+            val invalid = org.json.JSONObject(json)
+            invalid.getJSONArray("foods").getJSONObject(0).put("tags", 12)
+            assertTrue(runCatching { backup.restore(invalid.toString()) }.isFailure)
+            assertEquals(2, repo.observe(day).first().size)
+            val legacy = org.json.JSONObject(json).put("schema", 9).put("schemaVersion", 9)
+            val oldFoods = legacy.getJSONArray("foods")
+            for (index in 0 until oldFoods.length()) {
+                val row = oldFoods.getJSONObject(index)
+                row.remove("minute"); row.remove("tags"); row.remove("portion")
+            }
+            backup.restore(legacy.toString())
+            val restoredMorning = repo.observe(day).first().first { it.meal.slot == MealSlot.MORNING }
+            assertTrue(restoredMorning.foods.all { it.minute == restoredMorning.meal.minute })
+            assertEquals(1, restoredMorning.foods.first { it.description == "Ayam" }.tags)
+            assertTrue(repo.waterHistory(day, day).first().isEmpty())
+            assertTrue(repo.favorites().first().isEmpty())
         } finally { db.close() }
     }
 }

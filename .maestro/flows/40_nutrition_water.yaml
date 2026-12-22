@@ -1,0 +1,19 @@
+appId: com.personallife.app.debug
+name: Air minum dan pilar otomatis
+---
+- runFlow: _common/open_nutrition.yaml
+- scrollUntilVisible:
+    element:
+      id: water_glass_8
+    direction: DOWN
+- tapOn:
+    id: water_glass_8
+- assertVisible:
+    id: water_glass_8
+    checked: true
+- tapOn:
+    id: water_glass_8
+- assertVisible:
+    id: water_glass_8
+    checked: false
+- takeScreenshot: nutrition_water

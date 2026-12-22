@@ -1,0 +1,28 @@
+appId: com.personallife.app.debug
+name: Makanan tersimpan dengan saran tag
+---
+- runFlow: _common/open_nutrition.yaml
+- scrollUntilVisible:
+    element:
+      id: nutrition_morning_add
+    direction: DOWN
+- tapOn:
+    id: nutrition_morning_add
+- tapOn:
+    id: food_name
+- inputText: Ayam bayam
+- hideKeyboard
+- assertVisible:
+    id: food_quality_1
+    checked: true
+- assertVisible:
+    id: food_quality_4
+    checked: true
+- tapOn:
+    id: nutrition_food_save
+- scrollUntilVisible:
+    element:
+      id: nutrition_morning_food_0
+    direction: DOWN
+- assertVisible: Ayam bayam
+- takeScreenshot: nutrition_food

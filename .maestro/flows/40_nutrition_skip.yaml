@@ -1,0 +1,17 @@
+appId: com.personallife.app.debug
+name: Slot tidak makan dapat diurungkan
+---
+- runFlow: _common/open_nutrition.yaml
+- scrollUntilVisible:
+    element:
+      id: nutrition_morning_skip
+    direction: DOWN
+- tapOn:
+    id: nutrition_morning_skip
+- assertVisible:
+    id: nutrition_morning_skipped
+- tapOn:
+    id: nutrition_morning_undo
+- assertVisible:
+    id: nutrition_morning_skip
+- takeScreenshot: nutrition_skip

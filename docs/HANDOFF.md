@@ -47,3 +47,7 @@ Log lokal `build/builder-logs/` (diabaikan Git). Seluruh verifikasi perangkat me
 - T-039: Room skema 10, slot Camilan, jam per makanan (data lama mengambil jam slot), tag otomatis sesuai kata kunci desain, porsi/kalori opsional, favorit, log air, dan target air DataStore. Status nutrisi dihitung dari makanan yang aktif (termasuk camilan) serta air. Slot Tidak makan dapat diurungkan tanpa menghapus isi sebelumnya.
 - `T039-build.log` lulus build/unit. Uji Room migrasi 9?10, transaksi makanan/favorit/air dan backup masuk verifikasi fitur T-040.
 - PR #12 draft (T-038), smoke dan flow sumber insight lulus. Regresi Jurnal sedang berjalan pada emulator.
+
+- T-038: regresi Jurnal `T038-regressions.log` lulus 6/6. PR #12 siap review; smoke juga lulus.
+- T-040: tampilan Nutrisi V3, 8 gelas dan target, pilar otomatis yang membuka sumber, tiga slot utama + Camilan, form jam/nama/tag/detail, edit/hapus, favorit/kemarin cepat tambah + Urungkan, grafik tujuh hari dengan catatan. Urutan Fitness diubah Workout, Nutrisi, Langkah.
+- `T040-final-build.log` lulus. `T040-40_nutrition_water.log` lulus dengan 15 tes Room (termasuk skema 10, backup lama, validasi dan transaksi). `T040-nutrition-other.log` lulus 4/4 (makanan, skip/undo, quick-add/undo, sumber/riwayat). Smoke sedang berjalan di `T040-00_smoke.log`.
