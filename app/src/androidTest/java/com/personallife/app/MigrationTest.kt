@@ -221,4 +221,23 @@ class MigrationTest {
             db.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
         }
     }
+
+    @Test fun workoutMigrationPreservesRepetitionsAndLoad() {
+        val file = "workout-v3-migration.db"
+        helper.createDatabase(file, 10).apply {
+            execSQL("INSERT INTO workouts (id,startedAt,day) VALUES (1,1728000000000,20000)")
+            execSQL("INSERT INTO exercises (id,sessionId,name,sets,reps,weightKg) VALUES (1,1,'Squat',3,10,5.0)")
+            close()
+        }
+        helper.runMigrationsAndValidate(file, 11, true).use { db ->
+            db.query("SELECT sets,reps,weightKg,type,durationSec FROM exercises").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(3, it.getInt(0)); assertEquals(10, it.getInt(1)); assertEquals(5.0, it.getDouble(2), 0.0)
+                assertEquals("REPETISI", it.getString(3)); assertEquals(0, it.getInt(4))
+            }
+            db.query("SELECT day,durationSec FROM workouts").use {
+                assertTrue(it.moveToFirst()); assertEquals(20000L, it.getLong(0)); assertTrue(it.isNull(1))
+            }
+        }
+    }
 }

@@ -51,7 +51,7 @@ PR #1–#4 sudah MERGED. T-019 selesai secara historis dan digantikan oleh T-029
 | T-038 | Perbarui tag dan daftar/editor Jurnal | jurnal-v3 | `feat/jurnal-v3` | T-037 | in-review | — |
 | T-039 | Migrasikan catatan nutrisi dan air | nutrisi-v3 | `feat/nutrisi-v3` | T-038 | in-review | — |
 | T-040 | Bangun layar nutrisi V3 | nutrisi-v3 | `feat/nutrisi-v3` | T-039 | in-review | — |
-| T-041 | Migrasikan workout manual dan rekap | workout-v3 | `feat/workout-v3` | T-040 | todo | — |
+| T-041 | Migrasikan workout manual dan rekap | workout-v3 | `feat/workout-v3` | T-040 | in-progress | — |
 | T-042 | Bangun editor dan riwayat workout | workout-v3 | `feat/workout-v3` | T-041 | todo | — |
 | T-043 | Bangun langkah dan grafik dengan sumber teridentifikasi | langkah-v3 | `feat/langkah-v3` | T-042 | todo | — |
 | T-044 | Verifikasi dan integrasikan Rute Xiaomi | langkah-v3 | `feat/langkah-v3` | T-001, T-002, T-043 | needs-device-check | [DEVICE-ONLY] |

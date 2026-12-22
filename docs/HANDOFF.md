@@ -51,3 +51,10 @@ Log lokal `build/builder-logs/` (diabaikan Git). Seluruh verifikasi perangkat me
 - T-038: regresi Jurnal `T038-regressions.log` lulus 6/6. PR #12 siap review; smoke juga lulus.
 - T-040: tampilan Nutrisi V3, 8 gelas dan target, pilar otomatis yang membuka sumber, tiga slot utama + Camilan, form jam/nama/tag/detail, edit/hapus, favorit/kemarin cepat tambah + Urungkan, grafik tujuh hari dengan catatan. Urutan Fitness diubah Workout, Nutrisi, Langkah.
 - `T040-final-build.log` lulus. `T040-40_nutrition_water.log` lulus dengan 15 tes Room (termasuk skema 10, backup lama, validasi dan transaksi). `T040-nutrition-other.log` lulus 4/4 (makanan, skip/undo, quick-add/undo, sumber/riwayat). Smoke sedang berjalan di `T040-00_smoke.log`.
+
+- T-040 smoke lulus. PR #13 terbuka, menunggu merge PR #12 terlebih dahulu.
+
+## Workout V3
+
+- T-041: schema 11 menyimpan jenis gerakan Repetisi/Durasi, detik tiap set, durasi sesi opsional, beban. Migrasi lama mempertahankan reps dan beban dengan jenis Repetisi. Transaksi update menjaga sesi lama jika validasi gagal; snapshot target dibuat sebelum workout pertama pada hari tersebut. Rekap tujuh hari, jumlah set dan volume set ? repetisi ? beban diuji di unit test.
+- `T041-build.log` lulus. Tes Room baru (migrasi 10?11, edit/hapus/restore serta snapshot hari workout) akan berjalan saat verifikasi T-042.

@@ -54,7 +54,10 @@ data class WorkoutSession(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val startedAt: Long,
     @ColumnInfo(defaultValue = "0") val day: Long = Instant.ofEpochMilli(startedAt).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay(),
+    val durationSec: Long? = null,
 )
+
+enum class ExerciseType(val label: String) { REPETISI("Repetisi"), DURASI("Durasi") }
 
 @Entity(
     tableName = "exercises",
@@ -68,6 +71,8 @@ data class WorkoutExercise(
     val sets: Int,
     val reps: Int,
     val weightKg: Double? = null,
+    @ColumnInfo(defaultValue = "'REPETISI'") val type: ExerciseType = ExerciseType.REPETISI,
+    @ColumnInfo(defaultValue = "0") val durationSec: Int = 0,
 )
 
 enum class StepSource { HEALTH_CONNECT, PHONE_SENSOR }

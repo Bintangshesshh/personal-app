@@ -24,7 +24,7 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
     )
 
     suspend fun export(): String = withContext(Dispatchers.IO) {
-        val root = JSONObject().put("format", 1).put("schema", 10).put("schemaVersion", 10)
+        val root = JSONObject().put("format", 1).put("schema", 11).put("schemaVersion", 11)
         database.runInTransaction {
             val db = database.openHelper.writableDatabase
             for (table in tables) {
@@ -54,7 +54,7 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
     suspend fun restore(json: String) = withContext(Dispatchers.IO) {
         val root = JSONObject(json)
         val schema = root.getInt("schema")
-        require(root.getInt("format") == 1 && schema in 3..10)
+        require(root.getInt("format") == 1 && schema in 3..11)
         require(!root.has("schemaVersion") || root.getInt("schemaVersion") == schema)
         if (schema < 6) {
             root.put("focus_sessions", JSONArray())
@@ -123,6 +123,24 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
                     row.put("category", "UTILITAS")
                 }
                 com.personallife.app.core.data.you.QuickAppCategory.valueOf(row.getString("category"))
+            }
+            if (table == "workouts") {
+                if (schema < 11) {
+                    require(!row.has("durationSec")); row.put("durationSec", JSONObject.NULL)
+                }
+                require(row.isNull("durationSec") || row.getLong("durationSec") in 0L..86400L)
+            }
+            if (table == "exercises") {
+                if (schema < 11) {
+                    require(!row.has("type") && !row.has("durationSec"))
+                    row.put("type", "REPETISI").put("durationSec", 0)
+                }
+                val exercise = com.personallife.app.core.data.fitness.WorkoutExercise(
+                    sessionId = row.getLong("sessionId"), name = row.getString("name"), sets = row.getInt("sets"), reps = row.getInt("reps"),
+                    weightKg = if (row.isNull("weightKg")) null else row.getDouble("weightKg"),
+                    type = com.personallife.app.core.data.fitness.ExerciseType.valueOf(row.getString("type")), durationSec = row.getInt("durationSec"),
+                )
+                require(com.personallife.app.core.data.fitness.validExercise(exercise))
             }
             require(row.length() == columns.size)
             if (table == "attachments") {
