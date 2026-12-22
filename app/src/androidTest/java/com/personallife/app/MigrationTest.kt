@@ -21,7 +21,7 @@ class MigrationTest {
             )
             close()
         }
-        helper.runMigrationsAndValidate(file, 4, true).use { db ->
+        helper.runMigrationsAndValidate(file, 5, true).use { db ->
             db.query("SELECT title, reminderMinutes, anchorDay, generatedFrom FROM tasks").use {
                 assertTrue(it.moveToFirst())
                 assertEquals("Belajar", it.getString(0))
@@ -60,6 +60,26 @@ class MigrationTest {
                 assertEquals("Belajar", it.getString(0))
             }
             db.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
+        }
+    }
+
+    @Test fun taskV3AddsFieldsWithoutChangingLegacyValues() {
+        val file = "task-v3-test.db"
+        helper.createDatabase(file, 4).apply {
+            execSQL("INSERT INTO tasks (id, title, dueDay, minute, category, priority, notes, recurrence, completed, reminderMinutes) VALUES (7, 'Belajar', 20000, 870, 'STUDY', 'MEDIUM', 'catatan', 'DAILY', 0, 15)")
+            close()
+        }
+        helper.runMigrationsAndValidate(file, 5, true).use { db ->
+            db.query("SELECT title, category, notes, recurrence, reminderMinutes, isMit, pillar FROM tasks WHERE id=7").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("Belajar", it.getString(0))
+                assertEquals("STUDY", it.getString(1))
+                assertEquals("catatan", it.getString(2))
+                assertEquals("DAILY", it.getString(3))
+                assertEquals(15, it.getInt(4))
+                assertEquals(0, it.getInt(5))
+                assertEquals("NONE", it.getString(6))
+            }
         }
     }
 }

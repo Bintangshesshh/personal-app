@@ -23,12 +23,16 @@ data class Draft(
     val recurrence: Recurrence = Recurrence.NONE,
     val reminder: Int? = null,
     val original: Task? = null,
+    val isMit: Boolean = false,
+    val pillar: Pillar = Pillar.NONE,
 ) {
     fun toTask(): Task = Task(
         original?.id ?: 0L, title.trim(), day, minute, category, priority, notes, recurrence,
         original?.completed ?: false, reminder,
         anchorDay = original?.takeIf { it.dueDay == day && it.recurrence == recurrence }?.anchorDay,
         generatedFrom = original?.generatedFrom,
+        isMit = isMit,
+        pillar = pillar,
     )
 }
 
@@ -59,6 +63,7 @@ data class TaskUiState(
 
 sealed interface TaskEvent {
     data class Toggle(val id: Long, val done: Boolean) : TaskEvent
+    data class Mit(val id: Long, val pinned: Boolean) : TaskEvent
     data class Group(val group: TaskGroup) : TaskEvent
     data class Filter(val category: Category?, val priority: Priority?) : TaskEvent
     data class Edit(val task: Task?) : TaskEvent
@@ -114,9 +119,14 @@ class TaskViewModel @Inject constructor(private val repository: TaskRepository) 
             is TaskEvent.Group -> ui.value = s.copy(group = event.group)
             is TaskEvent.Filter -> ui.value = s.copy(category = event.category, priority = event.priority)
             is TaskEvent.Toggle -> write { repository.toggle(event.id, event.done) }
+            is TaskEvent.Mit -> {
+                val task = s.tasks.find { it.id == event.id } ?: return
+                write { repository.save(task.copy(isMit = event.pinned)) }
+            }
             is TaskEvent.Edit -> {
                 val draft = event.task?.let {
-                    Draft(it.title, it.dueDay, it.minute, it.category, it.priority, it.notes, it.recurrence, it.reminderMinutes, it)
+                    Draft(it.title, it.dueDay, it.minute, it.category, it.priority, it.notes,
+                        it.recurrence, it.reminderMinutes, it, it.isMit, it.pillar)
                 } ?: Draft(day = if (s.group == TaskGroup.FUTURE) s.today + 1 else s.today)
                 ui.value = s.copy(editor = draft, error = null)
             }

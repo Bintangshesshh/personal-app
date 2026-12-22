@@ -25,10 +25,11 @@ import com.personallife.app.core.data.you.QuickApp
         MealEntry::class, Food::class, WorkoutSession::class, WorkoutExercise::class,
         StepsDaily::class, LocationPoint::class, QuickApp::class, FavoriteContact::class,
     ],
-    version = 4,
+    version = 5,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4, spec = RemoveMoodMigration::class),
+        AutoMigration(from = 4, to = 5),
     ],
     exportSchema = true,
 )

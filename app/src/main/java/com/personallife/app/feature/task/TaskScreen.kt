@@ -41,7 +41,7 @@ internal fun pickDate(context: Context, day: Long, futureOnly: Boolean, selected
     }.show()
 }
 
-internal val categories = listOf("Pribadi", "Kerja", "Belajar", "Kesehatan")
+internal val categories = Category.entries.map { it.label }
 internal val priorities = listOf("Tinggi", "Sedang", "Rendah")
 
 @Composable

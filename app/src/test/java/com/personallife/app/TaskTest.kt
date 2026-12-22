@@ -40,6 +40,18 @@ class TaskTest {
         assertNull(task.remindAt())
     }
 
+    @Test fun editAndRepeatPreserveMitAndPillar() {
+        val source = task.copy(isMit = true, pillar = Pillar.CODING, recurrence = Recurrence.DAILY)
+        val edited = Draft(title = "Revisi", day = source.dueDay, minute = source.minute,
+            category = source.category, recurrence = source.recurrence, original = source,
+            isMit = source.isMit, pillar = source.pillar).toTask()
+        assertTrue(edited.isMit)
+        assertEquals(Pillar.CODING, edited.pillar)
+        val successor = edited.successor(date.atTime(12, 0))!!
+        assertTrue(successor.isMit)
+        assertEquals(Pillar.CODING, successor.pillar)
+    }
+
     @Test fun filtersAndHome() {
         val tasks = (1L..6L).map { task.copy(id = it, dueDay = it, completed = it == 2L) }
         val state = TaskUiState(tasks, today = 3)
