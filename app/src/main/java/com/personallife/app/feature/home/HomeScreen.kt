@@ -68,24 +68,23 @@ fun HomeScreen(state: TaskUiState, send: (TaskEvent) -> Unit, allTasks: () -> Un
                             }
                         },
                     )
-                    FilledIconButton(
-                        { send(if (state.quick.isBlank()) TaskEvent.Quick("") else TaskEvent.QuickAdd) },
-                        Modifier.testTag(TestTags.HOME_TASK_ADD),
-                    ) { Text("+", style = MaterialTheme.typography.titleLarge) }
+                    RoundIconButton(Symbol.ADD, "Tambah tugas", TestTags.HOME_TASK_ADD, primary = true) {
+                        send(if (state.quick.isBlank()) TaskEvent.Quick("") else TaskEvent.QuickAdd)
+                    }
                 }
                 if (state.expanded) {
                     val day = state.quickDay ?: state.today
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("Hari ini", "Besok", if (day > state.today + 1) dayLabel(day, state.today) else "Pilih tanggal")
                             .forEachIndexed { index, label ->
-                                FilterChip(
+                                LifeChip(
                                     selected = minOf(day - state.today, 2L) == index.toLong(),
                                     onClick = {
                                         if (index < 2) send(TaskEvent.Date(state.today + index))
                                         else pickDate(context, day, true) { send(TaskEvent.Date(it)) }
                                     },
-                                    label = { Text(label, style = MaterialTheme.typography.bodySmall) },
-                                    modifier = Modifier.testTag(TestTags.quickDate(index)),
+                                    label = label,
+                                    testTag = TestTags.quickDate(index),
                                 )
                             }
                     }

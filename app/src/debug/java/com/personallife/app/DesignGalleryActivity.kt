@@ -41,13 +41,21 @@ private fun Gallery(onTheme: (Boolean) -> Unit) {
     var checked by rememberSaveable { mutableStateOf(false) }
     var group by rememberSaveable { mutableIntStateOf(0) }
     var selectedMetric by rememberSaveable { mutableStateOf("") }
+    var controls by rememberSaveable { mutableStateOf(false) }
     LifeTheme(darkMode = theme == 1) {
         Surface(
             modifier = Modifier.fillMaxSize().semantics { testTagsAsResourceId = true },
             color = MaterialTheme.colorScheme.background,
         ) {
             Box(Modifier.safeDrawingPadding()) {
-                LargeTitleScaffold("Pustaka komponen", TestTags.GALLERY) {
+                LargeTitleScaffold(
+                    "Pustaka komponen", TestTags.GALLERY,
+                    action = {
+                        RoundIconButton(Symbol.LAYERS, "Kontrol V3", TestTags.GALLERY_V3_CONTROLS) {
+                            controls = true
+                        }
+                    },
+                ) {
                     Column(
                         Modifier.verticalScroll(rememberScrollState()).padding(bottom = Spacing.margin),
                         verticalArrangement = Arrangement.spacedBy(Spacing.margin),
@@ -109,6 +117,39 @@ private fun Gallery(onTheme: (Boolean) -> Unit) {
                             )
                         }
                     }
+                }
+            }
+        }
+        if (controls) V3Controls { controls = false }
+    }
+}
+
+@Composable
+private fun V3Controls(close: () -> Unit) {
+    var selected by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    LifeSheet(onDismissRequest = close) {
+        StickyActionLayout(
+            modifier = Modifier.fillMaxWidth().height(Spacing.action * 5)
+                .semantics { testTagsAsResourceId = true }.padding(horizontal = Spacing.margin),
+            action = { LifeCta("Selesai", TestTags.GALLERY_V3_CTA, onClick = close) },
+        ) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(Spacing.gap),
+            ) {
+                AppCard(hero = true, tinted = true, padding = PaddingValues(Spacing.gap)) {
+                    Text("Kontrol V3", style = MaterialTheme.typography.titleLarge)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+                        ProgressRing(
+                            35, 60, "mnt", "Akademik", lifeColors.academic, TestTags.GALLERY_V3_RING,
+                            diameter = Spacing.circle, centerSymbol = Symbol.AUTO_STORIES,
+                        )
+                        LifeChip("Akademik", selected, TestTags.GALLERY_V3_CHIP) { selected = !selected }
+                    }
+                }
+                LifeAccordion("Detail", expanded, TestTags.GALLERY_V3_DETAIL, { expanded = !expanded }) {
+                    Text("Detail terbuka")
                 }
             }
         }

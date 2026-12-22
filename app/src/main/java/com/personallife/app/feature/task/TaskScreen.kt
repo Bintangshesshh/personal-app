@@ -52,9 +52,11 @@ internal fun Choice(
     var open by remember { mutableStateOf(false) }
     Box {
         if (filter) {
-            FilterChip(selected > 0, { open = true }, {
-                Text((if (selected > 0) options[selected] else label) + " ⌄")
-            }, Modifier.testTag(tag))
+            LifeChip(
+                label = (if (selected > 0) options[selected] else label) + " ⌄",
+                selected = selected > 0,
+                testTag = tag,
+            ) { open = true }
         } else {
             Row(Modifier.fillMaxWidth().testTag(tag).clickable { open = true }.heightIn(min = 52.dp),
                 verticalAlignment = Alignment.CenterVertically) {

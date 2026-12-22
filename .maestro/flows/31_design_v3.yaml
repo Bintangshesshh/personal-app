@@ -1,0 +1,18 @@
+appId: com.personallife.app.debug
+name: Pil, chip, sheet, accordion dan CTA V3
+---
+- runFlow: _common/launch_clean.yaml
+- openLink: "personallife-debug://components"
+- tapOn:
+    id: gallery_v3_controls
+- tapOn:
+    id: gallery_v3_chip
+- assertVisible:
+    id: gallery_v3_chip
+    checked: true
+- tapOn:
+    id: gallery_v3_detail
+- assertVisible: "Detail terbuka"
+- takeScreenshot: gallery_v3
+- assertVisible:
+    id: gallery_v3_cta

@@ -7,6 +7,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.personallife.app.core.ui.AppViewModel
 import com.personallife.app.feature.task.TaskViewModel
@@ -29,7 +31,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             Box(Modifier.semantics { testTagsAsResourceId = true }) {
                 val state by viewModel.state.collectAsStateWithLifecycle()
-                LifeTheme(state.theme.isDark(isSystemInDarkTheme())) { LifeNavigation(tasks) }
+                val dark = state.theme.isDark(isSystemInDarkTheme())
+                SideEffect {
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !dark
+                        isAppearanceLightNavigationBars = !dark
+                    }
+                }
+                LifeTheme(dark) { LifeNavigation(tasks) }
             }
         }
     }

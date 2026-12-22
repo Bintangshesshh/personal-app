@@ -37,6 +37,8 @@ fun ProgressRing(
     color: Color,
     testTag: String,
     modifier: Modifier = Modifier,
+    diameter: androidx.compose.ui.unit.Dp = Spacing.ring,
+    centerSymbol: Symbol? = null,
 ) {
     val amount = remember(value) { formatCount(value) }
     val goal = remember(target) { formatCount(target) }
@@ -49,7 +51,7 @@ fun ProgressRing(
         tween(Motion.ringMillis, easing = Motion.standard), label = "Progress",
     )
     Box(
-        modifier.size(108.dp).clearAndSetSemantics {
+        modifier.size(diameter).clearAndSetSemantics {
             this.testTag = testTag
             contentDescription = if (target > 0) "$label, $amount dari $goal, $unit" else "$label, $amount, $unit"
             progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
@@ -69,7 +71,9 @@ fun ProgressRing(
                 )
             }
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        if (centerSymbol != null) {
+            SymbolIcon(centerSymbol, tint = color, filled = true, size = diameter / 2)
+        } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 amount, style = MaterialTheme.typography.displaySmall,
                 fontSize = when {
@@ -79,7 +83,7 @@ fun ProgressRing(
                 },
                 maxLines = 1,
             )
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(Spacing.half))
             Text(
                 unit, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall, fontSize = 12.sp,
