@@ -33,7 +33,7 @@ fun SegmentedControl(
     modifier: Modifier = Modifier,
     onSelect: (Int) -> Unit,
 ) {
-    require(selectedIndex in options.indices)
+    require(selectedIndex == -1 || selectedIndex in options.indices)
     require(options.map { it.testTag }.distinct().size == options.size)
     val colors = MaterialTheme.colorScheme
     Row(

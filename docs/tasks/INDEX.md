@@ -44,8 +44,8 @@ PR #1–#4 sudah MERGED. T-019 selesai secara historis dan digantikan oleh T-029
 | T-031 | Lengkapi komponen V3 | design-v3 | `feat/design-v3` | T-030 | done | — |
 | T-032 | Migrasikan MIT dan pilar Task | task-v3 | `feat/task-v3` | T-031 | in-review | — |
 | T-033 | Tampilkan Task V3 dan progres kontekstual | task-v3 | `feat/task-v3` | T-032 | in-review | — |
-| T-034 | Simpan sesi fokus dan rekap pilar | focus-pillars | `feat/focus-pillars` | T-033 | todo | — |
-| T-035 | Sediakan timer, stopwatch, input manual dan cincin | focus-pillars | `feat/focus-pillars` | T-034 | todo | — |
+| T-034 | Simpan sesi fokus dan rekap pilar | focus-pillars | `feat/focus-pillars` | T-033 | in-review | — |
+| T-035 | Sediakan timer, stopwatch, input manual dan cincin | focus-pillars | `feat/focus-pillars` | T-034 | in-review | — |
 | T-036 | Bangun insight harian dan penyimpanan idempoten | home-v3 | `feat/home-v3` | T-035 | todo | — |
 | T-037 | Bangun dashboard dan Fokus Berikutnya | home-v3 | `feat/home-v3` | T-036 | todo | — |
 | T-038 | Perbarui tag dan daftar/editor Jurnal | jurnal-v3 | `feat/jurnal-v3` | T-037 | todo | — |

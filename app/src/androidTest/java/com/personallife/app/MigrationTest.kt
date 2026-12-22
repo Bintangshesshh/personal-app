@@ -21,7 +21,7 @@ class MigrationTest {
             )
             close()
         }
-        helper.runMigrationsAndValidate(file, 5, true).use { db ->
+        helper.runMigrationsAndValidate(file, 7, true).use { db ->
             db.query("SELECT title, reminderMinutes, anchorDay, generatedFrom FROM tasks").use {
                 assertTrue(it.moveToFirst())
                 assertEquals("Belajar", it.getString(0))
@@ -43,7 +43,7 @@ class MigrationTest {
             execSQL("INSERT INTO tasks (title, dueDay, minute, category, priority, notes, recurrence, completed) VALUES ('Belajar', 20000, 870, 'STUDY', 'MEDIUM', '', 'NONE', 0)")
             close()
         }
-        helper.runMigrationsAndValidate(file, 4, true).use { db ->
+        helper.runMigrationsAndValidate(file, 7, true).use { db ->
             db.query("SELECT name FROM sqlite_master WHERE type='table' AND name='moods'").use {
                 assertFalse(it.moveToFirst())
             }
@@ -69,7 +69,7 @@ class MigrationTest {
             execSQL("INSERT INTO tasks (id, title, dueDay, minute, category, priority, notes, recurrence, completed, reminderMinutes) VALUES (7, 'Belajar', 20000, 870, 'STUDY', 'MEDIUM', 'catatan', 'DAILY', 0, 15)")
             close()
         }
-        helper.runMigrationsAndValidate(file, 5, true).use { db ->
+        helper.runMigrationsAndValidate(file, 7, true).use { db ->
             db.query("SELECT title, category, notes, recurrence, reminderMinutes, isMit, pillar FROM tasks WHERE id=7").use {
                 assertTrue(it.moveToFirst())
                 assertEquals("Belajar", it.getString(0))
@@ -79,6 +79,86 @@ class MigrationTest {
                 assertEquals(15, it.getInt(4))
                 assertEquals(0, it.getInt(5))
                 assertEquals("NONE", it.getString(6))
+            }
+        }
+    }
+
+    @Test fun focusTablesAreAddedWithoutChangingTasks() {
+        val file = "focus-migration.db"
+        helper.createDatabase(file, 5).apply {
+            execSQL("INSERT INTO tasks (id, title, dueDay, minute, category, priority, notes, recurrence, completed, isMit, pillar) VALUES (7, 'Fokus', 20000, 600, 'CODING', 'MEDIUM', '', 'NONE', 0, 1, 'CODING')")
+            execSQL("INSERT INTO tags VALUES (1, 'Tag lama')")
+            execSQL("INSERT INTO notes (id,title,body,updatedAt,pinned,tagId) VALUES (1,'Catatan','Isi',100,1,1)")
+            execSQL("INSERT INTO attachments VALUES (1,1,'journal/photo.img')")
+            execSQL("INSERT INTO meals VALUES (1,20000,'MORNING',450,0)")
+            execSQL("INSERT INTO foods VALUES (1,1,'Nasi',100)")
+            execSQL("INSERT INTO workouts VALUES (1,1728000000000)")
+            execSQL("INSERT INTO exercises VALUES (1,1,'Squat',4,10,5.0)")
+            execSQL("INSERT INTO steps_daily VALUES (20000,1000,500,'PHONE_SENSOR',100)")
+            execSQL("INSERT INTO location_points VALUES (100,1.0,2.0,3.0)")
+            execSQL("INSERT INTO quick_apps VALUES (1,'App','example.app',0,NULL,NULL)")
+            execSQL("INSERT INTO favorite_contacts VALUES (1,'Kontak','TELEGRAM','example')")
+            close()
+        }
+        helper.runMigrationsAndValidate(file, 7, true).use { db ->
+            db.query("SELECT title, isMit, pillar FROM tasks WHERE id=7").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("Fokus", it.getString(0))
+                assertEquals(1, it.getInt(1))
+                assertEquals("CODING", it.getString(2))
+            }
+            val samples = mapOf("tags" to "name", "notes" to "title", "attachments" to "relativePath", "meals" to "slot", "foods" to "description", "workouts" to "startedAt", "exercises" to "name", "steps_daily" to "source", "location_points" to "timestamp", "quick_apps" to "packageName", "favorite_contacts" to "address")
+            val expected = listOf("Tag lama", "Catatan", "journal/photo.img", "MORNING", "Nasi", "1728000000000", "Squat", "PHONE_SENSOR", "100", "example.app", "example")
+            for ((index, sample) in samples.entries.withIndex()) {
+                db.query("SELECT ${sample.value} FROM ${sample.key}").use {
+                    assertTrue(it.moveToFirst())
+                    assertEquals(expected[index], it.getString(0))
+                    assertFalse(it.moveToNext())
+                }
+            }
+            db.query("SELECT day FROM workouts").use {
+                assertTrue(it.moveToFirst())
+                val day = java.time.Instant.ofEpochMilli(1728000000000).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()
+                assertEquals(day, it.getLong(0))
+            }
+            db.query("SELECT workout FROM pillar_day_targets").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(10, it.getInt(0))
+            }
+            for (table in listOf("focus_sessions", "active_focus")) {
+                db.query("SELECT count(*) FROM $table").use {
+                    assertTrue(it.moveToFirst())
+                    assertEquals(0, it.getInt(0))
+                }
+            }
+        }
+    }
+
+    @Test fun focusDatesMigrationRetainsExistingSnapshotsAndDraft() {
+        val file = "focus-days-migration.db"
+        helper.createDatabase(file, 6).apply {
+            execSQL("INSERT INTO focus_sessions VALUES ('old','CODING',NULL,1728000000000,20000,3600,'TIMER',0)")
+            execSQL("INSERT INTO pillar_day_targets VALUES (20000,90,60,15,10)")
+            execSQL("INSERT INTO active_focus (slot,token,taskId,pillar,source,startedAt,limitSec,accumulatedMillis,runningSinceElapsed,runningSinceWall,boot,pages,completeTask) VALUES (0,'draft',NULL,'BACA','TIMER',1728000000000,900,2000,1000,1728000000000,1,12,0)")
+            close()
+        }
+        helper.runMigrationsAndValidate(file, 7, true).use { db ->
+            db.query("SELECT academic FROM pillar_day_targets WHERE day=20000").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(90, it.getInt(0))
+            }
+            db.query("SELECT startDay, inputMinutes, custom, pages, accumulatedMillis FROM active_focus").use {
+                assertTrue(it.moveToFirst())
+                val day = java.time.Instant.ofEpochMilli(1728000000000).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()
+                assertEquals(day, it.getLong(0))
+                assertEquals(15, it.getInt(1))
+                assertEquals(1, it.getInt(2))
+                assertEquals(12, it.getInt(3))
+                assertEquals(2000, it.getInt(4))
+            }
+            db.query("SELECT durationSec FROM focus_sessions WHERE id='old'").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(3600, it.getInt(0))
             }
         }
     }

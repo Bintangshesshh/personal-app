@@ -1,6 +1,12 @@
 package com.personallife.app.core.data
 
 import android.database.Cursor
+import com.personallife.app.core.data.focus.FocusSource
+import com.personallife.app.core.data.focus.validFocusSession
+import com.personallife.app.core.data.task.Pillar
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import androidx.sqlite.db.SupportSQLiteDatabase
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -14,10 +20,11 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
     private val tables = listOf(
         "tasks", "tags", "notes", "attachments", "meals", "foods",
         "workouts", "exercises", "steps_daily", "location_points", "quick_apps", "favorite_contacts",
+        "focus_sessions", "pillar_day_targets",
     )
 
     suspend fun export(): String = withContext(Dispatchers.IO) {
-        val root = JSONObject().put("format", 1).put("schema", 5).put("schemaVersion", 5)
+        val root = JSONObject().put("format", 1).put("schema", 7).put("schemaVersion", 7)
         database.runInTransaction {
             val db = database.openHelper.writableDatabase
             for (table in tables) {
@@ -47,13 +54,19 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
     suspend fun restore(json: String) = withContext(Dispatchers.IO) {
         val root = JSONObject(json)
         val schema = root.getInt("schema")
-        require(root.getInt("format") == 1 && schema in 3..5)
+        require(root.getInt("format") == 1 && schema in 3..7)
         require(!root.has("schemaVersion") || root.getInt("schemaVersion") == schema)
+        if (schema < 6) {
+            root.put("focus_sessions", JSONArray())
+            root.put("pillar_day_targets", JSONArray())
+        }
         require(tables.all { root.optJSONArray(it) != null })
         database.runInTransaction {
             val db = database.openHelper.writableDatabase
+            db.execSQL("DELETE FROM active_focus")
             tables.asReversed().forEach { db.execSQL("DELETE FROM $it") }
             tables.forEach { insertRows(db, it, root.getJSONArray(it), schema) }
+            backfillPillarTargets(db)
             db.query("PRAGMA foreign_key_check").use { require(!it.moveToFirst()) }
         }
         // EXECUTOR: isi bagian ini saja setelah pemulihan berhasil di Fase 8.
@@ -69,6 +82,10 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
             if (table == "tasks" && schema < 5) {
                 require(!row.has("isMit") && !row.has("pillar"))
                 row.put("isMit", 0).put("pillar", "NONE")
+            }
+            if (table == "workouts" && schema < 7) {
+                require(!row.has("day"))
+                row.put("day", Instant.ofEpochMilli(row.getLong("startedAt")).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay())
             }
             require(row.length() == columns.size)
             if (table == "attachments") {
@@ -87,6 +104,18 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
                 com.personallife.app.core.data.task.Recurrence.valueOf(row.getString("recurrence"))
             }
             if (table == "meals") com.personallife.app.core.data.fitness.MealSlot.valueOf(row.getString("slot"))
+            if (table == "focus_sessions") {
+                require(row.getString("id").isNotBlank())
+                require(validFocusSession(Pillar.valueOf(row.getString("pillar")), FocusSource.valueOf(row.getString("source")),
+                    row.getLong("durationSec"), row.getInt("pages")))
+                LocalDate.ofEpochDay(row.getLong("day"))
+            }
+            if (table == "workouts" || table == "pillar_day_targets") LocalDate.ofEpochDay(row.getLong("day"))
+            if (table == "pillar_day_targets") {
+                com.personallife.app.core.data.focus.PillarTargets(
+                    row.getInt("academic"), row.getInt("coding"), row.getInt("reading"), row.getInt("workout"),
+                )
+            }
             if (table == "steps_daily") com.personallife.app.core.data.fitness.StepSource.valueOf(row.getString("source"))
             if (table == "favorite_contacts") com.personallife.app.core.data.you.Messenger.valueOf(row.getString("messenger"))
             val values = columns.map { key -> row.get(key).takeUnless { it === JSONObject.NULL } }

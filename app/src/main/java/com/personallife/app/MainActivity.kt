@@ -12,6 +12,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.personallife.app.core.ui.AppViewModel
 import com.personallife.app.feature.task.TaskViewModel
+import com.personallife.app.feature.focus.PillarViewModel
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
@@ -24,6 +25,7 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val viewModel by viewModels<AppViewModel>()
     private val tasks by viewModels<TaskViewModel>()
+    private val pillars by viewModels<PillarViewModel>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,7 +40,7 @@ class MainActivity : ComponentActivity() {
                         isAppearanceLightNavigationBars = !dark
                     }
                 }
-                LifeTheme(dark) { LifeNavigation(tasks) }
+                LifeTheme(dark) { LifeNavigation(tasks, pillars) }
             }
         }
     }

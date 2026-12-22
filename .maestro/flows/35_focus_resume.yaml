@@ -1,0 +1,17 @@
+appId: com.personallife.app.debug
+name: Stopwatch bertahan setelah aplikasi dibuka ulang
+---
+- runFlow: _common/launch_clean.yaml
+- tapOn:
+    id: home_coding_card
+- tapOn:
+    id: timer_free
+- tapOn:
+    id: focus_start
+- launchApp
+- tapOn:
+    id: home_coding_card
+- assertVisible:
+    id: focus_finish
+    enabled: true
+- takeScreenshot: focus_resumed

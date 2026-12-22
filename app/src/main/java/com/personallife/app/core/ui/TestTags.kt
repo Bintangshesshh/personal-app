@@ -87,4 +87,31 @@ object TestTags {
     fun task(key: String) = "task_$key"
     fun option(tag: String, index: Int) = "${tag}_$index"
     const val NUTRITION_MORNING_SKIP = "nutrition_morning_skip"
+    const val FOCUS_SCREEN = "focus_screen"
+    const val FOCUS_CLOSE = "focus_close"
+    const val FOCUS_TIME = "focus_time"
+    const val FOCUS_PRESETS = "focus_presets"
+    const val FOCUS_MANUAL = "focus_manual_log"
+    const val FOCUS_MINUTES = "timer_minutes"
+    const val FOCUS_PILLARS = "focus_pillars"
+    const val FOCUS_PAGES = "read_pages"
+    const val FOCUS_COMPLETE_TASK = "focus_complete_task"
+    const val FOCUS_START = "focus_start"
+    const val FOCUS_RESET = "focus_reset"
+    const val FOCUS_FINISH = "focus_finish"
+    fun focusPillar(pillar: com.personallife.app.core.data.task.Pillar) = when (pillar) {
+        com.personallife.app.core.data.task.Pillar.AKADEMIK -> "focus_academic"
+        com.personallife.app.core.data.task.Pillar.CODING -> "focus_coding"
+        com.personallife.app.core.data.task.Pillar.BACA -> "focus_reading"
+        else -> "focus_${pillar.name.lowercase()}"
+    }
+    const val HOME_PILLARS = "home_pillars"
+    const val DAILY_STREAK = "daily_streak"
+    fun homePillar(pillar: com.personallife.app.core.data.task.Pillar) = when (pillar) {
+        com.personallife.app.core.data.task.Pillar.AKADEMIK -> "home_academic_card"
+        com.personallife.app.core.data.task.Pillar.CODING -> "home_coding_card"
+        com.personallife.app.core.data.task.Pillar.BACA -> "home_reading_card"
+        com.personallife.app.core.data.task.Pillar.OLAHRAGA -> "home_workout_card"
+        else -> error("Tanpa pilar")
+    }
 }

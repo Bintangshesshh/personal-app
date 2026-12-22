@@ -23,9 +23,21 @@ import com.personallife.app.core.designsystem.*
 import com.personallife.app.core.ui.Tab
 import com.personallife.app.core.ui.TestTags
 import com.personallife.app.feature.task.*
+import com.personallife.app.feature.focus.PillarOverview
+import com.personallife.app.feature.focus.PillarViewModel
+import com.personallife.app.core.data.task.Pillar
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
-fun HomeScreen(state: TaskUiState, send: (TaskEvent) -> Unit, onFocus: (com.personallife.app.core.data.task.Task) -> Unit, allTasks: () -> Unit) {
+fun HomeScreen(
+    state: TaskUiState, send: (TaskEvent) -> Unit,
+    onFocus: (com.personallife.app.core.data.task.Task) -> Unit,
+    onPillar: (Pillar) -> Unit,
+    pillarModel: PillarViewModel = hiltViewModel(),
+    allTasks: () -> Unit,
+) {
+    val pillars by pillarModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     var input by remember { mutableStateOf(state.quick) }
@@ -35,6 +47,8 @@ fun HomeScreen(state: TaskUiState, send: (TaskEvent) -> Unit, onFocus: (com.pers
     val colors = MaterialTheme.colorScheme
     LargeTitleScaffold("Home", TestTags.screen(Tab.HOME)) {
         Column(Modifier.imePadding().verticalScroll(rememberScrollState())) {
+            PillarOverview(pillars, onPillar)
+            Spacer(Modifier.height(Spacing.gap))
             AppCard {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Tugas", Modifier.weight(1f).testTag(TestTags.HOME_TASK_HEADING)
