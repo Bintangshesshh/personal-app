@@ -92,3 +92,10 @@ Log lokal `build/builder-logs/` (diabaikan Git). Seluruh verifikasi perangkat me
 - Verifikasi akhir setelah sinkron `main`: `45_apps`, `45_chat`, `46_settings`, `47_backup`, dan `00_smoke` lulus. Run T-047 mencakup 20 tes instrumentasi Room; YAML 52/52 valid.
 - Commit utama: T-045 `e5c30cb`, T-046 `861b50f`, T-047 `8fb546d`; perbaikan dan tes tambahan tercatat pada commit berikutnya.
 - Working tree menyisakan hanya `personal-life.html` sebagai untracked; tidak disentuh.
+
+## T-048
+
+- Panduan rilis signed dan CI tag selesai pada `chore/release`.
+- PR #17 terbuka dan bertingkat di atas PR #16; PR terbuka 2/3.
+- `assembleDebug testDebugUnitTest`, smoke, 20 tes Room, 52 YAML, dan parse YAML workflow lulus.
+- T-049 tetap needs-device-check dan harus diuji pemilik di HP Xiaomi setelah PR rilis merged.
