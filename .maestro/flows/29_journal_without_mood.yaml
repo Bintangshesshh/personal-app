@@ -1,0 +1,14 @@
+appId: com.personallife.app.debug
+name: Jurnal tanpa mood
+---
+- runFlow: _common/launch_clean.yaml
+- tapOn:
+    id: tab_journal
+- assertNotVisible: "Bagaimana perasaanmu hari ini?"
+- assertVisible:
+    id: journal_empty
+- tapOn:
+    id: journal_new
+- assertVisible:
+    id: editor_body
+- takeScreenshot: journal_without_mood

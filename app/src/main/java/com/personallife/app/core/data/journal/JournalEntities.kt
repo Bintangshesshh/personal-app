@@ -32,8 +32,3 @@ data class Attachment(
     val noteId: Long,
     val relativePath: String,
 )
-
-@Entity(tableName = "moods")
-data class MoodEntry(@PrimaryKey val day: Long, val level: Int) {
-    init { require(level in 1..5) }
-}

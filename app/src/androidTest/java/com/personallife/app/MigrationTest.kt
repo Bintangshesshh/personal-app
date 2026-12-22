@@ -21,7 +21,7 @@ class MigrationTest {
             )
             close()
         }
-        helper.runMigrationsAndValidate(file, 3, true).use { db ->
+        helper.runMigrationsAndValidate(file, 4, true).use { db ->
             db.query("SELECT title, reminderMinutes, anchorDay, generatedFrom FROM tasks").use {
                 assertTrue(it.moveToFirst())
                 assertEquals("Belajar", it.getString(0))
@@ -30,6 +30,36 @@ class MigrationTest {
                 assertTrue(it.isNull(3))
                 assertFalse(it.moveToNext())
             }
+        }
+    }
+
+    @Test fun removeMoodPreservesExistingJournalAndTaskData() {
+        val file = "remove-mood-test.db"
+        helper.createDatabase(file, 3).apply {
+            execSQL("INSERT INTO moods (day, level) VALUES (20000, 4)")
+            execSQL("INSERT INTO tags (id, name) VALUES (7, 'Mood')")
+            execSQL("INSERT INTO notes (id, title, body, updatedAt, pinned, tagId) VALUES (9, 'Catatan', 'Isi', 100, 1, 7)")
+            execSQL("INSERT INTO attachments (id, noteId, relativePath) VALUES (11, 9, 'journal/photo.img')")
+            execSQL("INSERT INTO tasks (title, dueDay, minute, category, priority, notes, recurrence, completed) VALUES ('Belajar', 20000, 870, 'STUDY', 'MEDIUM', '', 'NONE', 0)")
+            close()
+        }
+        helper.runMigrationsAndValidate(file, 4, true).use { db ->
+            db.query("SELECT name FROM sqlite_master WHERE type='table' AND name='moods'").use {
+                assertFalse(it.moveToFirst())
+            }
+            db.query("SELECT notes.title, notes.body, notes.pinned, tags.name, attachments.relativePath FROM notes JOIN tags ON tags.id=notes.tagId JOIN attachments ON attachments.noteId=notes.id WHERE notes.id=9").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("Catatan", it.getString(0))
+                assertEquals("Isi", it.getString(1))
+                assertEquals(1, it.getInt(2))
+                assertEquals("Mood", it.getString(3))
+                assertEquals("journal/photo.img", it.getString(4))
+            }
+            db.query("SELECT title FROM tasks").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("Belajar", it.getString(0))
+            }
+            db.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
         }
     }
 }

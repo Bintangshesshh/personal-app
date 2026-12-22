@@ -67,7 +67,7 @@ import com.personallife.app.core.ui.Destination
 import com.personallife.app.core.ui.TestTags
 import kotlinx.coroutines.launch
 
-private val tagNames = listOf("Pribadi", "Ide", "Kerja", "Mood")
+private val tagNames = listOf("Pribadi", "Ide", "Kerja")
 
 @Composable
 fun EditorScreen(
@@ -167,7 +167,7 @@ fun EditorScreen(
             title = { Text("Pilih tag") },
             text = {
                 Column {
-                    tagNames.forEach { name ->
+                    (tagNames + state.tags.map { it.name }).distinct().forEach { name ->
                         val selected = state.note.tagId != null && state.tags.firstOrNull {
                             it.name.equals(name, ignoreCase = true)
                         }?.id == state.note.tagId
