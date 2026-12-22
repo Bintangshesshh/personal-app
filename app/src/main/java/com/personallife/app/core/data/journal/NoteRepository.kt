@@ -24,6 +24,12 @@ interface NoteDao : NoteRepository {
     @Query("SELECT * FROM notes WHERE id=:id")
     override suspend fun find(id: Long): Note?
 
+    @Query("SELECT * FROM notes WHERE insightId=:insightId")
+    suspend fun byInsight(insightId: Int): Note?
+
+    @Query("SELECT * FROM tags WHERE name=:name")
+    suspend fun tagByName(name: String): Tag?
+
     @Upsert
     override suspend fun save(note: Note): Long
 

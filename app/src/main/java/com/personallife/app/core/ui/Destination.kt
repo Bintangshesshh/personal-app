@@ -16,6 +16,7 @@ enum class Destination(val tab: Tab, val title: String, val parent: Destination?
     ROUTE(Tab.FITNESS, "Rute"),
     MEAL(Tab.FITNESS, "Makanan"),
     SESSION(Tab.FITNESS, "Sesi workout"),
+    BANK_INSIGHT(Tab.YOU, "Bank Insight"),
     CHAT(Tab.YOU, "Chat"),
     CONTACT(Tab.YOU, "Kontak favorit", CHAT),
     APPS(Tab.YOU, "Apps"),

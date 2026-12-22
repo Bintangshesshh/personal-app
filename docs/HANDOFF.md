@@ -17,8 +17,20 @@ Log lokal `build/builder-logs/` (diabaikan Git). Seluruh verifikasi perangkat me
 - Koreksi: `T035-build.log` — build/unit test lulus. `T035-35_focus.log` — manual dari tombol play lulus, 9 tes Room termasuk rantai migrasi, konflik insert, backup, snapshot, dan skema 7.
 - `T035-35_focus_resume.log`, `T035-35_focus_conflict.log`, `T035-00_smoke.log` ? lulus. Setelah merapikan chip Manual supaya label Stopwatch tidak terpotong, `T035-final-build.log` dan `T035-final-manual.log` juga lulus.
 
+- Retest tambahan setelah perubahan chip Manual menemukan modal kadang menghitung posisi dari konten loading pendek. Waktu stopwatch tetap berjalan. `FocusScreen` sekarang membuka sheet setelah Room memuat draf; `T035-sheet-resume.log` lulus (build, 9 tes Room, dan Maestro). `T035-final-other.log` mendokumentasikan regresi sebelum koreksi.
+
 ## Lanjutan
 
 - Setelah PR fokus dibuka, lanjutkan `feat/home-v3` dari branch fokus: T-036 insight harian/Bank Insight dan T-037 dashboard, pintasan, Fokus Berikutnya. Ikuti batas tiga PR terbuka dan dependensi pada `docs/tasks/INDEX.md`.
 - T-001/T-002/T-005 masih menunggu pemeriksaan pemilik pada HP. Tidak ada perubahan perangkat fisik.
 - Berkas `personal-life.html` sudah ada sebagai file untracked saat melanjutkan sesi.
+
+## Home V3
+
+- PR #9 dan #10 MERGED pada 22 Desember 2026. PR #10 menggabungkan `0d64a20`; patch modal `2aa114b` ikut branch Home. Ulang `T035-sheet-repeat.log` lulus 3/3 flow (manual, resume, konflik).
+- T-036: 40 insight dari desain sebagai aset JSON, schema 8 (ID insight unik pada Note, state favorit/penanda, ID sumber pada Task), Daily Insight dengan panah/geser, Bank Insight (pencarian, kategori, favorit, tersimpan), aksi tugas idempoten per tanggal, dan pemulihan backup. Build/unit serta 11 tes Room lulus. Screenshot bank menunjukkan favorit dan catatan tersimpan. Selector Maestro disesuaikan dengan struktur Button Compose (teks anak); ulang tercatat di `T036-final-maestro.log`.
+- T-037 berikutnya merapikan dashboard, pintasan dan Fokus Berikutnya.
+
+- T-036: `T036-final-maestro.log` lulus 2/2 flow insight (Bank Insight dan aksi tugas).
+- T-037: schema 9 dengan kategori pintasan (data lama masuk Utilitas), Mode Fokus persisten DataStore, pemilihan aplikasi terpasang, header Nara/tanggal/streak dan Fokus Berikutnya. MIT didahulukan, hanya tugas aktif hari ini, maksimal tiga. `T037-final-build.log` lulus; `T037-final-37_home_focus.log` lulus termasuk 12 tes Room dan konfirmasi Batal. Regresi awal pada ID dialog sudah diperbaiki. Ikon bookmark memakai vector lokal dari prototipe karena glyph tidak ada dalam subset font.
+- Verifikasi smoke dan regresi flow awal Home dijalankan sesudah pembaruan layout. Flow lama perlu scroll pada dashboard baru, tanpa menghapus asersi.

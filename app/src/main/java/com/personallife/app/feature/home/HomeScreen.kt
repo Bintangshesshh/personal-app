@@ -24,6 +24,12 @@ import com.personallife.app.core.ui.Tab
 import com.personallife.app.core.ui.TestTags
 import com.personallife.app.feature.task.*
 import com.personallife.app.feature.focus.PillarOverview
+import com.personallife.app.feature.focus.StreakBadge
+import com.personallife.app.feature.focus.StreakDetail
+import androidx.compose.runtime.saveable.rememberSaveable
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import com.personallife.app.feature.focus.PillarViewModel
 import com.personallife.app.core.data.task.Pillar
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -35,9 +41,16 @@ fun HomeScreen(
     onFocus: (com.personallife.app.core.data.task.Task) -> Unit,
     onPillar: (Pillar) -> Unit,
     pillarModel: PillarViewModel = hiltViewModel(),
+    homeModel: HomeViewModel,
+    openBank: () -> Unit,
+    openYou: () -> Unit,
     allTasks: () -> Unit,
 ) {
     val pillars by pillarModel.state.collectAsStateWithLifecycle()
+    val insight by homeModel.state.collectAsStateWithLifecycle()
+    val dashboard by homeModel.dashboard.collectAsStateWithLifecycle()
+    var streakOpen by rememberSaveable { mutableStateOf(false) }
+    InsightNotice(homeModel, insight.message)
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     var input by remember { mutableStateOf(state.quick) }
@@ -45,19 +58,34 @@ fun HomeScreen(
         if (!state.expanded) input = ""
     }
     val colors = MaterialTheme.colorScheme
-    LargeTitleScaffold("Home", TestTags.screen(Tab.HOME)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = Spacing.margin).padding(top = Spacing.half),
+        verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Halo, ${dashboard.profile.name}", Modifier.testTag(TestTags.screen(Tab.HOME)),
+                    style = MaterialTheme.typography.headlineMedium, maxLines = 2)
+                Text(LocalDate.ofEpochDay(state.today).format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag("id-ID"))),
+                    style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+            }
+            StreakBadge(pillars.streak) { streakOpen = true }
+            RoundIconButton(Symbol.PERSON, "Buka You", TestTags.HOME_AVATAR, onClick = openYou)
+        }
         Column(Modifier.imePadding().verticalScroll(rememberScrollState())) {
+            DailyInsight(insight, homeModel, openBank)
+            Spacer(Modifier.height(Spacing.gap))
             PillarOverview(pillars, onPillar)
+            Spacer(Modifier.height(Spacing.gap))
+            HomeShortcuts(dashboard, homeModel, insight.busy)
             Spacer(Modifier.height(Spacing.gap))
             AppCard {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Tugas", Modifier.weight(1f).testTag(TestTags.HOME_TASK_HEADING)
+                    Text("Fokus Berikutnya", Modifier.weight(1f).testTag(TestTags.HOME_TASK_HEADING)
                         .pointerInput(focus) { detectTapGestures { focus.clearFocus() } },
                         style = MaterialTheme.typography.titleLarge)
-                    TextButton(allTasks, Modifier.testTag(TestTags.ALL_TASKS)) { Text("Lihat semua", color = colors.secondary) }
+                    TextButton(allTasks, Modifier.testTag(TestTags.ALL_TASKS)) { Text("Semua", color = colors.secondary) }
                 }
-                val upcoming = state.upcoming
-                if (upcoming.isEmpty()) EmptyState("Tidak ada tugas 🎉", TestTags.HOME_TASK_EMPTY)
+                val upcoming = nextFocusTasks(state.tasks, state.today)
+                if (upcoming.isEmpty()) EmptyState("Tidak ada tugas hari ini.", TestTags.HOME_TASK_EMPTY)
                 upcoming.forEach { task ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TaskRow(task, state.today, compact = true, send, onFocus)
@@ -114,4 +142,5 @@ fun HomeScreen(
             }
         }
     }
+    if (streakOpen) StreakDetail(pillars.streak) { streakOpen = false }
 }

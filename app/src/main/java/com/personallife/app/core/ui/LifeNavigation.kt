@@ -25,6 +25,8 @@ import com.personallife.app.feature.focus.FocusScreen
 import com.personallife.app.feature.focus.PillarViewModel
 import com.personallife.app.core.data.task.Pillar
 import com.personallife.app.feature.home.HomeScreen
+import com.personallife.app.feature.home.HomeViewModel
+import com.personallife.app.feature.home.BankInsightScreen
 import com.personallife.app.feature.journal.EditorScreen
 import com.personallife.app.feature.journal.JournalScreen
 import com.personallife.app.feature.task.*
@@ -32,7 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.personallife.app.feature.you.YouScreen
 
 @Composable
-fun LifeNavigation(tasks: TaskViewModel, pillars: PillarViewModel) {
+fun LifeNavigation(tasks: TaskViewModel, pillars: PillarViewModel, home: HomeViewModel) {
     val state by tasks.state.collectAsStateWithLifecycle()
     val nav = rememberNavController()
     val current by nav.currentBackStackEntryAsState()
@@ -66,10 +68,10 @@ fun LifeNavigation(tasks: TaskViewModel, pillars: PillarViewModel) {
                         } else {
                             nav.navigate("${Destination.FOCUS.path}?pillar=${pillar.name}") { launchSingleTop = true }
                         }
-                    }, pillarModel = pillars) {
+                    }, pillarModel = pillars, homeModel = home, openBank = { open(Destination.BANK_INSIGHT) }, openYou = { select(Tab.YOU) }) {
                         tasks.onEvent(TaskEvent.Filter(null, null))
                         tasks.onEvent(TaskEvent.Search(""))
-                        tasks.onEvent(TaskEvent.Group(state.upcoming.firstOrNull()?.let(state::groupFor) ?: TaskGroup.TODAY))
+                        tasks.onEvent(TaskEvent.Group(TaskGroup.TODAY))
                         select(Tab.TASK)
                     }
                 }
@@ -92,7 +94,10 @@ fun LifeNavigation(tasks: TaskViewModel, pillars: PillarViewModel) {
                 )) {
                     FocusScreen(back = { nav.popBackStack() })
                 }
-                Destination.entries.filterNot { it == Destination.NOTE || it == Destination.FOCUS }.forEach { page ->
+                composable(Destination.BANK_INSIGHT.pattern, arguments = listOf(navArgument("id") {
+                    type = NavType.LongType; defaultValue = 0L
+                })) { BankInsightScreen(home) { nav.popBackStack() } }
+                Destination.entries.filterNot { it in listOf(Destination.NOTE, Destination.FOCUS, Destination.BANK_INSIGHT) }.forEach { page ->
                     composable(page.pattern, arguments = listOf(navArgument("id") {
                         type = NavType.LongType
                         defaultValue = 0L

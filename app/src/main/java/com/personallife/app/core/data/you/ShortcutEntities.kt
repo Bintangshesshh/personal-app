@@ -1,8 +1,13 @@
 package com.personallife.app.core.data.you
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+
+enum class QuickAppCategory(val label: String) {
+    BELAJAR("Belajar"), KOMUNIKASI("Komunikasi"), UTILITAS("Utilitas"), HIBURAN("Hiburan"),
+}
 
 @Entity(tableName = "quick_apps", indices = [Index("packageName", unique = true)])
 data class QuickApp(
@@ -12,6 +17,7 @@ data class QuickApp(
     val position: Int,
     val deepLink: String? = null,
     val fallbackUrl: String? = null,
+    @ColumnInfo(defaultValue = "'UTILITAS'") val category: QuickAppCategory = QuickAppCategory.UTILITAS,
 )
 
 enum class Messenger { WHATSAPP, TELEGRAM }

@@ -20,11 +20,11 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
     private val tables = listOf(
         "tasks", "tags", "notes", "attachments", "meals", "foods",
         "workouts", "exercises", "steps_daily", "location_points", "quick_apps", "favorite_contacts",
-        "focus_sessions", "pillar_day_targets",
+        "focus_sessions", "pillar_day_targets", "insight_states",
     )
 
     suspend fun export(): String = withContext(Dispatchers.IO) {
-        val root = JSONObject().put("format", 1).put("schema", 7).put("schemaVersion", 7)
+        val root = JSONObject().put("format", 1).put("schema", 9).put("schemaVersion", 9)
         database.runInTransaction {
             val db = database.openHelper.writableDatabase
             for (table in tables) {
@@ -54,12 +54,13 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
     suspend fun restore(json: String) = withContext(Dispatchers.IO) {
         val root = JSONObject(json)
         val schema = root.getInt("schema")
-        require(root.getInt("format") == 1 && schema in 3..7)
+        require(root.getInt("format") == 1 && schema in 3..9)
         require(!root.has("schemaVersion") || root.getInt("schemaVersion") == schema)
         if (schema < 6) {
             root.put("focus_sessions", JSONArray())
             root.put("pillar_day_targets", JSONArray())
         }
+        if (schema < 8) root.put("insight_states", JSONArray())
         require(tables.all { root.optJSONArray(it) != null })
         database.runInTransaction {
             val db = database.openHelper.writableDatabase
@@ -67,6 +68,10 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
             tables.asReversed().forEach { db.execSQL("DELETE FROM $it") }
             tables.forEach { insertRows(db, it, root.getJSONArray(it), schema) }
             backfillPillarTargets(db)
+            db.query("""SELECT s.insightId FROM insight_states s JOIN notes n ON n.id=s.savedNoteId
+                WHERE n.insightId IS NULL OR n.insightId != s.insightId""").use { require(!it.moveToFirst()) }
+            db.query("""SELECT n.id FROM notes n LEFT JOIN insight_states s ON s.savedNoteId=n.id AND s.insightId=n.insightId
+                WHERE n.insightId IS NOT NULL AND s.insightId IS NULL""").use { require(!it.moveToFirst()) }
             db.query("PRAGMA foreign_key_check").use { require(!it.moveToFirst()) }
         }
         // EXECUTOR: isi bagian ini saja setelah pemulihan berhasil di Fase 8.
@@ -86,6 +91,22 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
             if (table == "workouts" && schema < 7) {
                 require(!row.has("day"))
                 row.put("day", Instant.ofEpochMilli(row.getLong("startedAt")).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay())
+            }
+            if ((table == "notes" || table == "tasks") && schema < 8) {
+                require(!row.has("insightId"))
+                row.put("insightId", JSONObject.NULL)
+            }
+            if ((table == "notes" || table == "tasks") && !row.isNull("insightId")) require(row.getInt("insightId") in 0..39)
+            if (table == "insight_states") {
+                require(row.getInt("insightId") in 0..39 && row.getInt("favorite") in 0..1)
+                if (!row.isNull("lastShownDate")) LocalDate.ofEpochDay(row.getLong("lastShownDate"))
+            }
+            if (table == "quick_apps") {
+                if (schema < 9) {
+                    require(!row.has("category"))
+                    row.put("category", "UTILITAS")
+                }
+                com.personallife.app.core.data.you.QuickAppCategory.valueOf(row.getString("category"))
             }
             require(row.length() == columns.size)
             if (table == "attachments") {

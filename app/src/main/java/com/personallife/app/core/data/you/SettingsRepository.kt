@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import com.personallife.app.core.data.focus.PillarTargets
@@ -30,7 +31,7 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK;
     }
 }
 
-data class Profile(val name: String = "", val steps: Int = 10_000, val calories: Int = 2_000)
+data class Profile(val name: String = "Nara", val steps: Int = 10_000, val calories: Int = 2_000)
 data class BackupSettings(val folder: String? = null, val lastSuccess: Long? = null)
 
 interface SettingsRepository {
@@ -39,6 +40,8 @@ interface SettingsRepository {
     val intervalSeconds: Flow<Int>
     val backup: Flow<BackupSettings>
     val pillarTargets: Flow<PillarTargets>
+    val focusMode: Flow<Boolean>
+    suspend fun setFocusMode(enabled: Boolean)
     suspend fun setProfile(profile: Profile)
     suspend fun setInterval(seconds: Int)
     suspend fun setBackup(settings: BackupSettings)
@@ -50,6 +53,7 @@ class LocalSettings @Inject constructor(
     private val store: DataStore<Preferences>,
     private val focus: FocusRepository,
 ) : SettingsRepository {
+    private val focusModeKey = booleanPreferencesKey("focus_mode")
     private val themeKey = stringPreferencesKey("theme")
 
     private val name = stringPreferencesKey("profile_name")
@@ -66,9 +70,11 @@ class LocalSettings @Inject constructor(
         if (error is IOException) emit(emptyPreferences()) else throw error
     }
     override val theme = data.map { ThemeMode.fromStored(it[themeKey]) }
-    override val profile = data.map { Profile(it[name].orEmpty(), it[steps] ?: 10_000, it[calories] ?: 2_000) }
+    override val profile = data.map { Profile(it[name]?.takeIf(String::isNotBlank) ?: "Nara", it[steps] ?: 10_000, it[calories] ?: 2_000) }
     override val intervalSeconds = data.map { it[interval] ?: 30 }
     override val backup = data.map { BackupSettings(it[folder], it[lastBackup]) }
+    override val focusMode = data.map { it[focusModeKey] ?: false }
+    override suspend fun setFocusMode(enabled: Boolean) { store.edit { it[focusModeKey] = enabled } }
     override val pillarTargets = data.map { prefs ->
         PillarTargets(
             prefs[academicTarget]?.takeIf { it in 1..9999 } ?: 60,

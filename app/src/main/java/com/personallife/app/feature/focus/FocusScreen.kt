@@ -35,6 +35,12 @@ fun FocusScreen(back: () -> Unit, model: FocusViewModel = hiltViewModel()) {
             back()
         }
     }
+    // The modal calculates its expanded anchor from its initial content height.
+    // Wait for the Room draft before showing the full timer form.
+    if (draft == null && state.busy) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        return
+    }
     LifeSheet(onDismissRequest = back) {
         Column(
             Modifier.fillMaxWidth().semantics { testTagsAsResourceId = true }

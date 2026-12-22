@@ -1,10 +1,18 @@
 appId: com.personallife.app.debug
 ---
 - runFlow: launch_clean.yaml
+- scrollUntilVisible:
+    element:
+      id: home_task_input
+    direction: DOWN
 - tapOn:
     id: home_task_input
 - inputText: "Fokus belajar"
 - hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: home_task_send
+    direction: DOWN
 - tapOn:
     id: home_task_send
 - tapOn:

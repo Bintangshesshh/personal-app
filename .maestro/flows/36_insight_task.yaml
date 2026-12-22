@@ -1,0 +1,14 @@
+appId: com.personallife.app.debug
+name: Aksi insight menjadi tugas hari ini
+---
+- runFlow: _common/launch_clean.yaml
+- tapOn:
+    id: home_insight_task
+- assertVisible: "Di Task"
+- tapOn:
+    id: home_insight_task
+- tapOn:
+    id: tab_task
+- assertVisible:
+    id: task_row_.*
+- takeScreenshot: insight_task

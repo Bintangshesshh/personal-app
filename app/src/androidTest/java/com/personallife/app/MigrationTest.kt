@@ -162,4 +162,43 @@ class MigrationTest {
             }
         }
     }
+
+    @Test fun insightMigrationRetainsLegacyNotesAndTasks() {
+        val file = "insight-migration.db"
+        helper.createDatabase(file, 7).apply {
+            execSQL("INSERT INTO notes (id,title,body,updatedAt,pinned,tagId) VALUES (1,'Lama','Isi',100,1,NULL)")
+            execSQL("INSERT INTO tasks (id,title,dueDay,minute,category,priority,notes,recurrence,completed,isMit,pillar) VALUES (1,'Lama',20000,600,'CODING','MEDIUM','','NONE',0,1,'CODING')")
+            close()
+        }
+        helper.runMigrationsAndValidate(file, 8, true).use { db ->
+            for (table in listOf("notes", "tasks")) db.query("SELECT title, insightId FROM $table").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("Lama", it.getString(0))
+                assertTrue(it.isNull(1))
+            }
+            db.query("SELECT count(*) FROM insight_states").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(0, it.getInt(0))
+            }
+        }
+    }
+
+    @Test fun shortcutMigrationAssignsCategoryWithoutChangingConfiguration() {
+        val file = "shortcut-migration.db"
+        helper.createDatabase(file, 8).apply {
+            execSQL("INSERT INTO quick_apps (id,name,packageName,position,deepLink,fallbackUrl) VALUES (1,'Aplikasi','example.app',3,'example://open','https://example.com')")
+            close()
+        }
+        helper.runMigrationsAndValidate(file, 9, true).use { db ->
+            db.query("SELECT name,packageName,position,deepLink,fallbackUrl,category FROM quick_apps").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("Aplikasi", it.getString(0))
+                assertEquals("example.app", it.getString(1))
+                assertEquals(3, it.getInt(2))
+                assertEquals("example://open", it.getString(3))
+                assertEquals("https://example.com", it.getString(4))
+                assertEquals("UTILITAS", it.getString(5))
+            }
+        }
+    }
 }

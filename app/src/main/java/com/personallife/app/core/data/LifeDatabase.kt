@@ -11,6 +11,8 @@ import com.personallife.app.core.data.fitness.MealEntry
 import com.personallife.app.core.data.fitness.StepsDaily
 import com.personallife.app.core.data.fitness.WorkoutExercise
 import com.personallife.app.core.data.fitness.WorkoutSession
+import com.personallife.app.core.data.insight.InsightDao
+import com.personallife.app.core.data.insight.InsightState
 import com.personallife.app.core.data.journal.Attachment
 import com.personallife.app.core.data.journal.Note
 import com.personallife.app.core.data.journal.Tag
@@ -28,21 +30,24 @@ import com.personallife.app.core.data.you.QuickApp
         Task::class, Note::class, Tag::class, Attachment::class,
         MealEntry::class, Food::class, WorkoutSession::class, WorkoutExercise::class,
         StepsDaily::class, LocationPoint::class, QuickApp::class, FavoriteContact::class,
-        FocusSession::class, FocusDraft::class, PillarDayTarget::class,
+        FocusSession::class, FocusDraft::class, PillarDayTarget::class, InsightState::class,
     ],
-    version = 7,
+    version = 9,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4, spec = RemoveMoodMigration::class),
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7, spec = FocusDaysMigration::class),
+        AutoMigration(from = 7, to = 8),
+        AutoMigration(from = 8, to = 9),
     ],
     exportSchema = true,
 )
 abstract class LifeDatabase : RoomDatabase() {
     abstract fun tasks(): TaskDao
     abstract fun focus(): FocusDao
+    abstract fun insights(): InsightDao
     abstract fun notes(): com.personallife.app.core.data.journal.NoteDao
     abstract fun meals(): com.personallife.app.core.data.fitness.MealDao
     abstract fun workouts(): com.personallife.app.core.data.fitness.WorkoutDao

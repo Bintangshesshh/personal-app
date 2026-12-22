@@ -1,0 +1,322 @@
+[
+  {
+    "id": 0,
+    "category": "CODING",
+    "title": "Biaya tiap langkah",
+    "body": "Big-O menggambarkan laju pertumbuhan biaya. Hitung operasi saat jumlah data jadi dua kali lipat.",
+    "headline": "Biaya algoritma berubah saat data bertambah.",
+    "action": "Hitung operasi untuk 10 data."
+  },
+  {
+    "id": 1,
+    "category": "AKADEMIK",
+    "title": "Uji ingatanmu",
+    "body": "Tutup catatan lalu tulis tiga hal yang masih kamu ingat. Buka kembali dan tandai bagian yang perlu dipelajari lagi.",
+    "headline": "Mengingat dimulai saat catatan ditutup.",
+    "action": "Tulis 3 hal dari ingatan."
+  },
+  {
+    "id": 2,
+    "category": "BACA",
+    "title": "Buat kebiasaan terlihat",
+    "body": "Dalam Atomic Habits, lingkungan ikut memicu kebiasaan. Taruh buku di tempat kamu biasa meletakkan ponsel.",
+    "headline": "Buku yang terlihat lebih sering dibuka.",
+    "action": "Taruh buku dekat ponsel."
+  },
+  {
+    "id": 3,
+    "category": "MINDSET",
+    "title": "Perkecil langkah awal",
+    "body": "Pilih langkah awal yang konkret. Untuk belajar coding, buka berkas latihan dan jalankan satu tes.",
+    "headline": "Langkah kecil membuat awal terasa ringan.",
+    "action": "Jalankan satu tes kode."
+  },
+  {
+    "id": 4,
+    "category": "CODING",
+    "title": "Klik dua kali",
+    "body": "Operasi idempoten memberi hasil akhir yang sama saat diulang. Mengatur nilai ke 5 berbeda dari menambah 5.",
+    "headline": "Aksi idempoten bisa diulang tanpa efek baru.",
+    "action": "Bandingkan x = 5 dan x += 5."
+  },
+  {
+    "id": 5,
+    "category": "AKADEMIK",
+    "title": "Beri jeda belajar",
+    "body": "Ulangi materi setelah mulai terasa sulit diingat. Perpanjang jeda ketika kamu sudah bisa menjawab tanpa petunjuk.",
+    "headline": "Jeda membantu menguji daya ingat.",
+    "action": "Ulang satu topik kemarin."
+  },
+  {
+    "id": 6,
+    "category": "BACA",
+    "title": "Baca dengan tujuan",
+    "body": "How to Read a Book menyarankan membaca dengan pertanyaan. Cari bab yang bisa menjawabnya.",
+    "headline": "Satu pertanyaan memberi arah baca.",
+    "action": "Cari jawaban di daftar isi."
+  },
+  {
+    "id": 7,
+    "category": "MINDSET",
+    "title": "Kurangi hambatan",
+    "body": "Siapkan alat belajar sebelum beristirahat. Saat kembali, kamu bisa langsung memulai dari langkah yang tertulis.",
+    "headline": "Persiapan kecil mengurangi hambatan.",
+    "action": "Siapkan buku untuk besok."
+  },
+  {
+    "id": 8,
+    "category": "CODING",
+    "title": "Dua jalur Git",
+    "body": "Merge menyatukan riwayat dua cabang. Rebase memutar ulang commit di cabang tujuan agar riwayatnya linear.",
+    "headline": "Rebase meluruskan riwayat cabang Git.",
+    "action": "Sketsa dua cabang Git."
+  },
+  {
+    "id": 9,
+    "category": "AKADEMIK",
+    "title": "Metode Feynman",
+    "body": "Jelaskan konsep dengan bahasa sendiri. Bagian yang sulit dijelaskan perlu kamu pelajari lagi.",
+    "headline": "Uji pemahaman dengan mengajar.",
+    "action": "Ajarkan satu rumus ke teman."
+  },
+  {
+    "id": 10,
+    "category": "BACA",
+    "title": "Ruang untuk fokus",
+    "body": "Deep Work membahas nilai waktu tanpa interupsi. Sisihkan satu sesi untuk menuntaskan satu bagian buku yang sulit.",
+    "headline": "Waktu tanpa interupsi memberi ruang berpikir.",
+    "action": "Baca 5 menit tanpa ponsel."
+  },
+  {
+    "id": 11,
+    "category": "MINDSET",
+    "title": "Kenali jam fokus",
+    "body": "Catat kapan kamu paling mudah berkonsentrasi selama beberapa hari. Coba pindahkan tugas tersulit ke jam tersebut.",
+    "headline": "Energi berubah sepanjang hari.",
+    "action": "Catat jam paling fokus."
+  },
+  {
+    "id": 12,
+    "category": "CODING",
+    "title": "Fungsi murni",
+    "body": "Fungsi murni bebas efek samping. Masukan yang sama selalu menghasilkan keluaran yang sama.",
+    "headline": "Fungsi murni bebas efek samping.",
+    "action": "Uji dua input yang sama."
+  },
+  {
+    "id": 13,
+    "category": "AKADEMIK",
+    "title": "Selang-seling soal",
+    "body": "Campur soal dari dua topik yang mirip. Sebelum menghitung, tulis alasan memilih metode tertentu.",
+    "headline": "Variasi soal melatih pilihan strategi.",
+    "action": "Campur dua jenis soal."
+  },
+  {
+    "id": 14,
+    "category": "BACA",
+    "title": "Uji kesan pertama",
+    "body": "Thinking, Fast and Slow mengulas penilaian cepat. Uji kesan awalmu dengan satu penjelasan lain.",
+    "headline": "Kesan pertama bisa menipu.",
+    "action": "Cari satu alasan lain."
+  },
+  {
+    "id": 15,
+    "category": "MINDSET",
+    "title": "Rencana cadangan",
+    "body": "Tentukan apa yang akan dilakukan jika jadwal terganggu. Misalnya, baca dua halaman setelah makan siang.",
+    "headline": "Rencana cadangan menjaga ritme.",
+    "action": "Baca 2 halaman saat rehat."
+  },
+  {
+    "id": 16,
+    "category": "CODING",
+    "title": "Ceritakan bug",
+    "body": "Ceritakan alur kode baris demi baris. Uji asumsi pertama yang tak sesuai dengan hasil program.",
+    "headline": "Menjelaskan kode bisa mengungkap bug.",
+    "action": "Bacakan satu fungsi."
+  },
+  {
+    "id": 17,
+    "category": "AKADEMIK",
+    "title": "Jejak kesalahan",
+    "body": "Simpan satu jawaban keliru dan cari langkah pertama yang salah. Buat soal serupa untuk menguji perbaikannya.",
+    "headline": "Satu kesalahan bisa jadi soal latihan.",
+    "action": "Ulang satu soal yang salah."
+  },
+  {
+    "id": 18,
+    "category": "BACA",
+    "title": "Hubungkan catatan",
+    "body": "How to Take Smart Notes menekankan kaitan antaride. Tulis hubungan bab ini dengan satu catatan lamamu.",
+    "headline": "Kaitan antaride menguatkan catatan.",
+    "action": "Tautkan dua catatan lama."
+  },
+  {
+    "id": 19,
+    "category": "MINDSET",
+    "title": "Simpan titik lanjut",
+    "body": "Tulis langkah berikutnya sebelum beristirahat. Saat kembali, kamu tahu dari mana harus mulai.",
+    "headline": "Langkah berikutnya bisa disiapkan sekarang.",
+    "action": "Tulis titik lanjutmu."
+  },
+  {
+    "id": 20,
+    "category": "CODING",
+    "title": "Batas perulangan",
+    "body": "Coba daftar kosong, satu elemen, lalu dua elemen. Tiga kasus kecil ini sering mengungkap kesalahan indeks.",
+    "headline": "Kasus kecil mengungkap batas perulangan.",
+    "action": "Uji daftar kosong."
+  },
+  {
+    "id": 21,
+    "category": "AKADEMIK",
+    "title": "Dari contoh ke soal",
+    "body": "Pelajari satu contoh lengkap, lalu tutup langkah terakhir. Coba selesaikan sendiri dan bandingkan caramu.",
+    "headline": "Pemahaman tumbuh lewat percobaan.",
+    "action": "Lengkapi satu contoh soal."
+  },
+  {
+    "id": 22,
+    "category": "BACA",
+    "title": "Kenali batas pilihan",
+    "body": "Essentialism mengajak kita memilih yang terpenting. Ambil satu tindakan dari bab yang kamu baca.",
+    "headline": "Satu pilihan membuat bacaan lebih berguna.",
+    "action": "Terapkan satu ide buku."
+  },
+  {
+    "id": 23,
+    "category": "MINDSET",
+    "title": "Beri jeda pada impuls",
+    "body": "Saat ingin membuka hiburan, sebutkan alasannya. Pilih waktu rehat atau satu tugas pendek dulu.",
+    "headline": "Jeda singkat memberi waktu untuk memilih.",
+    "action": "Sebutkan alasan buka app."
+  },
+  {
+    "id": 24,
+    "category": "CODING",
+    "title": "Cari separuhnya",
+    "body": "Pencarian biner butuh data terurut. Tiap perbandingan bisa menyingkirkan separuh kandidat.",
+    "headline": "Pencarian biner memangkas ruang pencarian.",
+    "action": "Bagi dua daftar terurut."
+  },
+  {
+    "id": 25,
+    "category": "AKADEMIK",
+    "title": "Periksa satuan",
+    "body": "Tulis satuan di tiap langkah. Jika hasil kecepatan masih dalam meter, periksa faktor waktu.",
+    "headline": "Satuan bisa menunjukkan letak kesalahan.",
+    "action": "Periksa satuan jawaban."
+  },
+  {
+    "id": 26,
+    "category": "BACA",
+    "title": "Coba dari ingatan",
+    "body": "Make It Stick membahas latihan mengingat. Setelah menutup buku, tulis ide utama tanpa menyalin kalimat penulis.",
+    "headline": "Ingatan bisa diuji seusai membaca.",
+    "action": "Tulis inti bab tanpa meniru."
+  },
+  {
+    "id": 27,
+    "category": "MINDSET",
+    "title": "Kecilkan ruang lingkup",
+    "body": "Pilih satu hasil yang terlihat untuk sesi ini. Satu fungsi yang lolos tes bisa menjadi batas selesai yang jelas.",
+    "headline": "Batas selesai yang jelas membantu fokus.",
+    "action": "Pilih satu hasil kecil."
+  },
+  {
+    "id": 28,
+    "category": "CODING",
+    "title": "Nama yang jelas",
+    "body": "Baca nama variabel tanpa melihat isinya. Nama durasiDetik memberi petunjuk yang hilang dari nama durasi.",
+    "headline": "Nama variabel bisa menjelaskan satuan.",
+    "action": "Perjelas satu nama variabel."
+  },
+  {
+    "id": 29,
+    "category": "AKADEMIK",
+    "title": "Tebak dahulu",
+    "body": "Sebelum membaca jawaban, tulis dugaan dan alasannya. Perbedaan antara dugaan dan hasil memberi pertanyaan baru.",
+    "headline": "Dugaan awal memicu rasa ingin tahu.",
+    "action": "Tebak dulu jawabannya."
+  },
+  {
+    "id": 30,
+    "category": "BACA",
+    "title": "Temukan kaitannya",
+    "body": "Range membahas manfaat pengalaman lintas bidang. Cari contoh ide dari bacaanmu dalam proyek coding minggu ini.",
+    "headline": "Ide lintas bidang bisa saling melengkapi.",
+    "action": "Cari ide buku dalam kode."
+  },
+  {
+    "id": 31,
+    "category": "MINDSET",
+    "title": "Lepas satu gangguan",
+    "body": "Catat hal yang mengalihkan perhatian di kertas terpisah. Tinjau lagi setelah sesi selesai agar ide itu tetap tersimpan.",
+    "headline": "Gangguan bisa ditunda tanpa dilupakan.",
+    "action": "Tulis satu ide di kertas."
+  },
+  {
+    "id": 32,
+    "category": "CODING",
+    "title": "Uji sebelum revisi",
+    "body": "Tulis satu tes kecil yang menunjukkan bug. Jalankan lagi setelah perbaikan untuk memastikan kasus itu teratasi.",
+    "headline": "Tes yang gagal memperjelas letak bug.",
+    "action": "Tulis tes sebelum revisi."
+  },
+  {
+    "id": 33,
+    "category": "AKADEMIK",
+    "title": "Dua cara menjelaskan",
+    "body": "Ubah paragraf menjadi diagram kecil. Jelaskan kembali hubungan antarbagian tanpa membaca teksnya.",
+    "headline": "Diagram menguji hubungan antaride.",
+    "action": "Gambar satu paragraf."
+  },
+  {
+    "id": 34,
+    "category": "BACA",
+    "title": "Tanyakan buktinya",
+    "body": "Factfulness menekankan konteks angka. Cari nilai pembanding sebelum menilai besar perubahan.",
+    "headline": "Angka punya arti jika ada pembanding.",
+    "action": "Cari satu angka acuan."
+  },
+  {
+    "id": 35,
+    "category": "MINDSET",
+    "title": "Mulai lagi hari ini",
+    "body": "Periksa apa yang menghalangi rencanamu kemarin. Pilih satu langkah yang cocok untuk hari ini.",
+    "headline": "Hambatan kemarin memberi petunjuk baru.",
+    "action": "Kecilkan satu target."
+  },
+  {
+    "id": 36,
+    "category": "CODING",
+    "title": "Satu tanggung jawab",
+    "body": "Jika fungsi membaca berkas dan menghitung nilai, pisahkan keduanya. Logika hitung kini bisa diuji tanpa berkas.",
+    "headline": "Fungsi yang terpisah lebih mudah diuji.",
+    "action": "Pisahkan baca dan hitung."
+  },
+  {
+    "id": 37,
+    "category": "AKADEMIK",
+    "title": "Satu kartu, satu ide",
+    "body": "Pecah pertanyaan besar menjadi beberapa kartu kecil. Kamu bisa mengulang hanya bagian yang masih sulit.",
+    "headline": "Satu ide per kartu memudahkan pengulangan.",
+    "action": "Pecah pertanyaan panjang."
+  },
+  {
+    "id": 38,
+    "category": "BACA",
+    "title": "Bekerja lewat contoh",
+    "body": "Show Your Work! membahas berbagi proses. Ceritakan satu percobaan kecil dari bacaanmu dan apa yang kamu pelajari.",
+    "headline": "Berbagi proses membantu orang belajar.",
+    "action": "Ceritakan satu percobaan."
+  },
+  {
+    "id": 39,
+    "category": "MINDSET",
+    "title": "Tinjau prosesnya",
+    "body": "Saat target tercapai, tulis kondisi yang membantumu. Ulangi satu kondisi itu saat mencoba tugas berikutnya.",
+    "headline": "Proses yang berhasil bisa diulang.",
+    "action": "Catat pemicu fokusmu."
+  }
+]

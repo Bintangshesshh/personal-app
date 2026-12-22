@@ -17,12 +17,15 @@ import com.personallife.app.core.ui.TestTags
 
 @Composable
 fun PillarOverview(state: PillarUiState, onPillar: (Pillar) -> Unit) {
-    var showStreak by rememberSaveable { mutableStateOf(false) }
     var history by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.unit)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Progres hari ini", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            StreakBadge(state.streak) { showStreak = true }
+            TextButton(onClick = { history = true }, modifier = Modifier.testTag("home_history")) {
+                SymbolIcon(Symbol.SCHEDULE, size = Spacing.iconSmall)
+                Spacer(Modifier.width(Spacing.half))
+                Text("Riwayat")
+            }
         }
         AppCard(testTag = TestTags.HOME_PILLARS, padding = PaddingValues(Spacing.unit)) {
             Row(Modifier.fillMaxWidth()) {
@@ -49,13 +52,7 @@ fun PillarOverview(state: PillarUiState, onPillar: (Pillar) -> Unit) {
                 }
             }
         }
-        TextButton(onClick = { history = true }, modifier = Modifier.align(Alignment.End).testTag("home_history")) {
-            SymbolIcon(Symbol.SCHEDULE, size = Spacing.iconSmall)
-            Spacer(Modifier.width(Spacing.half))
-            Text("Riwayat")
-        }
     }
-    if (showStreak) StreakDetail(state.streak) { showStreak = false }
     if (history) LifeSheet(onDismissRequest = { history = false }) {
         Column(
             Modifier.fillMaxWidth().padding(Spacing.margin)

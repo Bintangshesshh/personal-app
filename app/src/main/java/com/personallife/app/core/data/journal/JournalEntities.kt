@@ -10,7 +10,7 @@ data class Tag(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: Stri
 
 @Entity(
     tableName = "notes",
-    indices = [Index("tagId"), Index("pinned", "updatedAt")],
+    indices = [Index("tagId"), Index("pinned", "updatedAt"), Index("insightId", unique = true)],
     foreignKeys = [ForeignKey(Tag::class, ["id"], ["tagId"], onDelete = ForeignKey.SET_NULL)],
 )
 data class Note(
@@ -20,6 +20,7 @@ data class Note(
     val updatedAt: Long,
     val pinned: Boolean = false,
     val tagId: Long? = null,
+    val insightId: Int? = null,
 )
 
 @Entity(

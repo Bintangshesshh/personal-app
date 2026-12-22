@@ -1,0 +1,17 @@
+appId: com.personallife.app.debug
+---
+- runFlow: launch_clean.yaml
+- scrollUntilVisible:
+    element:
+      id: home_apps_add
+    direction: DOWN
+- tapOn:
+    id: home_apps_add
+- tapOn:
+    id: apps_category_3
+- tapOn:
+    id: apps_search
+- inputText: YouTube
+- hideKeyboard
+- tapOn:
+    id: apps_pick_com.google.android.youtube
