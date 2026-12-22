@@ -20,7 +20,7 @@ import com.personallife.app.core.designsystem.*
 import com.personallife.app.core.ui.TestTags
 
 @Composable
-fun SettingsScreen(model: YouViewModel, back: () -> Unit) {
+fun SettingsScreen(model: YouViewModel, back: () -> Unit, openBackup: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var name by rememberSaveable { mutableStateOf(state.profile.name) }
@@ -80,6 +80,7 @@ fun SettingsScreen(model: YouViewModel, back: () -> Unit) {
                     }, Modifier.fillMaxWidth().testTag(TestTags.YOU_TARGET_SAVE), enabled = !state.busy && targetsValid) { Text("Simpan target") }
                 }
             }
+            OutlinedButton(onClick = openBackup, Modifier.fillMaxWidth().testTag(TestTags.YOU_BACKUP_OPEN)) { Text("Backup dan pemulihan") }
             AppCard {
                 Column(Modifier.fillMaxWidth().padding(Spacing.gap), verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
                     Text("Izin aplikasi", style = MaterialTheme.typography.titleLarge)

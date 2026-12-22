@@ -1,0 +1,18 @@
+appId: com.personallife.app.debug
+name: Buka alur backup dan pemulihan
+---
+- runFlow: _common/launch_clean.yaml
+- tapOn:
+    id: tab_you
+- tapOn:
+    id: you_settings
+- tapOn:
+    id: you_backup_open
+- assertVisible:
+    id: you_backup_screen
+- assertVisible:
+    id: you_backup_export
+- assertVisible:
+    id: you_backup_import
+- assertVisible:
+    id: you_backup_status

@@ -38,6 +38,7 @@ import com.personallife.app.feature.you.YouViewModel
 import com.personallife.app.feature.you.AppsScreen
 import com.personallife.app.feature.you.ChatScreen
 import com.personallife.app.feature.you.SettingsScreen
+import com.personallife.app.feature.you.BackupScreen
 
 @Composable
 fun LifeNavigation(
@@ -124,11 +125,14 @@ fun LifeNavigation(
                 })) { ChatScreen(hiltViewModel<YouViewModel>(), { nav.popBackStack() }) }
                 composable(Destination.SETTINGS.pattern, arguments = listOf(navArgument("id") {
                     type = NavType.LongType; defaultValue = 0L
-                })) { SettingsScreen(hiltViewModel<YouViewModel>(), { nav.popBackStack() }) }
+                })) { SettingsScreen(hiltViewModel<YouViewModel>(), { nav.popBackStack() }, { open(Destination.BACKUP) }) }
                 composable(Destination.PROFILE.pattern, arguments = listOf(navArgument("id") {
                     type = NavType.LongType; defaultValue = 0L
-                })) { SettingsScreen(hiltViewModel<YouViewModel>(), { nav.popBackStack() }) }
-                Destination.entries.filterNot { it in listOf(Destination.NOTE, Destination.FOCUS, Destination.BANK_INSIGHT, Destination.APPS, Destination.CHAT, Destination.SETTINGS, Destination.PROFILE) }.forEach { page ->
+                })) { SettingsScreen(hiltViewModel<YouViewModel>(), { nav.popBackStack() }, { open(Destination.BACKUP) }) }
+                composable(Destination.BACKUP.pattern, arguments = listOf(navArgument("id") {
+                    type = NavType.LongType; defaultValue = 0L
+                })) { BackupScreen(hiltViewModel<YouViewModel>(), { nav.popBackStack() }) }
+                Destination.entries.filterNot { it in listOf(Destination.NOTE, Destination.FOCUS, Destination.BANK_INSIGHT, Destination.APPS, Destination.CHAT, Destination.SETTINGS, Destination.PROFILE, Destination.BACKUP) }.forEach { page ->
                     composable(page.pattern, arguments = listOf(navArgument("id") {
                         type = NavType.LongType
                         defaultValue = 0L
