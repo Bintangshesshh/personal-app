@@ -66,11 +66,11 @@ fun AppsScreen(model: YouViewModel, back: () -> Unit) {
     if (showPicker) InstalledAppPicker(state.apps, { showPicker = false }) { appName, packageName, selected ->
         model.addApp(appName, packageName, selected); showPicker = false
     }
-    pending?.let { app -> AlertDialog(onDismissRequest = { pending = null }, title = { Text("Mode Fokus aktif") },
+    pending?.let { app -> AlertDialog(modifier = Modifier.semantics { testTagsAsResourceId = true }, onDismissRequest = { pending = null }, title = { Text("Mode Fokus aktif") },
         text = { Text("Buka ${app.name} untuk hiburan?") },
         confirmButton = { TextButton({ pending = null; (context as? Activity)?.launchShortcut(app) }, Modifier.testTag(TestTags.HOME_APPS_CONFIRM)) { Text("Tetap Buka") } },
         dismissButton = { TextButton({ pending = null }, Modifier.testTag(TestTags.HOME_APPS_CANCEL)) { Text("Batal") } }) }
-    deleting?.let { app -> AlertDialog(onDismissRequest = { deleting = null }, title = { Text("Hapus pintasan?") },
+    deleting?.let { app -> AlertDialog(modifier = Modifier.semantics { testTagsAsResourceId = true }, onDismissRequest = { deleting = null }, title = { Text("Hapus pintasan?") },
         text = { Text("${app.name} akan dihapus dari daftar pintasan.") },
             confirmButton = { TextButton({ model.removeApp(app.id); deleting = null }, Modifier.testTag(TestTags.YOU_APPS_DELETE_CONFIRM)) { Text("Hapus") } },
         dismissButton = { TextButton({ deleting = null }) { Text("Batal") } }) }
@@ -166,7 +166,7 @@ fun ChatScreen(model: YouViewModel, back: () -> Unit) {
             }
         }
     }
-    deleting?.let { contact -> AlertDialog(onDismissRequest = { deleting = null }, title = { Text("Hapus kontak?") },
+    deleting?.let { contact -> AlertDialog(modifier = Modifier.semantics { testTagsAsResourceId = true }, onDismissRequest = { deleting = null }, title = { Text("Hapus kontak?") },
         confirmButton = { TextButton({ model.removeContact(contact.id); deleting = null }, Modifier.testTag(TestTags.YOU_CHAT_DELETE_CONFIRM)) { Text("Hapus") } },
         dismissButton = { TextButton({ deleting = null }) { Text("Batal") } }) }
     state.message?.let { message -> LaunchedEffect(message) { Toast.makeText(context, message, Toast.LENGTH_SHORT).show(); model.clearMessage() } }
