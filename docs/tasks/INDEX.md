@@ -53,7 +53,7 @@ PR #1–#4 sudah MERGED. T-019 selesai secara historis dan digantikan oleh T-029
 | T-040 | Bangun layar nutrisi V3 | nutrisi-v3 | `feat/nutrisi-v3` | T-039 | done | — |
 | T-041 | Migrasikan workout manual dan rekap | workout-v3 | `feat/workout-v3` | T-040 | in-review | — |
 | T-042 | Bangun editor dan riwayat workout | workout-v3 | `feat/workout-v3` | T-041 | in-review | — |
-| T-043 | Bangun langkah dan grafik dengan sumber teridentifikasi | langkah-v3 | `feat/langkah-v3` | T-042 | todo | — |
+| T-043 | Bangun langkah dan grafik dengan sumber teridentifikasi | langkah-v3 | `feat/langkah-v3` | T-042 | in-review | - |
 | T-044 | Verifikasi dan integrasikan Rute Xiaomi | langkah-v3 | `feat/langkah-v3` | T-001, T-002, T-043 | needs-device-check | [DEVICE-ONLY] |
 | T-045 | Bangun Apps dan Chat | you-v3 | `feat/you-v3` | T-043 | todo | — |
 | T-046 | Bangun profil, tampilan dan panduan izin | you-v3 | `feat/you-v3` | T-045 | todo | — |

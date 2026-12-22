@@ -1,0 +1,12 @@
+appId: com.personallife.app.debug
+name: Langkah tanpa izin Health Connect
+---
+- runFlow: _common/open_steps_denied.yaml
+- assertVisible: "0 langkah"
+- assertVisible: "Jarak belum tersedia · Hari ini"
+- assertVisible: "Mi Fitness via Health Connect"
+- assertVisible: "Izin belum diberikan"
+- assertVisible:
+    id: fitness_sync
+- assertVisible: "Atur izin"
+- takeScreenshot: steps_denied

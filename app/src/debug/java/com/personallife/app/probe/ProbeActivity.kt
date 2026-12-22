@@ -29,13 +29,6 @@ import kotlinx.coroutines.launch
 
 private const val POLICY = "Uji lokal membaca langkah dan jarak Mi Fitness hari ini tanpa mengirim atau menyimpan hasil. Sensor HP dihitung terpisah selama layar uji terbuka. Uji lokasi hanya menyimpan ringkasan waktu dan jumlah sampel di perangkat, tanpa koordinat."
 
-class PrivacyActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContent { LifeTheme { Surface(Modifier.safeDrawingPadding()) { Text(POLICY, Modifier.padding(Spacing.margin)) } } }
-    }
-}
-
 class ProbeActivity : ComponentActivity(), SensorEventListener {
     private var health by mutableStateOf("Belum dibaca")
     private var sensor by mutableStateOf("Sensor HP belum diaktifkan")

@@ -50,6 +50,12 @@ object StorageModule {
     fun steps(database: LifeDatabase): com.personallife.app.core.data.fitness.StepsRepository = database.steps()
 
     @Provides
+    fun healthSteps(local: com.personallife.app.core.data.fitness.AndroidHealthStepsClient): com.personallife.app.core.data.fitness.HealthStepsClient = local
+
+    @Provides
+    fun phoneSteps(local: com.personallife.app.core.data.fitness.AndroidPhoneStepsSource): com.personallife.app.core.data.fitness.PhoneStepsSource = local
+
+    @Provides
     fun points(database: LifeDatabase): com.personallife.app.core.data.fitness.LocationRepository = database.points()
 
     @Provides
