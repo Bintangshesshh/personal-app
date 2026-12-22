@@ -51,14 +51,15 @@ fun LifeNavigation(tasks: TaskViewModel) {
                 modifier = Modifier.padding(insets).consumeWindowInsets(insets),
             ) {
                 composable(Tab.HOME.route) {
-                    HomeScreen(state, tasks::onEvent) {
+                    HomeScreen(state, tasks::onEvent, { open(Destination.FOCUS, it.id) }) {
                         tasks.onEvent(TaskEvent.Filter(null, null))
+                        tasks.onEvent(TaskEvent.Search(""))
                         tasks.onEvent(TaskEvent.Group(state.upcoming.firstOrNull()?.let(state::groupFor) ?: TaskGroup.TODAY))
                         select(Tab.TASK)
                     }
                 }
                 composable(Tab.JOURNAL.route) { JournalScreen { open(Destination.NOTE, it) } }
-                composable(Tab.TASK.route) { TaskScreen(state, tasks::onEvent) }
+                composable(Tab.TASK.route) { TaskScreen(state, tasks::onEvent) { open(Destination.FOCUS, it.id) } }
                 composable(Tab.FITNESS.route) { FitnessScreen(::open) }
                 composable(Tab.YOU.route) { YouScreen(::open) }
                 composable(Destination.NOTE.pattern, arguments = listOf(navArgument("id") {

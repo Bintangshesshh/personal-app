@@ -17,15 +17,23 @@ name: Tugas berulang dari formulir lengkap
     id: task_heading
 - assertVisible: ".*Olahraga.*"
 - tapOn:
-    id: task_category
+    id: task_category_field
 - tapOn:
-    id: task_category_3
+    id: task_category_field_4
+- tapOn:
+    id: task_pillar
+- tapOn:
+    id: task_pillar_3
 - tapOn:
     id: task_repeat
 - tapOn:
     id: task_repeat_1
+- scrollUntilVisible:
+    element:
+      id: task_note
+    direction: DOWN
 - tapOn:
-    id: task_notes
+    id: task_note
 - inputText: "Jalan pagi"
 - assertVisible: ".*Jalan pagi.*"
 - tapOn:
@@ -38,20 +46,20 @@ name: Tugas berulang dari formulir lengkap
 - tapOn:
     id: task_check_.*
 - tapOn:
-    id: task_future
+    id: task_tab_upcoming
 - assertVisible:
     id: task_row_.*
 - takeScreenshot: task_next
 - tapOn:
-    id: task_completed
+    id: task_tab_done
 - tapOn:
     id: task_check_.*
 - tapOn:
-    id: task_future
+    id: task_tab_upcoming
 - assertVisible:
     id: task_empty
 - tapOn:
-    id: task_today
+    id: task_tab_today
 - assertVisible:
     id: task_row_.*
 - tapOn:

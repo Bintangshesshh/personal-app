@@ -17,7 +17,7 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
     )
 
     suspend fun export(): String = withContext(Dispatchers.IO) {
-        val root = JSONObject().put("format", 1).put("schema", 4).put("schemaVersion", 4)
+        val root = JSONObject().put("format", 1).put("schema", 5).put("schemaVersion", 5)
         database.runInTransaction {
             val db = database.openHelper.writableDatabase
             for (table in tables) {
@@ -46,24 +46,30 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
 
     suspend fun restore(json: String) = withContext(Dispatchers.IO) {
         val root = JSONObject(json)
-        require(root.getInt("format") == 1 && root.getInt("schema") in 3..4)
+        val schema = root.getInt("schema")
+        require(root.getInt("format") == 1 && schema in 3..5)
+        require(!root.has("schemaVersion") || root.getInt("schemaVersion") == schema)
         require(tables.all { root.optJSONArray(it) != null })
         database.runInTransaction {
             val db = database.openHelper.writableDatabase
             tables.asReversed().forEach { db.execSQL("DELETE FROM $it") }
-            tables.forEach { insertRows(db, it, root.getJSONArray(it)) }
+            tables.forEach { insertRows(db, it, root.getJSONArray(it), schema) }
             db.query("PRAGMA foreign_key_check").use { require(!it.moveToFirst()) }
         }
         // EXECUTOR: isi bagian ini saja setelah pemulihan berhasil di Fase 8.
         // Import UI must also reconcile alarms, private photo files and DataStore settings.
     }
 
-    private fun insertRows(db: SupportSQLiteDatabase, table: String, rows: JSONArray) {
+    private fun insertRows(db: SupportSQLiteDatabase, table: String, rows: JSONArray, schema: Int) {
         val columns = db.query("SELECT * FROM $table LIMIT 0").use { it.columnNames }
         val marks = columns.joinToString { "?" }
         val fields = columns.joinToString { "`$it`" }
         for (index in 0 until rows.length()) {
             val row = rows.getJSONObject(index)
+            if (table == "tasks" && schema < 5) {
+                require(!row.has("isMit") && !row.has("pillar"))
+                row.put("isMit", 0).put("pillar", "NONE")
+            }
             require(row.length() == columns.size)
             if (table == "attachments") {
                 val path = row.getString("relativePath")
@@ -73,7 +79,9 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
                 require(row.isNull("anchorDay") || row.getInt("anchorDay") in 1..31)
                 require(row.getString("title").isNotBlank() && row.getString("title").length <= 150)
                 require(row.getInt("minute") in 0..1439)
-                require(row.isNull("reminderMinutes") || row.getInt("reminderMinutes") in listOf(0, 15, 60))
+                require(row.isNull("reminderMinutes") || row.getInt("reminderMinutes") in listOf(0, 10, 15, 60))
+                require(row.getInt("isMit") in 0..1)
+                com.personallife.app.core.data.task.Pillar.valueOf(row.getString("pillar"))
                 com.personallife.app.core.data.task.Category.valueOf(row.getString("category"))
                 com.personallife.app.core.data.task.Priority.valueOf(row.getString("priority"))
                 com.personallife.app.core.data.task.Recurrence.valueOf(row.getString("recurrence"))

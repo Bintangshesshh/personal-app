@@ -2,15 +2,25 @@ package com.personallife.app.feature.task
 
 import android.app.DatePickerDialog
 import android.content.Context
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import com.personallife.app.R
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextDecoration
@@ -41,8 +51,18 @@ internal fun pickDate(context: Context, day: Long, futureOnly: Boolean, selected
     }.show()
 }
 
-internal val categories = listOf("Pribadi", "Kerja", "Belajar", "Kesehatan")
-internal val priorities = listOf("Tinggi", "Sedang", "Rendah")
+internal val priorityOptions = listOf(Priority.LOW, Priority.MEDIUM, Priority.HIGH)
+internal fun Priority.label() = when (this) {
+    Priority.LOW -> "Rendah"
+    Priority.MEDIUM -> "Sedang"
+    Priority.HIGH -> "Tinggi"
+}
+
+internal fun categoryOptions(tasks: List<Task>, selected: Category? = null): List<Category> {
+    val standard = listOf(Category.AKADEMIK, Category.CODING, Category.BACA, Category.PROYEK, Category.RUMAH)
+    val existing = tasks.map { it.category } + listOfNotNull(selected)
+    return standard + Category.entries.filter { it !in standard && it in existing }
+}
 
 @Composable
 internal fun Choice(
@@ -75,76 +95,238 @@ internal fun Choice(
 }
 
 @Composable
-internal fun RowScope.TaskRow(task: Task, today: Long, compact: Boolean, send: (TaskEvent) -> Unit) {
+internal fun RowScope.TaskRow(
+    task: Task,
+    today: Long,
+    compact: Boolean,
+    send: (TaskEvent) -> Unit,
+    onFocus: (Task) -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val late = !task.completed && task.dueDay < today
-    val deadline = if (late) "Terlambat" else dayLabel(task.dueDay, today)
-    val time = clock(task.minute)
+    val deadline = if (late) "Terlambat · " + dayLabel(task.dueDay, today) else dayLabel(task.dueDay, today)
     val deadlineColor = if (!task.completed && task.dueDay <= today) colors.error else colors.onSurfaceVariant
     RoundCheckbox(task.completed, task.title, if (compact) TestTags.homeTaskCheck(task.id) else TestTags.taskCheck(task.id)) {
         send(TaskEvent.Toggle(task.id, it))
     }
-    Row(Modifier.weight(1f).testTag(TestTags.taskRow(compact, task.id))
-        .clickable { send(TaskEvent.Edit(task)) }.heightIn(min = if (compact) 48.dp else 64.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Column(Modifier.weight(1f)) {
-            Text(task.title, maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis,
-                textDecoration = if (task.completed) TextDecoration.LineThrough else TextDecoration.None,
-                color = if (task.completed) colors.onSurfaceVariant else colors.onSurface)
-            if (!compact) Text("$deadline · $time" + if (task.recurrence != Recurrence.NONE) " ↻" else "",
-                style = MaterialTheme.typography.bodySmall, color = deadlineColor)
+    Column(
+        Modifier.weight(1f).testTag(TestTags.taskRow(compact, task.id))
+            .clickable { send(TaskEvent.Edit(task)) }.heightIn(min = Spacing.touch)
+            .padding(vertical = Spacing.unit),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            task.title, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.titleSmall,
+            textDecoration = if (task.completed) TextDecoration.LineThrough else TextDecoration.None,
+            color = if (task.completed) colors.onSurfaceVariant else colors.onSurface,
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.half),
+        ) {
+            val text = if (task.dueDay == today && !late) clock(task.minute) else "$deadline · ${clock(task.minute)}"
+            Text(text, style = MaterialTheme.typography.labelSmall, color = deadlineColor, maxLines = 1)
+            if (task.recurrence != Recurrence.NONE) SymbolIcon(Symbol.REPEAT, tint = colors.onSurfaceVariant, size = Spacing.iconSmall)
         }
-        if (compact) {
-            Text(if (late || task.dueDay > today + 1) deadline else "$deadline $time",
-                color = deadlineColor, style = MaterialTheme.typography.bodySmall)
-        } else {
-            val tone = when (task.priority) {
-                Priority.HIGH -> colors.error
-                Priority.MEDIUM -> colors.secondary
-                Priority.LOW -> lifeColors.success
-            }
-            Text(priorities[task.priority.ordinal], color = tone, style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.background(tone.copy(alpha = .1f), MaterialTheme.shapes.small)
-                    .padding(horizontal = 8.dp, vertical = 4.dp))
+        if (!compact) {
+            Text(task.priority.label() + " · " + task.category.label,
+                color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        }
+    }
+    if (!compact) {
+        IconToggleButton(
+            checked = task.isMit,
+            onCheckedChange = { send(TaskEvent.Mit(task.id, it)) },
+            modifier = Modifier.testTag(TestTags.taskMit(task.id)),
+        ) {
+            SymbolIcon(Symbol.STAR, description = "Pin MIT", filled = task.isMit,
+                tint = if (task.isMit) lifeColors.reading else colors.onSurfaceVariant)
+        }
+    } else if (task.isMit) {
+        SymbolIcon(Symbol.STAR, description = "Prioritas utama", filled = true, tint = lifeColors.reading)
+    }
+    if (!task.completed) {
+        FilledTonalIconButton(
+            onClick = { onFocus(task) },
+            modifier = Modifier.testTag(TestTags.taskFocus(compact, task.id)),
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = colors.primaryContainer, contentColor = colors.onPrimaryContainer,
+            ),
+        ) {
+            Icon(painterResource(R.drawable.ic_focus_play), "Mulai fokus")
         }
     }
 }
 
 @Composable
-fun TaskScreen(state: TaskUiState, send: (TaskEvent) -> Unit) {
+private fun ContextProgress(state: TaskUiState) {
+    val progress = state.progress
+    val fraction by animateFloatAsState(
+        progress.fraction, tween(Motion.controlMillis), label = "Progres tugas",
+    )
+    val percent by animateFloatAsState(
+        progress.percent.toFloat(), tween(Motion.controlMillis), label = "Persentase tugas",
+    )
+    val context = if (state.group == TaskGroup.COMPLETED) "Semua" else state.group.label
+    AppCard(padding = PaddingValues(Spacing.gap), tinted = true, testTag = TestTags.TASK_PROGRESS) {
+        Row(
+            Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.unit),
+        ) {
+            if (progress.total == 0) {
+                Text("Belum ada tugas", style = MaterialTheme.typography.titleSmall)
+            } else {
+                Text(context, style = MaterialTheme.typography.labelMedium)
+                Text("${percent.toInt()}%", style = MaterialTheme.typography.titleLarge)
+            }
+            LinearProgressIndicator(
+                progress = { fraction }, modifier = Modifier.weight(1f),
+                color = lifePalette.action, trackColor = lifePalette.action.copy(alpha = .18f),
+            )
+        }
+    }
+}
+
+@Composable
+fun TaskScreen(state: TaskUiState, send: (TaskEvent) -> Unit, onFocus: (Task) -> Unit) {
+    var habit by rememberSaveable { mutableStateOf(false) }
+    var filters by rememberSaveable { mutableStateOf(false) }
     val add = { send(TaskEvent.Edit(null)) }
     LargeTitleScaffold("Task", TestTags.screen(Tab.TASK), action = {
-        TextButton(add, Modifier.testTag(TestTags.TASK_ADD)) { Text("+", style = MaterialTheme.typography.headlineLarge) }
+        if (!habit) RoundIconButton(Symbol.ADD, "Tambah tugas", TestTags.TASK_ADD, primary = true, onClick = add)
     }) {
         SegmentedControl(
-            TaskGroup.entries.map { Segment(it.label, TestTags.taskGroup(it.ordinal)) },
-            state.group.ordinal, TestTags.task("tabs"),
-        ) { send(TaskEvent.Group(TaskGroup.entries[it])) }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
-            Choice("Kategori", TestTags.task("filter_category"), listOf("Semua") + categories,
-                (state.category?.ordinal ?: -1) + 1, true) {
-                send(TaskEvent.Filter(Category.entries.getOrNull(it - 1), state.priority))
+            listOf(Segment("Tugas", TestTags.TASK_LIST), Segment("Habit", TestTags.TASK_HABITS)),
+            if (habit) 1 else 0, TestTags.task("mode"),
+        ) { habit = it == 1 }
+        if (habit) {
+            AppCard { EmptyState("Habit tersedia di v1.1", TestTags.task("habit_empty")) }
+        } else {
+            ContextProgress(state)
+            SegmentedControl(
+                TaskGroup.entries.map { Segment(it.label, TestTags.taskGroup(it.ordinal)) },
+                state.group.ordinal, TestTags.task("tabs"),
+            ) { send(TaskEvent.Group(TaskGroup.entries[it])) }
+            Row(
+                Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.unit),
+            ) {
+                OutlinedTextField(
+                    state.search, { send(TaskEvent.Search(it)) },
+                    Modifier.weight(1f).testTag(TestTags.TASK_SEARCH),
+                    singleLine = true, placeholder = { Text("Cari tugas") },
+                    leadingIcon = { SymbolIcon(Symbol.SEARCH) },
+                    trailingIcon = if (state.search.isNotEmpty()) {
+                        { RoundIconButton(Symbol.CANCEL, "Bersihkan pencarian", TestTags.TASK_SEARCH_CLEAR) { send(TaskEvent.Search("")) } }
+                    } else null,
+                    shape = MaterialTheme.shapes.medium,
+                )
+                RoundIconButton(Symbol.FILTER_ALT, "Filter tugas", TestTags.TASK_FILTER,
+                    primary = state.category != null || state.priority != null || state.mitOnly) {
+                    filters = true
+                }
             }
-            Choice("Prioritas", TestTags.task("filter_priority"), listOf("Semua") + priorities,
-                (state.priority?.ordinal ?: -1) + 1, true) {
-                send(TaskEvent.Filter(state.category, Priority.entries.getOrNull(it - 1)))
-            }
-        }
-        if (state.editor == null) state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        val groups = state.visible.groupBy { it.dueDay }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-            if (groups.isEmpty()) item { AppCard { EmptyState("Tidak ada tugas 🎉", TestTags.task("empty")) } }
-            groups.forEach { (day, tasks) ->
-                item(day) {
-                    Text(dayLabel(day, state.today).uppercase(indonesian),
-                        Modifier.padding(start = Spacing.gap, bottom = Spacing.unit),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                    InsetGroupedList(tasks, { it.id }, TestTags.task("list_$day"), "Tidak ada tugas 🎉") {
-                        TaskRow(it, state.today, false, send)
+            if (state.editor == null) state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            val visible = state.visible
+            LazyColumn(Modifier.weight(1f)) {
+                if (visible.isEmpty()) {
+                    item {
+                        AppCard {
+                            val filtered = state.search.isNotBlank() || state.category != null || state.priority != null || state.mitOnly
+                            EmptyState(
+                                if (filtered) "Tidak ada hasil" else when (state.group) {
+                                    TaskGroup.TODAY -> "Tidak ada tugas hari ini"
+                                    TaskGroup.FUTURE -> "Belum ada jadwal"
+                                    TaskGroup.COMPLETED -> "Belum ada tugas selesai"
+                                }, TestTags.task("empty"),
+                            )
+                            TextButton(
+                                onClick = {
+                                    if (filtered) {
+                                        send(TaskEvent.Search(""))
+                                        send(TaskEvent.Filter(null, null))
+                                    } else if (state.group == TaskGroup.COMPLETED) {
+                                        send(TaskEvent.Group(TaskGroup.TODAY))
+                                    } else add()
+                                },
+                                modifier = Modifier.align(Alignment.CenterHorizontally).testTag(TestTags.task("empty_action")),
+                            ) { Text(if (filtered) "Hapus filter" else if (state.group == TaskGroup.COMPLETED) "Lihat hari ini" else "Tambah tugas") }
+                        }
+                    }
+                }
+                items(visible, key = { it.id }) { task ->
+                    val first = task.id == visible.first().id
+                    val last = task.id == visible.last().id
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(
+                            topStart = if (first) Spacing.card else 0.dp,
+                            topEnd = if (first) Spacing.card else 0.dp,
+                            bottomStart = if (last) Spacing.card else 0.dp,
+                            bottomEnd = if (last) Spacing.card else 0.dp,
+                        ),
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.unit)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TaskRow(task, state.today, false, send, onFocus)
+                            }
+                            if (!last) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        }
                     }
                 }
             }
-            item { TextButton(add, Modifier.testTag(TestTags.task("add_bottom"))) { Text("+  Tambah tugas") } }
+        }
+    }
+    if (filters) TaskFilterSheet(state, send) { filters = false }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TaskFilterSheet(state: TaskUiState, send: (TaskEvent) -> Unit, close: () -> Unit) {
+    var category by remember { mutableStateOf(state.category) }
+    var priority by remember { mutableStateOf(state.priority) }
+    var mitOnly by remember { mutableStateOf(state.mitOnly) }
+    LifeSheet(onDismissRequest = close) {
+        Column(
+            Modifier.fillMaxWidth().semantics { testTagsAsResourceId = true }
+                .padding(horizontal = Spacing.margin).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(Spacing.gap),
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Filter tugas", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                RoundIconButton(Symbol.CLOSE, "Tutup", TestTags.task("filter_close"), onClick = close)
+            }
+            Text("Kategori", style = MaterialTheme.typography.titleMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+                LifeChip("Semua", category == null, TestTags.taskCategory(0)) { category = null }
+                categoryOptions(state.tasks, state.category).forEachIndexed { index, item ->
+                    LifeChip(item.label, category == item, TestTags.taskCategory(index + 1)) { category = item }
+                }
+            }
+            Text("Prioritas", style = MaterialTheme.typography.titleMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+                LifeChip("Semua", priority == null, TestTags.taskPriority(0)) { priority = null }
+                priorityOptions.forEachIndexed { index, item ->
+                    LifeChip(item.label(), priority == item, TestTags.taskPriority(index + 1)) { priority = item }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Hanya tugas MIT", Modifier.weight(1f))
+                Switch(mitOnly, { mitOnly = it }, Modifier.testTag(TestTags.TASK_FILTER_MIT))
+            }
+            LifeCta("Terapkan", TestTags.TASK_FILTER_APPLY) {
+                send(TaskEvent.Filter(category, priority, mitOnly))
+                close()
+            }
+            TextButton(
+                onClick = {
+                    send(TaskEvent.Filter(null, null))
+                    send(TaskEvent.Search(""))
+                    close()
+                },
+                modifier = Modifier.align(Alignment.CenterHorizontally).testTag(TestTags.TASK_FILTER_RESET),
+            ) { Text("Atur ulang") }
         }
     }
 }

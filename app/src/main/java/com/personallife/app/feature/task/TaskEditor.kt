@@ -21,9 +21,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.compose.ui.unit.dp
 import com.personallife.app.core.data.task.*
 import com.personallife.app.core.designsystem.AppCard
+import com.personallife.app.core.designsystem.LifeCta
+import com.personallife.app.core.designsystem.StickyActionLayout
 import com.personallife.app.core.designsystem.LifeSheet
 import com.personallife.app.core.designsystem.Spacing
 import com.personallife.app.core.ui.TestTags.task
@@ -47,51 +48,88 @@ fun TaskEditor(draft: Draft, state: TaskUiState, send: (TaskEvent) -> Unit) {
         ) permission.launch(Manifest.permission.POST_NOTIFICATIONS) else send(TaskEvent.Save)
     }
     LifeSheet(onDismissRequest = close) {
-        Column(Modifier.fillMaxWidth().semantics { testTagsAsResourceId = true }.padding(horizontal = Spacing.margin)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(close, Modifier.testTag(task("cancel"))) { Text("Batal") }
-                Text(if (draft.original == null) "Tugas baru" else "Detail tugas",
-                    Modifier.testTag(task("heading")).pointerInput(focus) { detectTapGestures { focus.clearFocus() } },
-                    style = MaterialTheme.typography.titleMedium)
-                TextButton(save, Modifier.testTag(task("save")), enabled = !state.busy) { Text("Simpan") }
-            }
-            state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-                OutlinedTextField(current.title, { change(current.copy(title = it.take(150))) },
-                    Modifier.fillMaxWidth().testTag(task("title")), label = { Text("Judul tugas") }, singleLine = true)
-                AppCard {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        TextButton({
-                            pickDate(context, draft.day, false) { change(draft.copy(day = it)) }
-                        }, Modifier.testTag(task("date"))) { Text(dayLabel(draft.day, state.today)) }
-                        TextButton({
-                            TimePickerDialog(context, { _, hour, minute -> change(draft.copy(minute = hour * 60 + minute)) },
-                                draft.minute / 60, draft.minute % 60, true).show()
-                        }, Modifier.testTag(task("time"))) { Text(clock(draft.minute)) }
-                    }
-                    HorizontalDivider()
-                    Choice("Prioritas", task("priority"), priorities, draft.priority.ordinal) {
-                        change(draft.copy(priority = Priority.entries[it]))
-                    }
-                    Choice("Kategori", task("category"), categories, draft.category.ordinal) {
-                        change(draft.copy(category = Category.entries[it]))
-                    }
-                    Choice("Ulangi", task("repeat"), listOf("Tidak", "Harian", "Mingguan", "Bulanan"), draft.recurrence.ordinal) {
-                        change(draft.copy(recurrence = Recurrence.entries[it]))
-                    }
-                    val offsets = listOf(null, 0, 15, 60)
-                    Choice("Pengingat", task("reminder"), listOf("Tidak", "Saat tenggat", "15 menit sebelum", "1 jam sebelum"),
-                        offsets.indexOf(draft.reminder)) { change(draft.copy(reminder = offsets[it])) }
+        StickyActionLayout(
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(.88f)
+                .semantics { testTagsAsResourceId = true }.padding(horizontal = Spacing.margin),
+            action = {
+                LifeCta(
+                    if (current.original == null) "Tambah tugas" else "Simpan perubahan",
+                    task("save"), enabled = !state.busy, onClick = save,
+                )
+            },
+        ) {
+            Column(
+                Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(Spacing.gap),
+            ) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(if (current.original == null) "Tambah tugas" else "Detail tugas",
+                        Modifier.weight(1f).testTag(task("heading")).pointerInput(focus) { detectTapGestures { focus.clearFocus() } },
+                        style = MaterialTheme.typography.titleLarge)
+                    TextButton(close, Modifier.testTag(task("cancel"))) { Text("Batal") }
                 }
-                OutlinedTextField(current.notes, { change(current.copy(notes = it)) }, Modifier.fillMaxWidth().testTag(task("notes")),
-                    label = { Text("Catatan") }, minLines = 2)
-                if (draft.original != null) {
-                    TextButton({ confirm = true }, Modifier.fillMaxWidth().testTag(task("delete"))) {
-                        Text("Hapus tugas", color = MaterialTheme.colorScheme.error)
+                state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+                    OutlinedTextField(current.title, { change(current.copy(title = it.take(150))) },
+                        Modifier.fillMaxWidth().testTag(task("title")), label = { Text("Judul") }, singleLine = true)
+                    AppCard {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            TextButton({
+                                pickDate(context, current.day, false) { change(current.copy(day = it)) }
+                            }, Modifier.testTag(task("date"))) { Text("Tenggat · " + dayLabel(current.day, state.today)) }
+                            TextButton({
+                                TimePickerDialog(context, { _, hour, minute -> change(current.copy(minute = hour * 60 + minute)) },
+                                    current.minute / 60, current.minute % 60, true).show()
+                            }, Modifier.testTag(task("time"))) { Text(clock(current.minute)) }
+                        }
+                        HorizontalDivider()
+                        Choice("Prioritas", task("priority_field"), priorityOptions.map { it.label() }, priorityOptions.indexOf(current.priority)) {
+                            change(current.copy(priority = priorityOptions[it]))
+                        }
+                        val categories = categoryOptions(state.tasks, current.category)
+                        Choice("Kategori", task("category_field"), categories.map { it.label }, categories.indexOf(current.category)) {
+                            val next = categories[it]
+                            val pillar = if (current.pillar == defaultPillar(current.category) || current.pillar == Pillar.NONE)
+                                defaultPillar(next) else current.pillar
+                            change(current.copy(category = next, pillar = pillar))
+                        }
+                        Choice("Pilar", task("pillar"), Pillar.entries.map { it.label }, current.pillar.ordinal) {
+                            change(current.copy(pillar = Pillar.entries[it]))
+                        }
+                        Row(Modifier.fillMaxWidth().heightIn(min = Spacing.touch),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Text("Pin MIT", Modifier.weight(1f))
+                            Switch(current.isMit, { change(current.copy(isMit = it)) }, Modifier.testTag(task("mit")))
+                        }
+                        HorizontalDivider()
+                        Choice("Ulang", task("repeat"), listOf("Tidak pernah", "Harian", "Mingguan", "Bulanan"), current.recurrence.ordinal) {
+                            change(current.copy(recurrence = Recurrence.entries[it]))
+                        }
+                        val offsets = if (current.reminder == 15 || current.original?.reminderMinutes == 15)
+                            listOf(null, 0, 10, 60, 15) else listOf(null, 0, 10, 60)
+                        val labels = offsets.map { offset ->
+                            when (offset) {
+                                null -> "Tidak ada"
+                                0 -> "Saat tenggat"
+                                60 -> "1 jam sebelumnya"
+                                else -> "$offset menit sebelumnya"
+                            }
+                        }
+                        Choice("Pengingat", task("reminder"), labels, offsets.indexOf(current.reminder)) {
+                            change(current.copy(reminder = offsets[it]))
+                        }
                     }
+                    OutlinedTextField(current.notes, { change(current.copy(notes = it)) },
+                        Modifier.fillMaxWidth().testTag(task("note")), label = { Text("Catatan") }, minLines = 2)
+                    if (current.original != null) {
+                        TextButton({ confirm = true }, Modifier.fillMaxWidth().testTag(task("delete"))) {
+                            Text("Hapus tugas", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                    Spacer(Modifier.height(Spacing.margin))
                 }
-                Spacer(Modifier.height(16.dp))
             }
         }
     }
@@ -105,4 +143,11 @@ fun TaskEditor(draft: Draft, state: TaskUiState, send: (TaskEvent) -> Unit) {
         },
         dismissButton = { TextButton({ confirm = false }, Modifier.testTag(task("keep"))) { Text("Batal") } },
     )
+}
+private fun defaultPillar(category: Category): Pillar = when (category) {
+    Category.AKADEMIK, Category.STUDY -> Pillar.AKADEMIK
+    Category.CODING -> Pillar.CODING
+    Category.BACA -> Pillar.BACA
+    Category.HEALTH -> Pillar.OLAHRAGA
+    else -> Pillar.NONE
 }

@@ -1,0 +1,11 @@
+appId: com.personallife.app.debug
+---
+- runFlow: launch_clean.yaml
+- tapOn:
+    id: home_task_input
+- inputText: "Fokus belajar"
+- hideKeyboard
+- tapOn:
+    id: home_task_send
+- tapOn:
+    id: tab_task

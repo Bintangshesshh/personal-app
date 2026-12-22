@@ -40,6 +40,18 @@ class TaskTest {
         assertNull(task.remindAt())
     }
 
+    @Test fun editAndRepeatPreserveMitAndPillar() {
+        val source = task.copy(isMit = true, pillar = Pillar.CODING, recurrence = Recurrence.DAILY)
+        val edited = Draft(title = "Revisi", day = source.dueDay, minute = source.minute,
+            category = source.category, recurrence = source.recurrence, original = source,
+            isMit = source.isMit, pillar = source.pillar).toTask()
+        assertTrue(edited.isMit)
+        assertEquals(Pillar.CODING, edited.pillar)
+        val successor = edited.successor(date.atTime(12, 0))!!
+        assertTrue(successor.isMit)
+        assertEquals(Pillar.CODING, successor.pillar)
+    }
+
     @Test fun filtersAndHome() {
         val tasks = (1L..6L).map { task.copy(id = it, dueDay = it, completed = it == 2L) }
         val state = TaskUiState(tasks, today = 3)
@@ -47,6 +59,33 @@ class TaskTest {
         assertEquals(listOf(1L, 3L), state.visible.map { it.id })
         assertTrue(state.copy(priority = Priority.HIGH).visible.isEmpty())
         assertEquals(3, state.copy(group = TaskGroup.FUTURE).visible.size)
+    }
+
+    @Test fun progressUsesContextAndIgnoresListFilters() {
+        val today = date.toEpochDay()
+        val tasks = listOf(
+            task.copy(id = 1, dueDay = today - 1, completed = true),
+            task.copy(id = 2, dueDay = today, completed = true),
+            task.copy(id = 3, dueDay = today, completed = false, isMit = true),
+            task.copy(id = 4, dueDay = today + 1, completed = true),
+            task.copy(id = 5, dueDay = today + 2, completed = false),
+            task.copy(id = 6, dueDay = today + 7, completed = true),
+            task.copy(id = 7, dueDay = today + 8, completed = false),
+        )
+        assertEquals(TaskProgress(2, 1), taskProgress(tasks, today, TaskGroup.TODAY))
+        assertEquals(50, taskProgress(tasks, today, TaskGroup.TODAY).percent)
+        assertEquals(TaskProgress(3, 2), taskProgress(tasks, today, TaskGroup.FUTURE))
+        assertEquals(67, taskProgress(tasks, today, TaskGroup.FUTURE).percent)
+        assertEquals(TaskProgress(7, 4), taskProgress(tasks, today, TaskGroup.COMPLETED))
+        for (group in TaskGroup.entries) {
+            assertEquals(0, taskProgress(emptyList(), today, group).percent)
+        }
+        val state = TaskUiState(tasks, today = today, mitOnly = true, search = "belajar")
+        assertEquals(listOf(3L), state.visible.map { it.id })
+        assertEquals(TaskProgress(2, 1), state.progress)
+        assertEquals(listOf(3L, 4L, 5L, 6L, 7L).drop(1), state.copy(
+            group = TaskGroup.FUTURE, mitOnly = false,
+        ).visible.map { it.id })
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

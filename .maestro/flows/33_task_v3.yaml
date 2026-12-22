@@ -1,0 +1,16 @@
+appId: com.personallife.app.debug
+name: MIT dan progres Task V3
+---
+- runFlow: _common/seed_task_today.yaml
+- tapOn:
+    id: task_mit_.*
+- assertVisible:
+    id: task_mit_.*
+    checked: true
+- tapOn:
+    id: task_check_.*
+- assertVisible: "100%"
+- tapOn:
+    id: task_habits
+- assertVisible: "Habit tersedia di v1.1"
+- takeScreenshot: task_v3_habit
