@@ -24,7 +24,7 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
     )
 
     suspend fun export(): String = withContext(Dispatchers.IO) {
-        val root = JSONObject().put("format", 1).put("schema", 8).put("schemaVersion", 8)
+        val root = JSONObject().put("format", 1).put("schema", 9).put("schemaVersion", 9)
         database.runInTransaction {
             val db = database.openHelper.writableDatabase
             for (table in tables) {
@@ -54,7 +54,7 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
     suspend fun restore(json: String) = withContext(Dispatchers.IO) {
         val root = JSONObject(json)
         val schema = root.getInt("schema")
-        require(root.getInt("format") == 1 && schema in 3..8)
+        require(root.getInt("format") == 1 && schema in 3..9)
         require(!root.has("schemaVersion") || root.getInt("schemaVersion") == schema)
         if (schema < 6) {
             root.put("focus_sessions", JSONArray())
@@ -100,6 +100,13 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
             if (table == "insight_states") {
                 require(row.getInt("insightId") in 0..39 && row.getInt("favorite") in 0..1)
                 if (!row.isNull("lastShownDate")) LocalDate.ofEpochDay(row.getLong("lastShownDate"))
+            }
+            if (table == "quick_apps") {
+                if (schema < 9) {
+                    require(!row.has("category"))
+                    row.put("category", "UTILITAS")
+                }
+                com.personallife.app.core.data.you.QuickAppCategory.valueOf(row.getString("category"))
             }
             require(row.length() == columns.size)
             if (table == "attachments") {

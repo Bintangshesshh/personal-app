@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import com.personallife.app.R
 import androidx.compose.ui.unit.dp
 import android.widget.Toast
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,8 +55,8 @@ fun DailyInsight(state: HomeInsightState, model: HomeViewModel, openBank: () -> 
                 SymbolIcon(Symbol.STAR, description = "Favorit", filled = saved?.favorite == true)
             }
             IconButton({ model.saveNote(insight.id) }, Modifier.testTag(TestTags.HOME_INSIGHT_SAVE), enabled = !state.busy) {
-                SymbolIcon(if (saved?.savedNoteId != null) Symbol.CHECK else Symbol.BOOKMARK,
-                    description = if (saved?.savedNoteId != null) "Tersimpan di Jurnal" else "Simpan ke Jurnal")
+                if (saved?.savedNoteId != null) SymbolIcon(Symbol.CHECK, description = "Tersimpan di Jurnal")
+                else Icon(painterResource(R.drawable.ic_insight_bookmark), contentDescription = "Simpan ke Jurnal")
             }
         }
         Text(insight.headline, style = MaterialTheme.typography.headlineSmall)
@@ -117,7 +119,8 @@ fun BankInsightScreen(model: HomeViewModel, back: () -> Unit) {
                     Spacer(Modifier.height(Spacing.unit))
                     Text(insight.body, style = MaterialTheme.typography.bodyMedium)
                     TextButton({ model.saveNote(insight.id) }, Modifier.testTag(TestTags.bankSave(insight.id)), enabled = !state.busy) {
-                        SymbolIcon(if (saved?.savedNoteId != null) Symbol.CHECK else Symbol.BOOKMARK, size = Spacing.iconSmall)
+                        if (saved?.savedNoteId != null) SymbolIcon(Symbol.CHECK, size = Spacing.iconSmall)
+                        else Icon(painterResource(R.drawable.ic_insight_bookmark), contentDescription = null, modifier = Modifier.size(Spacing.iconSmall))
                         Spacer(Modifier.width(Spacing.half))
                         Text(if (saved?.savedNoteId != null) "Tersimpan" else "Simpan ke Jurnal")
                     }

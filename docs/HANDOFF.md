@@ -30,3 +30,7 @@ Log lokal `build/builder-logs/` (diabaikan Git). Seluruh verifikasi perangkat me
 - PR #9 dan #10 MERGED pada 22 Desember 2026. PR #10 menggabungkan `0d64a20`; patch modal `2aa114b` ikut branch Home. Ulang `T035-sheet-repeat.log` lulus 3/3 flow (manual, resume, konflik).
 - T-036: 40 insight dari desain sebagai aset JSON, schema 8 (ID insight unik pada Note, state favorit/penanda, ID sumber pada Task), Daily Insight dengan panah/geser, Bank Insight (pencarian, kategori, favorit, tersimpan), aksi tugas idempoten per tanggal, dan pemulihan backup. Build/unit serta 11 tes Room lulus. Screenshot bank menunjukkan favorit dan catatan tersimpan. Selector Maestro disesuaikan dengan struktur Button Compose (teks anak); ulang tercatat di `T036-final-maestro.log`.
 - T-037 berikutnya merapikan dashboard, pintasan dan Fokus Berikutnya.
+
+- T-036: `T036-final-maestro.log` lulus 2/2 flow insight (Bank Insight dan aksi tugas).
+- T-037: schema 9 dengan kategori pintasan (data lama masuk Utilitas), Mode Fokus persisten DataStore, pemilihan aplikasi terpasang, header Nara/tanggal/streak dan Fokus Berikutnya. MIT didahulukan, hanya tugas aktif hari ini, maksimal tiga. `T037-final-build.log` lulus; `T037-final-37_home_focus.log` lulus termasuk 12 tes Room dan konfirmasi Batal. Regresi awal pada ID dialog sudah diperbaiki. Ikon bookmark memakai vector lokal dari prototipe karena glyph tidak ada dalam subset font.
+- Verifikasi smoke dan regresi flow awal Home dijalankan sesudah pembaruan layout. Flow lama perlu scroll pada dashboard baru, tanpa menghapus asersi.

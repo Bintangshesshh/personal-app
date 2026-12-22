@@ -182,4 +182,23 @@ class MigrationTest {
             }
         }
     }
+
+    @Test fun shortcutMigrationAssignsCategoryWithoutChangingConfiguration() {
+        val file = "shortcut-migration.db"
+        helper.createDatabase(file, 8).apply {
+            execSQL("INSERT INTO quick_apps (id,name,packageName,position,deepLink,fallbackUrl) VALUES (1,'Aplikasi','example.app',3,'example://open','https://example.com')")
+            close()
+        }
+        helper.runMigrationsAndValidate(file, 9, true).use { db ->
+            db.query("SELECT name,packageName,position,deepLink,fallbackUrl,category FROM quick_apps").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("Aplikasi", it.getString(0))
+                assertEquals("example.app", it.getString(1))
+                assertEquals(3, it.getInt(2))
+                assertEquals("example://open", it.getString(3))
+                assertEquals("https://example.com", it.getString(4))
+                assertEquals("UTILITAS", it.getString(5))
+            }
+        }
+    }
 }

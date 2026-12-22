@@ -1,0 +1,17 @@
+appId: com.personallife.app.debug
+name: Mode Fokus meminta konfirmasi pintasan hiburan
+---
+- runFlow: _common/seed_shortcut_entertainment.yaml
+- scrollUntilVisible:
+    element:
+      id: home_focus_toggle
+    direction: DOWN
+- tapOn:
+    id: home_focus_toggle
+- tapOn:
+    id: home_app_.*
+- assertVisible: "Mode Fokus aktif"
+- tapOn:
+    id: home_apps_cancel
+- assertNotVisible: "Mode Fokus aktif"
+- takeScreenshot: home_focus_cancel

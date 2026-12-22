@@ -68,10 +68,10 @@ fun LifeNavigation(tasks: TaskViewModel, pillars: PillarViewModel, home: HomeVie
                         } else {
                             nav.navigate("${Destination.FOCUS.path}?pillar=${pillar.name}") { launchSingleTop = true }
                         }
-                    }, pillarModel = pillars, homeModel = home, openBank = { open(Destination.BANK_INSIGHT) }) {
+                    }, pillarModel = pillars, homeModel = home, openBank = { open(Destination.BANK_INSIGHT) }, openYou = { select(Tab.YOU) }) {
                         tasks.onEvent(TaskEvent.Filter(null, null))
                         tasks.onEvent(TaskEvent.Search(""))
-                        tasks.onEvent(TaskEvent.Group(state.upcoming.firstOrNull()?.let(state::groupFor) ?: TaskGroup.TODAY))
+                        tasks.onEvent(TaskEvent.Group(TaskGroup.TODAY))
                         select(Tab.TASK)
                     }
                 }

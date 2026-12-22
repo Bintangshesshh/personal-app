@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.personallife.app.core.data.insight.*
 import com.personallife.app.core.data.task.TaskRepository
+import com.personallife.app.core.data.task.Task
+import com.personallife.app.core.data.you.*
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -26,10 +28,19 @@ data class HomeInsightState(
     val insight get() = library.getOrNull(selected)
 }
 
+fun nextFocusTasks(tasks: List<Task>, today: Long): List<Task> = tasks.asSequence()
+    .filter { !it.completed && it.dueDay == today }
+    .sortedWith(compareByDescending<Task> { it.isMit }.thenBy { it.minute }.thenBy { it.id })
+    .take(3).toList()
+
+data class DashboardState(val profile: Profile = Profile(), val apps: List<QuickApp> = emptyList(), val focusMode: Boolean = false)
+
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val insights: InsightRepository,
     tasks: TaskRepository,
+    private val settings: SettingsRepository,
+    private val apps: QuickAppRepository,
 ) : ViewModel() {
     private data class Selection(val day: Long, val index: Int)
     private fun selection(day: Long) = Selection(day, dailyInsightIndex(day, insights.library.size))
@@ -40,6 +51,19 @@ class HomeViewModel @Inject constructor(
         val assigned = allTasks.filter { it.dueDay == selection.day }.mapNotNull { it.insightId }.toSet()
         HomeInsightState(insights.library, selection.index, states.associateBy(InsightState::insightId), assigned, writing, notice)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeInsightState(insights.library, selected.value.index))
+
+    val dashboard = combine(settings.profile, apps.observe(), settings.focusMode, ::DashboardState)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, DashboardState())
+
+    fun setFocusMode(value: Boolean) = write { settings.setFocusMode(value); null }
+    fun addShortcut(name: String, packageName: String, category: QuickAppCategory) = write {
+        val current = apps.observe().first()
+        if (current.none { it.packageName == packageName }) {
+            apps.save(QuickApp(name = name, packageName = packageName,
+                position = (current.maxOfOrNull { it.position } ?: -1) + 1, category = category))
+        }
+        "Pintasan ditambahkan."
+    }
 
     init {
         viewModelScope.launch {
