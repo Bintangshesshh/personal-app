@@ -12,12 +12,12 @@ import org.json.JSONObject
 class BackupJson @Inject constructor(private val database: LifeDatabase) {
     // Parent tables first. No identifiers or SQL are accepted from the file.
     private val tables = listOf(
-        "tasks", "tags", "notes", "attachments", "moods", "meals", "foods",
+        "tasks", "tags", "notes", "attachments", "meals", "foods",
         "workouts", "exercises", "steps_daily", "location_points", "quick_apps", "favorite_contacts",
     )
 
     suspend fun export(): String = withContext(Dispatchers.IO) {
-        val root = JSONObject().put("format", 1).put("schema", 3)
+        val root = JSONObject().put("format", 1).put("schema", 4).put("schemaVersion", 4)
         database.runInTransaction {
             val db = database.openHelper.writableDatabase
             for (table in tables) {
@@ -46,7 +46,7 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
 
     suspend fun restore(json: String) = withContext(Dispatchers.IO) {
         val root = JSONObject(json)
-        require(root.getInt("format") == 1 && root.getInt("schema") == 3)
+        require(root.getInt("format") == 1 && root.getInt("schema") in 3..4)
         require(tables.all { root.optJSONArray(it) != null })
         database.runInTransaction {
             val db = database.openHelper.writableDatabase
@@ -78,7 +78,6 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
                 com.personallife.app.core.data.task.Priority.valueOf(row.getString("priority"))
                 com.personallife.app.core.data.task.Recurrence.valueOf(row.getString("recurrence"))
             }
-            if (table == "moods") require(row.getInt("level") in 1..5)
             if (table == "meals") com.personallife.app.core.data.fitness.MealSlot.valueOf(row.getString("slot"))
             if (table == "steps_daily") com.personallife.app.core.data.fitness.StepSource.valueOf(row.getString("source"))
             if (table == "favorite_contacts") com.personallife.app.core.data.you.Messenger.valueOf(row.getString("messenger"))

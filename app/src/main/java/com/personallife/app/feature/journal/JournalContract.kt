@@ -7,14 +7,12 @@ data class JournalUiState(
     val tags: List<Tag> = emptyList(),
     val filter: Long? = null,
     val query: String = "",
-    val mood: MoodEntry? = null,
     val error: String? = null,
 )
 
 sealed interface JournalEvent {
     data class Search(val query: String) : JournalEvent
     data class Filter(val tagId: Long?) : JournalEvent
-    data class Mood(val level: Int) : JournalEvent
     data class Open(val id: Long?) : JournalEvent
 }
 

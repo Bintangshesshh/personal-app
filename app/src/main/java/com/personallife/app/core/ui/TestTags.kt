@@ -30,8 +30,6 @@ object TestTags {
     const val JOURNAL_LIST = "journal_list"
     const val JOURNAL_TAG_ALL = "journal_tag_all"
     const val JOURNAL_PINNED = "journal_pinned"
-    fun journalMood(level: Int, selected: Boolean) =
-        if (selected) "journal_mood_selected_$level" else "journal_mood_$level"
     private fun tagSlug(name: String) = if (name.equals("Ide", ignoreCase = true)) "idea" else name.lowercase()
     fun journalTag(id: Long, name: String) =
         if (name.equals("Ide", ignoreCase = true)) "journal_tag_idea" else "journal_tag_$id"

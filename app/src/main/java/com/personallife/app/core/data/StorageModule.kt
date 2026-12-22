@@ -34,9 +34,6 @@ object StorageModule {
     fun notes(database: LifeDatabase): com.personallife.app.core.data.journal.NoteRepository = database.notes()
 
     @Provides
-    fun moods(database: LifeDatabase): com.personallife.app.core.data.journal.MoodRepository = database.moods()
-
-    @Provides
     fun meals(database: LifeDatabase): com.personallife.app.core.data.fitness.MealRepository = database.meals()
 
     @Provides

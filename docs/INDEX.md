@@ -50,8 +50,12 @@ Untuk v1.1, Quick Notes widget dapat memakai repository catatan, Habit mendapat 
 - AlarmManager menjadwalkan alarm tidak presisi sesuai zona lokal. Penerima menghitung ulang setelah reboot, perubahan waktu dan zona. Android dapat menunda notifikasi. Pengguna dapat menolak izin tanpa kehilangan tugas. Pengingat yang sudah lewat tidak dikirim ulang.
 - Repository sederhana diimplementasikan DAO Room dan diberikan melalui interface oleh StorageModule. Gunakan JournalContract, FitnessContract dan YouContract untuk state dan event. LocalSettings menyimpan tema, profil, target, interval lokasi dan preferensi backup. Nilai awal hanya default UI yang bisa diubah.
 - Lima rute tab ada di Tab. Detail Task adalah lembar modal bersama Home dan Task. Destination menghubungkan placeholder Jurnal, Fitness dan You. Gunakan ID Long opsional (0 untuk entri baru). Segmen Fitness disimpan saat berganti tab. Ganti placeholder sesuai tugas saja.
-- LaunchShortcut memakai paket, deep link dan fallback. BackupJson menyimpan snapshot 13 tabel lokal dalam transaksi. Hanya format 1 skema 3 diterima. Fase 8 masih memerlukan pemilih folder, persetujuan pemulihan, pengujian data rusak, lampiran, DataStore dan penjadwalan ulang alarm. Jangan hubungkan impor ke berkas eksternal sebelum validasi seluruh entitas.
+- LaunchShortcut memakai paket, deep link dan fallback. BackupJson menyimpan snapshot 13 tabel lokal dalam transaksi. Mulai skema 4, ekspor memuat schemaVersion 4 dan tidak memuat moods. Cadangan format 1 skema 3 tetap dapat dipulihkan dengan mengabaikan data Mood yang dipensiunkan. Fase 8 masih memerlukan pemilih folder, persetujuan pemulihan, pengujian data rusak, lampiran, DataStore dan penjadwalan ulang alarm. Jangan hubungkan impor ke berkas eksternal sebelum validasi seluruh entitas.
 - Uji integrasi melalui `scripts/verify.ps1`. Flow 02 memeriksa probe tanpa meminta izin. Flow 03 dan 04 memeriksa CRUD dan pengulangan. Flow terencana belum aktif. [Papan](tasks/INDEX.md) mencatat cakupan dan gerbang per fitur.
+
+## Migrasi V3 (T-029)
+
+Skema 4 menghapus tabel moods melalui AutoMigration dengan DeleteTable. Tabel dan data lain, termasuk catatan bertag Mood, tetap ada. Skema 1–3 dipertahankan. Ini menghapus riwayat mood saat database dimigrasikan. Uji migrasi 1→4 dan 3→4 serta rollback impor dijalankan di emulator.
 
 ## Format catatan Jurnal (T-020)
 
