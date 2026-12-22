@@ -1,0 +1,19 @@
+appId: com.personallife.app.debug
+name: Camilan cepat dari favorit dan urungkan
+---
+- runFlow: _common/seed_food_favorite.yaml
+- scrollUntilVisible:
+    element:
+      id: nutrition_snack
+    direction: DOWN
+- tapOn:
+    id: nutrition_snack
+- tapOn:
+    id: favorite_menu_0
+- assertVisible: Makanan tercatat
+- assertVisible:
+    id: nutrition_night_food_0
+- tapOn: Urungkan
+- assertNotVisible:
+    id: nutrition_night_food_0
+- takeScreenshot: nutrition_quick_undo

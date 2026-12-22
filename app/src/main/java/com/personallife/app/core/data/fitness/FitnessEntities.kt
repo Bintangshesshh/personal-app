@@ -8,7 +8,9 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-enum class MealSlot { MORNING, MIDDAY, EVENING }
+enum class MealSlot(val label: String, val plannedMinute: Int?, val testKey: String) {
+    MORNING("Pagi", 450, "morning"), MIDDAY("Siang", 735, "noon"), EVENING("Sore", 1110, "evening"), SNACK("Camilan", null, "night"),
+}
 
 @Entity(tableName = "meals", indices = [Index("day", "slot", unique = true)])
 data class MealEntry(
@@ -29,6 +31,22 @@ data class Food(
     val mealId: Long,
     val description: String,
     val calories: Int? = null,
+    @ColumnInfo(defaultValue = "0") val minute: Int = 0,
+    @ColumnInfo(defaultValue = "0") val tags: Int = 0,
+    val portion: String? = null,
+)
+
+@Entity(tableName = "water_logs")
+data class WaterLog(@PrimaryKey val day: Long, val glasses: Int)
+
+@Entity(tableName = "food_favorites")
+data class FoodFavorite(
+    @PrimaryKey val nameKey: String,
+    val description: String,
+    val tags: Int,
+    val portion: String?,
+    val calories: Int?,
+    val updatedAt: Long,
 )
 
 @Entity(tableName = "workouts", indices = [Index("startedAt")])

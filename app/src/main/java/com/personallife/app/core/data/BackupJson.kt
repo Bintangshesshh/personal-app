@@ -20,11 +20,11 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
     private val tables = listOf(
         "tasks", "tags", "notes", "attachments", "meals", "foods",
         "workouts", "exercises", "steps_daily", "location_points", "quick_apps", "favorite_contacts",
-        "focus_sessions", "pillar_day_targets", "insight_states",
+        "focus_sessions", "pillar_day_targets", "insight_states", "water_logs", "food_favorites",
     )
 
     suspend fun export(): String = withContext(Dispatchers.IO) {
-        val root = JSONObject().put("format", 1).put("schema", 9).put("schemaVersion", 9)
+        val root = JSONObject().put("format", 1).put("schema", 10).put("schemaVersion", 10)
         database.runInTransaction {
             val db = database.openHelper.writableDatabase
             for (table in tables) {
@@ -54,13 +54,28 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
     suspend fun restore(json: String) = withContext(Dispatchers.IO) {
         val root = JSONObject(json)
         val schema = root.getInt("schema")
-        require(root.getInt("format") == 1 && schema in 3..9)
+        require(root.getInt("format") == 1 && schema in 3..10)
         require(!root.has("schemaVersion") || root.getInt("schemaVersion") == schema)
         if (schema < 6) {
             root.put("focus_sessions", JSONArray())
             root.put("pillar_day_targets", JSONArray())
         }
         if (schema < 8) root.put("insight_states", JSONArray())
+        if (schema < 10) {
+            root.put("water_logs", JSONArray()).put("food_favorites", JSONArray())
+            val meals = root.getJSONArray("meals")
+            val minutes = (0 until meals.length()).associate { index ->
+                val meal = meals.getJSONObject(index); meal.getLong("id") to meal.getInt("minute")
+            }
+            val foods = root.getJSONArray("foods")
+            for (index in 0 until foods.length()) {
+                val food = foods.getJSONObject(index)
+                require(!food.has("minute") && !food.has("tags") && !food.has("portion"))
+                food.put("minute", requireNotNull(minutes[food.getLong("mealId")]))
+                    .put("tags", com.personallife.app.core.data.fitness.suggestFoodTags(food.getString("description")))
+                    .put("portion", JSONObject.NULL)
+            }
+        }
         require(tables.all { root.optJSONArray(it) != null })
         database.runInTransaction {
             val db = database.openHelper.writableDatabase
@@ -125,7 +140,23 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
                 com.personallife.app.core.data.task.Priority.valueOf(row.getString("priority"))
                 com.personallife.app.core.data.task.Recurrence.valueOf(row.getString("recurrence"))
             }
-            if (table == "meals") com.personallife.app.core.data.fitness.MealSlot.valueOf(row.getString("slot"))
+            if (table == "meals") {
+                val slot = com.personallife.app.core.data.fitness.MealSlot.valueOf(row.getString("slot"))
+                require(row.getInt("minute") in 0..1439 && row.getInt("skipped") in 0..1)
+                require(slot != com.personallife.app.core.data.fitness.MealSlot.SNACK || row.getInt("skipped") == 0)
+                LocalDate.ofEpochDay(row.getLong("day"))
+            }
+            if (table == "foods" || table == "food_favorites") {
+                require(row.getString("description").isNotBlank() && row.getInt("tags") in 0..7)
+                require(row.isNull("calories") || row.getInt("calories") >= 0)
+                require(row.isNull("portion") || row.getString("portion").length <= 80)
+                if (table == "foods") require(row.getInt("minute") in 0..1439)
+                else require(row.getString("nameKey") == row.getString("description").trim().lowercase(java.util.Locale.ROOT))
+            }
+            if (table == "water_logs") {
+                LocalDate.ofEpochDay(row.getLong("day"))
+                require(row.getInt("glasses") >= 0)
+            }
             if (table == "focus_sessions") {
                 require(row.getString("id").isNotBlank())
                 require(validFocusSession(Pillar.valueOf(row.getString("pillar")), FocusSource.valueOf(row.getString("source")),

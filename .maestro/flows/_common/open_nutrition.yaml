@@ -1,0 +1,7 @@
+appId: com.personallife.app.debug
+---
+- runFlow: launch_clean.yaml
+- tapOn:
+    id: tab_fitness
+- tapOn:
+    id: fitness_nutrition

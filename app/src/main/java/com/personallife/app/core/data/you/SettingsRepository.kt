@@ -41,6 +41,8 @@ interface SettingsRepository {
     val backup: Flow<BackupSettings>
     val pillarTargets: Flow<PillarTargets>
     val focusMode: Flow<Boolean>
+    val waterTarget: Flow<Int>
+    suspend fun setWaterTarget(glasses: Int)
     suspend fun setFocusMode(enabled: Boolean)
     suspend fun setProfile(profile: Profile)
     suspend fun setInterval(seconds: Int)
@@ -53,6 +55,7 @@ class LocalSettings @Inject constructor(
     private val store: DataStore<Preferences>,
     private val focus: FocusRepository,
 ) : SettingsRepository {
+    private val waterTargetKey = intPreferencesKey("target_water_glasses")
     private val focusModeKey = booleanPreferencesKey("focus_mode")
     private val themeKey = stringPreferencesKey("theme")
 
@@ -73,6 +76,11 @@ class LocalSettings @Inject constructor(
     override val profile = data.map { Profile(it[name]?.takeIf(String::isNotBlank) ?: "Nara", it[steps] ?: 10_000, it[calories] ?: 2_000) }
     override val intervalSeconds = data.map { it[interval] ?: 30 }
     override val backup = data.map { BackupSettings(it[folder], it[lastBackup]) }
+    override val waterTarget = data.map { it[waterTargetKey]?.takeIf { value -> value in 1..99 } ?: 8 }
+    override suspend fun setWaterTarget(glasses: Int) {
+        require(glasses in 1..99)
+        store.edit { it[waterTargetKey] = glasses }
+    }
     override val focusMode = data.map { it[focusModeKey] ?: false }
     override suspend fun setFocusMode(enabled: Boolean) { store.edit { it[focusModeKey] = enabled } }
     override val pillarTargets = data.map { prefs ->

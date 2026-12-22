@@ -1,0 +1,21 @@
+appId: com.personallife.app.debug
+name: Sumber pilar dan catatan tujuh hari
+---
+- runFlow: _common/seed_food_favorite.yaml
+- scrollUntilVisible:
+    element:
+      id: nutrition_pillar_1
+    direction: UP
+- tapOn:
+    id: nutrition_pillar_1
+- assertVisible: "Sumber: Ayam bayam"
+- tapOn: Tutup
+- scrollUntilVisible:
+    element:
+      id: nutrition_day_6
+    direction: DOWN
+- tapOn:
+    id: nutrition_day_6
+- assertVisible: "Catatan nutrisi"
+- assertVisible: ".*Ayam bayam.*"
+- takeScreenshot: nutrition_day_details

@@ -1,0 +1,17 @@
+appId: com.personallife.app.debug
+---
+- runFlow: open_nutrition.yaml
+- scrollUntilVisible:
+    element:
+      id: nutrition_morning_add
+    direction: DOWN
+- tapOn:
+    id: nutrition_morning_add
+- tapOn:
+    id: food_name
+- inputText: Ayam bayam
+- hideKeyboard
+- tapOn:
+    id: food_favorite
+- tapOn:
+    id: nutrition_food_save
