@@ -1,72 +1,27 @@
-# Handoff Builder V3
+﻿# Handoff Builder V3
 
-## Fase fokus (T-034 dan T-035)
+Tanggal: 2026-12-22 (Asia/Jakarta)
+Branch: `feat/langkah-v3`
+HEAD saat handoff: `a3e467b` — `T-043: Bangun langkah dan grafik dengan sumber teridentifikasi`
 
-- Branch `feat/focus-pillars`, bertumpu pada `feat/task-v3` (PR #9).
-- T-034 sudah dicommit (`2c607ed`). T-035 mencakup timer, stopwatch, input manual, play pada Task/Home, cincin, ringkasan dan koreksi reviewer.
-- Skema Room 7 mempertahankan skema 1–6. Migrasi 6→7 menyimpan hari workout dan draf fokus, serta mengisi snapshot target historis yang belum tersedia dengan target bawaan.
-- Keputusan Builder: snapshot harian pertama berlaku sepanjang hari. Perubahan target berlaku pada hari berikutnya. Timer/stopwatch masuk ke tanggal lokal saat mulai; input manual masuk ke tanggal saat dicatat. Zona waktu lama yang tidak tersedia pada data sebelum skema 7 ditetapkan sekali menggunakan zona perangkat saat migrasi atau restore.
-- Stopwatch maksimal 24 jam, timer/manual 1–240 menit (timer yang dihentikan lebih awal menyimpan detik berjalan). Checkpoint tiap lima detik selama sesi terbuka. Reboot atau jeda monotonic lebih dari 24 jam memulihkan akumulasi terakhir tanpa menghitung waktu mati. Pada pembukaan draf lintas hari atau berbeda tugas/pilar, pengguna memilih sesi lama atau membuang dan memulai baru.
-- Konflik insert gagal menampilkan error dan mempertahankan draf. Menit/halaman yang diketik disimpan ke Room, reset menyinkronkan field. Backup memvalidasi pilar, durasi, halaman dan hari fokus, dan menghapus draf aktif hanya pada restore yang berhasil.
+## Status
 
-## Verifikasi
+- T-041 telah di-commit sebagai `1f123b0` (Room skema 11).
+- T-042 telah di-commit sebagai `2053f7a`; build dan unit test sebelumnya lulus, tetapi verifikasi Maestro terputus sebelum alur pencatatan Repetisi/Durasi, rekap set di Home, edit sesi, dan hapus riwayat terkonfirmasi.
+- T-043 telah di-commit sebagai `a3e467b` dan PR #15 terbuka, bertingkat di atas PR #14. Verifikasi flow 43_steps_health, 43_steps_sensor, 43_steps_denied, 00_smoke, 19 tes Room, dan 48 YAML dilaporkan lulus.
+- PR terbuka: 2 dari batas 3.
+- Reviewer belum memberikan temuan konkret yang perlu ditindaklanjuti.
+- `personal-life.html` untracked; jangan ubah atau masukkan ke commit.
 
-Log lokal `build/builder-logs/` (diabaikan Git). Seluruh verifikasi perangkat memakai `emulator-5554`.
+## Langkah berikutnya
 
-- Baseline: `resume-35-focus-retry.log`, `resume-35-stopwatch.log` — kedua flow lama lulus sebelum koreksi. Percobaan manual pertama terganggu peringatan SDK pada redireksi PowerShell; retry lewat `cmd` berhasil.
-- Koreksi: `T035-build.log` — build/unit test lulus. `T035-35_focus.log` — manual dari tombol play lulus, 9 tes Room termasuk rantai migrasi, konflik insert, backup, snapshot, dan skema 7.
-- `T035-35_focus_resume.log`, `T035-35_focus_conflict.log`, `T035-00_smoke.log` ? lulus. Setelah merapikan chip Manual supaya label Stopwatch tidak terpotong, `T035-final-build.log` dan `T035-final-manual.log` juga lulus.
+1. Jalankan ulang verifikasi T-042, termasuk alur Workout Maestro dan smoke. Periksa laporan/screenshot; perbaiki temuan valid bila ada.
+2. T-044 menunggu pemeriksaan perangkat oleh pemilik (T-001/T-002); jangan jalankan pada perangkat fisik.
+3. Lanjutkan T-045 (Apps dan Chat) setelah verifikasi T-042, pada urutan kerja branch/PR yang diizinkan. T-046/T-047 menyusul.
+4. Sebelum implementasi T-045, periksa jumlah PR terbuka. Berhenti pada tiga PR terbuka.
 
-- Retest tambahan setelah perubahan chip Manual menemukan modal kadang menghitung posisi dari konten loading pendek. Waktu stopwatch tetap berjalan. `FocusScreen` sekarang membuka sheet setelah Room memuat draf; `T035-sheet-resume.log` lulus (build, 9 tes Room, dan Maestro). `T035-final-other.log` mendokumentasikan regresi sebelum koreksi.
+## Log sesi
 
-## Lanjutan
-
-- Setelah PR fokus dibuka, lanjutkan `feat/home-v3` dari branch fokus: T-036 insight harian/Bank Insight dan T-037 dashboard, pintasan, Fokus Berikutnya. Ikuti batas tiga PR terbuka dan dependensi pada `docs/tasks/INDEX.md`.
-- T-001/T-002/T-005 masih menunggu pemeriksaan pemilik pada HP. Tidak ada perubahan perangkat fisik.
-- Berkas `personal-life.html` sudah ada sebagai file untracked saat melanjutkan sesi.
-
-## Home V3
-
-- PR #9 dan #10 MERGED pada 22 Desember 2026. PR #10 menggabungkan `0d64a20`; patch modal `2aa114b` ikut branch Home. Ulang `T035-sheet-repeat.log` lulus 3/3 flow (manual, resume, konflik).
-- T-036: 40 insight dari desain sebagai aset JSON, schema 8 (ID insight unik pada Note, state favorit/penanda, ID sumber pada Task), Daily Insight dengan panah/geser, Bank Insight (pencarian, kategori, favorit, tersimpan), aksi tugas idempoten per tanggal, dan pemulihan backup. Build/unit serta 11 tes Room lulus. Screenshot bank menunjukkan favorit dan catatan tersimpan. Selector Maestro disesuaikan dengan struktur Button Compose (teks anak); ulang tercatat di `T036-final-maestro.log`.
-- T-037 berikutnya merapikan dashboard, pintasan dan Fokus Berikutnya.
-
-- T-036: `T036-final-maestro.log` lulus 2/2 flow insight (Bank Insight dan aksi tugas).
-- T-037: schema 9 dengan kategori pintasan (data lama masuk Utilitas), Mode Fokus persisten DataStore, pemilihan aplikasi terpasang, header Nara/tanggal/streak dan Fokus Berikutnya. MIT didahulukan, hanya tugas aktif hari ini, maksimal tiga. `T037-final-build.log` lulus; `T037-final-37_home_focus.log` lulus termasuk 12 tes Room dan konfirmasi Batal. Regresi awal pada ID dialog sudah diperbaiki. Ikon bookmark memakai vector lokal dari prototipe karena glyph tidak ada dalam subset font.
-- Verifikasi smoke dan regresi flow awal Home dijalankan sesudah pembaruan layout. Flow lama perlu scroll pada dashboard baru, tanpa menghapus asersi.
-
-- PR #11 MERGED (`d95fc8d`, menggabungkan `2c501bc` dan perbaikan sheet fokus). Smoke Home lulus; tiga regresi Task pertama lulus. Hasil lengkap batch regresi dicatat di `T037-regressions.log`.
-
-## Jurnal V3
-
-- T-038: tag bawaan Akademik, Coding, Baca, Insight ditambahkan secara idempoten saat Room dibuka/restore. Tag lama dan ID sumber insight dipertahankan. Daftar memakai kartu V3, pencarian/clear, filter, pin, thumbnail lampiran dan indikator Sumber: Insight. Editor menunggu pembacaan catatan sebelum menerima perubahan, tetap mendukung format, autosave, foto dan tag buatan pengguna.
-- `T038-final-build.log` lulus; `T038-38_journal_insight.log` lulus dengan 13 tes Room termasuk seed lama dan preview lampiran. `T037-regressions.log` lulus 8/8. Smoke dan regresi Jurnal berjalan.
-
-## Nutrisi V3
-
-- T-039: Room skema 10, slot Camilan, jam per makanan (data lama mengambil jam slot), tag otomatis sesuai kata kunci desain, porsi/kalori opsional, favorit, log air, dan target air DataStore. Status nutrisi dihitung dari makanan yang aktif (termasuk camilan) serta air. Slot Tidak makan dapat diurungkan tanpa menghapus isi sebelumnya.
-- `T039-build.log` lulus build/unit. Uji Room migrasi 9?10, transaksi makanan/favorit/air dan backup masuk verifikasi fitur T-040.
-- PR #12 draft (T-038), smoke dan flow sumber insight lulus. Regresi Jurnal sedang berjalan pada emulator.
-
-- T-038: regresi Jurnal `T038-regressions.log` lulus 6/6. PR #12 siap review; smoke juga lulus.
-- T-040: tampilan Nutrisi V3, 8 gelas dan target, pilar otomatis yang membuka sumber, tiga slot utama + Camilan, form jam/nama/tag/detail, edit/hapus, favorit/kemarin cepat tambah + Urungkan, grafik tujuh hari dengan catatan. Urutan Fitness diubah Workout, Nutrisi, Langkah.
-- `T040-final-build.log` lulus. `T040-40_nutrition_water.log` lulus dengan 15 tes Room (termasuk skema 10, backup lama, validasi dan transaksi). `T040-nutrition-other.log` lulus 4/4 (makanan, skip/undo, quick-add/undo, sumber/riwayat). Smoke sedang berjalan di `T040-00_smoke.log`.
-
-- T-040 smoke lulus. PR #13 terbuka, menunggu merge PR #12 terlebih dahulu.
-
-## Workout V3
-
-- T-041: schema 11 menyimpan jenis gerakan Repetisi/Durasi, detik tiap set, durasi sesi opsional, beban. Migrasi lama mempertahankan reps dan beban dengan jenis Repetisi. Transaksi update menjaga sesi lama jika validasi gagal; snapshot target dibuat sebelum workout pertama pada hari tersebut. Rekap tujuh hari, jumlah set dan volume set ? repetisi ? beban diuji di unit test.
-- `T041-build.log` lulus. Tes Room baru (migrasi 10→11, edit/hapus/restore serta snapshot hari workout) akan berjalan saat verifikasi T-042.
-- T-042: `FitnessScreen` meneruskan `PillarViewModel` ke `WorkoutScreen`. Ringkasan 7 hari (sesi, set, hari aktif, 7 titik), cincin set hari ini sesuai target tersimpan, formulir latihan manual (Hari ini/Kemarin/tanggal lain, jam, durasi opsional, salin sesi terakhir), gerakan Repetisi/Durasi dengan set, repetisi/detik, beban, tambah/hapus gerakan, ubah dan hapus sesi dengan konfirmasi. ID `workout_*`, `exercise_*`, `move_*`, `session_*` dipakai untuk uji.
-- Verifikasi akhir T-042: `T042-build.log` (53 unit test), `T042-history-fix.log`, `T042-final-42_workout_manual.log`, `T042-final-42_workout_delete.log`, `T042-final-00_smoke.log` lulus; 18 tes instrumentasi Room dan 42 flow YAML valid. Kegagalan awal flow riwayat karena regex `3 × 30 dtk` tidak mencakup tanda kali; regex diperbaiki menjadi `.*3.*30 dtk.*` tanpa menghapus asersi. Tangkapan layar `workout_home_progress`, `workout_edited`, `workout_deleted` sudah diperiksa.
-- PR #12 (T-038) dan #13 (T-039/T-040) sudah MERGED; status papan diperbarui menjadi done. PR fitur Workout dibuka untuk T-041/T-042; `feat/langkah-v3` (T-043) bercabang dari branch ini dan PR-nya menunggu merge PR Workout lebih dulu.
-
-## Langkah V3
-
-- T-043: layar Langkah dengan cincin target `Profile.steps`, ringkasan langkah/jarak hari ini, grafik 7 hari yang dapat dipilih (`bar_column_0..6`), dan kartu sumber data. Health Connect membaca `StepsRecord` dan `DistanceRecord` dengan filter `DataOrigin("com.xiaomi.wearable")` (Mi Fitness), bukan menjumlahkan semua sumber. Cache Room `steps_daily` menyimpan asal data dan waktu sinkron; data HEALTH_CONNECT tetap ditampilkan saat izin dicabut atau Health Connect perlu pembaruan.
-- Fallback `TYPE_STEP_COUNTER` memakai delta per hari yang disimpan lokal, mendeteksi reboot saat counter turun, dan reset baseline saat tanggal berubah. Health Connect dan sensor tidak pernah dijumlahkan; Sensor langkah HP hanya dipakai jika Health Connect tidak tersedia atau belum mengirim data hari itu. Aksi kartu sumber meminta izin Health Connect, meminta `ACTIVITY_RECOGNITION`, atau menyinkronkan ulang.
-- Dependensi Health Connect yang sudah ada di katalog dipindahkan dari `debugImplementation` ke `implementation`; izin langkah/jarak/aktivitas fisik dan rationale `HealthPrivacyActivity` dipindahkan ke manifest utama. Probe lokasi tetap khusus debug. `MainActivity` menerima `EXTRA_OPEN_STEPS` lewat `onCreate`/`onNewIntent` dan `LifeNavigation` membuka tab Fitness > Langkah sekali saja.
-- Simulasi debug `StepsSimulatorActivity` (`personallife-debug://steps/health|sensor|denied`) hanya aktif di build debuggable dan menyemai cache deterministik untuk flow Maestro; release mengabaikan nilai simulasi. [DEVICE-ONLY] T-001 tetap menahan pengesahan sumber Mi Fitness/sensor HP nyata dan T-044 menangani Rute.
-- Verifikasi: `verify.ps1 -Flow 43_steps_health`, `43_steps_sensor`, `43_steps_denied`, dan `00_smoke` lulus; 19 tes instrumentasi Room (termasuk `StepsRoomTest` dan 9 migrasi) serta 48 berkas YAML valid. Screenshot `steps_health`, `steps_sensor`, `steps_denied`, dan `smoke_fitness` diperiksa. Unit test `StepsLogicTest` mencakup minggu 7 hari, fraksi bar, format km/jam, counter sensor lintas reboot/hari, dan pemilihan sumber.
-- PR pipa bertingkat menunggu merge PR #14 (Workout) terlebih dahulu.
+- Membaca `AGENTS.md`, `docs/UI_V3_DELTA.md`, `docs/tasks/INDEX.md`, dan `docs/BLOCKERS.md`.
+- Memeriksa status, delapan commit terakhir, dan branch aktif.
+- Verifikasi T-042 belum dijalankan ulang dalam sesi ini.
