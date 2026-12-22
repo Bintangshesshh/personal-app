@@ -2,6 +2,10 @@ appId: com.personallife.app.debug
 name: Tugas berulang dari formulir lengkap
 ---
 - runFlow: _common/launch_clean.yaml
+- scrollUntilVisible:
+    element:
+      id: home_task_all
+    direction: DOWN
 - tapOn:
     id: home_task_all
 - tapOn:
@@ -64,5 +68,9 @@ name: Tugas berulang dari formulir lengkap
     id: task_row_.*
 - tapOn:
     id: tab_home
+- scrollUntilVisible:
+    element:
+      id: home_task_row_.*
+    direction: DOWN
 - assertVisible:
     id: home_task_row_.*

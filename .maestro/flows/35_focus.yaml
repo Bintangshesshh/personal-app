@@ -12,5 +12,9 @@ name: Catat fokus dari tombol play
     id: focus_finish
 - tapOn:
     id: tab_home
+- scrollUntilVisible:
+    element:
+      text: ".*15/60.*"
+    direction: UP
 - assertVisible: ".*15/60.*"
 - takeScreenshot: focus_logged

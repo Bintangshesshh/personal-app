@@ -2,15 +2,31 @@ appId: com.personallife.app.debug
 name: Tambah cepat, selesai, edit, filter dan hapus
 ---
 - runFlow: _common/launch_clean.yaml
+- scrollUntilVisible:
+    element:
+      id: home_task_input
+    direction: DOWN
 - tapOn:
     id: home_task_input
 - inputText: "Belajar Kotlin"
 - assertVisible: ".*Belajar Kotlin.*"
+- scrollUntilVisible:
+    element:
+      id: home_task_heading
+    direction: UP
 - tapOn:
     id: home_task_heading
 - assertVisible: ".*Belajar Kotlin.*"
+- scrollUntilVisible:
+    element:
+      id: home_task_date_2
+    direction: DOWN
 - assertVisible:
     id: home_task_date_2
+- scrollUntilVisible:
+    element:
+      id: home_task_send
+    direction: DOWN
 - tapOn:
     id: home_task_send
 - assertVisible:
@@ -67,6 +83,10 @@ name: Tambah cepat, selesai, edit, filter dan hapus
 - launchApp
 - tapOn:
     id: tab_home
+- scrollUntilVisible:
+    element:
+      id: home_task_row_.*
+    direction: DOWN
 - tapOn:
     id: home_task_row_.*
 - scrollUntilVisible:
