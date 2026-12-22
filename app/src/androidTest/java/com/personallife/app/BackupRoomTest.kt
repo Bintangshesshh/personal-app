@@ -17,7 +17,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BackupRoomTest {
-    @Test fun exportRestoreIncludesSettingsAndPrivatePhotos() = runBlocking {
+    @Test fun exportRestoreIncludesSettingsAndPrivatePhotos(): Unit = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, LifeDatabase::class.java).build()
         val path = "journal/${UUID.randomUUID()}.img"
