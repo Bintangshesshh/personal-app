@@ -1,0 +1,22 @@
+appId: com.personallife.app.debug
+name: Gerakan durasi dapat diubah dan dihapus
+---
+- runFlow: _common/seed_workout_duration.yaml
+- tapOn:
+    id: workout_row_.*
+- assertVisible: ".*3.*30 dtk.*"
+- tapOn:
+    id: workout_edit_.*
+- tapOn:
+    id: move_0_1
+- eraseText
+- inputText: 4
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: workout_save
+    direction: DOWN
+- tapOn:
+    id: workout_save
+- assertVisible: "Hari ini: 4 / 10 set"
+- takeScreenshot: workout_edited

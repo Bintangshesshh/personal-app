@@ -1,0 +1,14 @@
+appId: com.personallife.app.debug
+name: Hapus sesi mengurangi set hari ini
+---
+- runFlow: _common/seed_workout_duration.yaml
+- tapOn:
+    id: workout_row_.*
+- tapOn:
+    id: workout_delete_.*
+- tapOn:
+    id: workout_confirm_delete
+- assertVisible:
+    id: workout_empty
+- assertVisible: "Hari ini: 0 / 10 set"
+- takeScreenshot: workout_deleted

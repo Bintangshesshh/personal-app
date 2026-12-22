@@ -1,0 +1,17 @@
+appId: com.personallife.app.debug
+---
+- runFlow: open_workout.yaml
+- tapOn:
+    id: workout_manual
+- tapOn:
+    id: exercise_0
+- inputText: Plank
+- hideKeyboard
+- tapOn:
+    id: move_type_0_1
+- scrollUntilVisible:
+    element:
+      id: workout_save
+    direction: DOWN
+- tapOn:
+    id: workout_save
