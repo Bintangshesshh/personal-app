@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import com.personallife.app.core.data.task.*
 import com.personallife.app.core.designsystem.AppCard
+import com.personallife.app.core.designsystem.LifeSheet
 import com.personallife.app.core.designsystem.Spacing
 import com.personallife.app.core.ui.TestTags.task
 
@@ -45,7 +46,7 @@ fun TaskEditor(draft: Draft, state: TaskUiState, send: (TaskEvent) -> Unit) {
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) permission.launch(Manifest.permission.POST_NOTIFICATIONS) else send(TaskEvent.Save)
     }
-    ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    LifeSheet(onDismissRequest = close) {
         Column(Modifier.fillMaxWidth().semantics { testTagsAsResourceId = true }.padding(horizontal = Spacing.margin)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {

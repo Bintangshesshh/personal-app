@@ -13,7 +13,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -58,6 +57,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.personallife.app.core.designsystem.LargeTitleScaffold
+import com.personallife.app.core.designsystem.LifeChip
 import com.personallife.app.core.data.journal.Attachment
 import com.personallife.app.core.designsystem.Spacing
 import com.personallife.app.core.designsystem.RoundCheckbox
@@ -118,11 +118,11 @@ fun EditorScreen(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.unit),
             ) {
-                FilterChip(
+                LifeChip(
                     selected = state.note.pinned,
                     onClick = { model.onEvent(EditorEvent.Pin(!state.note.pinned)) },
-                    label = { Text(if (state.note.pinned) "Disematkan" else "Sematkan") },
-                    modifier = Modifier.testTag(TestTags.EDITOR_PIN),
+                    label = if (state.note.pinned) "Disematkan" else "Sematkan",
+                    testTag = TestTags.EDITOR_PIN,
                 )
                 OutlinedButton(
                     onClick = { showTags = true },

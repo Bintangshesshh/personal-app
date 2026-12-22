@@ -3,20 +3,20 @@
 ## Peta proyek
 
 - [Spesifikasi](../AGENTS.md) dan [audit cakupan desain](BLOCKERS.md)
-- [Prototipe](design/index.html), [pustaka komponen](design/library.html), [kontrak desain](design/DESIGN-HANDOFF.md), [manifest](design/DESIGN-MANIFEST.json)
-- [Panduan Executor](EXECUTOR.md) dan [papan tugas](tasks/INDEX.md)
+- [Prototipe V3](design/personal-life-v3.html), [UI V3 Delta](UI_V3_DELTA.md), [arsip desain V1](design/index.html)
+- [Panduan Builder](EXECUTOR.md) dan [papan tugas](tasks/INDEX.md)
 
-Buka HTML dari salinan lokal agar CSS dan JavaScript relatif ikut dimuat. `Desain-Personal-Life-App.zip` dan `Pustaka-Komponen.zip` memiliki isi berkas yang identik. Keduanya diwakili satu salinan di `docs/design/`. Gunakan `app.css` untuk token aplikasi dan `ui.js` untuk ikon navigasi. Bingkai perangkat, keyboard simulasi, dan contoh data hanya untuk prototipe.
+HTML final V3 memuat desain, komponen, token, catatan perilaku dan font lokal. Gunakan Catatan Desain dan Design Tokens. Arsip Open Design V1 hanya untuk referensi historis. Data contoh prototipe tidak dimasukkan ke database produksi.
 
 ## Fondasi Android
 
-Satu modul `:app` menjaga konfigurasi build sederhana. `MainActivity` menampung `LifeNavigation`. Setiap tab memiliki rute stabil, pemulihan state dan satu berkas layar di `feature/`. Layar tahap 1 hanya menampilkan judul untuk menguji rute. UI final dikembangkan per fase. Tema memakai Inter variabel hasil konversi WOFF2 ke TTF dengan lisensi terlampir, skala 34/22/17/13 sp, margin 16 dp dan radius 20 dp. DataStore Preferences menyimpan tema. Nilai hilang atau tidak dikenal mengikuti sistem.
+Satu modul `:app` menjaga konfigurasi build sederhana. `MainActivity` menampung `LifeNavigation`. Setiap tab memiliki rute stabil, pemulihan state dan satu berkas layar di `feature/`. Layar tahap 1 hanya menampilkan judul untuk menguji rute. UI final dikembangkan per fase. Tema memakai Inter variabel hasil konversi WOFF2 ke TTF dengan lisensi terlampir, skala V3 34/22/20/17/15/13/12 sp, margin 16 dp, kartu 20 dp dan hero 28 dp. DataStore Preferences menyimpan tema. Nilai hilang atau tidak dikenal mengikuti sistem.
 
 Gradle Wrapper 8.13, bytecode Java 17, SDK minimum 28, target dan compile 36. Versi plugin dan library langsung dipatok di [katalog](../gradle/libs.versions.toml). Entri Health Connect, lokasi, WorkManager dan MapLibre disiapkan untuk tahap integrasi. Health Connect dan lokasi hanya masuk APK debug untuk [probe Xiaomi](PROBE.md). Release tidak mendaftarkan komponen probe.
 
-## Sistem desain Tahap 2
+## Sistem desain V3 (T-030 dan T-031)
 
-Gunakan [komponen Compose](../app/src/main/java/com/personallife/app/core/designsystem/) di dalam `LifeTheme`. Baca warna melalui `MaterialTheme.colorScheme` dan `lifeColors`, ukuran melalui `Spacing`, serta animasi melalui `Motion`. Margin 16 dp menyusut ke 12 dp pada lebar sampai 370 dp. Inter berasal dari aset lokal. Contoh tersedia di `Previews.kt` dan berkas komponen navigasi.
+Gunakan [komponen Compose](../app/src/main/java/com/personallife/app/core/designsystem/) di dalam `LifeTheme`. Baca warna melalui MaterialTheme.colorScheme, lifeColors dan lifePalette. Spacing menyediakan ukuran dan Motion menyediakan animasi. LifeTheme memilih palet setiap tab dan tema terang/gelap, warna tinta untuk teks dan warna CTA untuk tombol utama. Tab bar Tinted/Solid memakai pil gelap dan penanda rona seksi. Inter variabel serta Material Symbols Rounded outline/filled dikonversi dari font WOFF2 dalam HTML final menjadi TTF lokal; lisensi berada di assets. Tidak ada dependensi runtime tambahan.
 
 | Komponen | Kontrak pemakaian |
 | --- | --- |
@@ -28,8 +28,13 @@ Gunakan [komponen Compose](../app/src/main/java/com/personallife/app/core/design
 | EmptyState | Tampilkan pesan saat daftar kosong dan tempatkan kontrol tambah di luar pesan. |
 | AppBottomBar | Urutan, ikon serta rute berasal dari Tab. ID memakai TestTags.tab. |
 | LargeTitleScaffold | Pasang testTag judul layar, aksi opsional dan isi. Pemanggil mengatur scroll dan insets. |
+| LifeChip | Label, status pilihan, ID dan callback; bentuk pil dan warna sesuai seksi. |
+| RoundIconButton | Symbol, label aksesibilitas dan ID dengan area sentuh. |
+| LifeSheet | Modal solid dengan sudut atas 28 dp dan inset sistem. |
+| LifeAccordion | Status terbuka dari pemanggil dan slot konten. |
+| LifeCta / StickyActionLayout | CTA berbentuk kapsul; layout menyediakan badan berbobot dan aksi tetap di bawah. |
 
-Jalankan `.\scripts\verify.ps1` pada emulator-5554 untuk menjalankan seluruh flow aktif mulai `00_smoke` dan `01_design_system`. Flow kedua membuka `personallife-debug://components` di APK debug, menggunakan data contoh di memori dan menyimpan screenshot ke `build/maestro/`. Galeri dan tautan tidak tersedia di release. Lihat [alur PR](EXECUTOR.md) sebelum memulai tugas.
+Jalankan verify.ps1 dengan flow fitur dan 00_smoke. Flow 01_design_system dan 31_design_v3 membuka `personallife-debug://components` di APK debug, menggunakan data contoh di memori dan menyimpan screenshot ke `build/maestro/`. Galeri dan tautan tidak tersedia di release. Lihat [alur PR](EXECUTOR.md) sebelum memulai tugas.
 
 ## Data dan migrasi
 

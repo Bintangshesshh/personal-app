@@ -118,18 +118,18 @@ private fun TagChips(tags: List<com.personallife.app.core.data.journal.Tag>, sel
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        FilterChip(
+        LifeChip(
             selected = selected == null,
             onClick = { onTag(null) },
-            label = { Text("Semua", style = MaterialTheme.typography.bodySmall) },
-            modifier = Modifier.testTag(TestTags.JOURNAL_TAG_ALL),
+            label = "Semua",
+            testTag = TestTags.JOURNAL_TAG_ALL,
         )
         tags.forEach { tag ->
-            FilterChip(
+            LifeChip(
                 selected = selected == tag.id,
                 onClick = { onTag(tag.id) },
-                label = { Text(tag.name, style = MaterialTheme.typography.bodySmall) },
-                modifier = Modifier.testTag(TestTags.journalTag(tag.id, tag.name)),
+                label = tag.name,
+                testTag = TestTags.journalTag(tag.id, tag.name),
             )
         }
     }
