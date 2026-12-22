@@ -100,8 +100,8 @@ class BackupJson private constructor(private val database: LifeDatabase, private
         val attachments = root.getJSONArray("attachments")
         val staged = mutableListOf<Pair<File, File>>()
         val files = root.optJSONObject("attachmentFiles")
-        if (attachments.length() > 0 && filesDir != null) {
-            require(files != null && files.length() == attachments.length())
+        if (attachments.length() > 0 && files != null && filesDir != null) {
+            require(files.length() == attachments.length())
             val expected = (0 until attachments.length()).map { attachments.getJSONObject(it).getString("relativePath") }.toSet()
             require(expected.size == attachments.length() && expected == files.keys().asSequence().toSet())
             val stageDir = File(filesDir, ".backup-stage").apply { deleteRecursively(); check(mkdirs()) }
@@ -118,8 +118,8 @@ class BackupJson private constructor(private val database: LifeDatabase, private
                 stageDir.deleteRecursively()
                 throw error
             }
-        } else if (attachments.length() > 0) {
-            require(files == null || files.length() == 0)
+        } else if (files != null) {
+            require(attachments.length() == 0 && files.length() == 0)
         }
         database.runInTransaction {
             val db = database.openHelper.writableDatabase

@@ -48,8 +48,11 @@ fun BackupScreen(model: YouViewModel, back: () -> Unit) {
             busy = true
             try {
                 val json = withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-                        ?: error("Berkas tidak dapat dibaca.")
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        val bytes = input.readNBytes(MAX_BACKUP_BYTES + 1)
+                        require(bytes.size <= MAX_BACKUP_BYTES) { "Berkas backup terlalu besar." }
+                        bytes.toString(Charsets.UTF_8)
+                    } ?: error("Berkas tidak dapat dibaca.")
                 }
                 val root = JSONObject(json)
                 val schema = root.getInt("schemaVersion")
@@ -103,3 +106,5 @@ fun BackupScreen(model: YouViewModel, back: () -> Unit) {
 }
 
 private fun stateBackupLabel(state: YouAppsState): String = state.backup.lastSuccess?.let { "${java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate()}" } ?: "belum ada"
+
+private const val MAX_BACKUP_BYTES = 128 * 1024 * 1024
