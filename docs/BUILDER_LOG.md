@@ -40,3 +40,4 @@
 - Flow verify penuh dari pemilik tidak memiliki kegagalan tambahan selain temuan reviewer. Flow baru syntax-only: tidak ada.
 - PR #18 dibuka ke `main`; dua run CI debug tercatat `IN_PROGRESS` saat handoff.
 - Tambahan validasi pra-hapus: setiap row diproses melalui validator insert pada TEMP shadow tables, lalu tabel TEMP di-rollback/dihapus sebelum transaksi penggantian data utama.
+- Retry `47_backup` pasca-validasi pra-hapus sekali gagal pada cold start emulator: hierarchy berisi System UI, MainActivity baru mendapat frame setelah ~35 detik dan Maestro timeout saat mencari `tab_you`. Flow diberi `extendedWaitUntil` 45 detik sebelum tab pertama (asersi tetap sama); syntax lulus dan build/unit test lulus. Retry Maestro masih berjalan.
