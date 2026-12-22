@@ -28,7 +28,7 @@ enum class Destination(val tab: Tab, val title: String, val parent: Destination?
     BACKUP(Tab.YOU, "Backup dan pemulihan", SETTINGS);
 
     val path get() = "${tab.route}/${name.lowercase()}"
-    val pattern get() = "$path?id={id}"
+    val pattern get() = if (this == FOCUS) "$path?id={id}&pillar={pillar}" else "$path?id={id}"
     fun route(id: Long? = null) = if (id == null) path else "$path?id=$id"
 }
 

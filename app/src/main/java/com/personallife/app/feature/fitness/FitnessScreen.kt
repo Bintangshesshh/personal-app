@@ -11,9 +11,15 @@ import com.personallife.app.core.ui.Tab
 import com.personallife.app.core.ui.TestTags
 
 @Composable
-fun FitnessScreen(open: (Destination) -> Unit) {
+fun FitnessScreen(open: (Destination) -> Unit, requested: Section? = null, consumed: () -> Unit = {}) {
     val tab = Tab.FITNESS
     var section by rememberSaveable { mutableStateOf(Section.ACTIVITY) }
+    LaunchedEffect(requested) {
+        if (requested != null) {
+            section = requested
+            consumed()
+        }
+    }
     LargeTitleScaffold(tab.label, TestTags.screen(tab)) {
         val labels = listOf("Aktivitas", "Nutrisi", "Workout")
         SegmentedControl(Section.entries.map { Segment(labels[it.ordinal], TestTags.section(it.name.lowercase())) },

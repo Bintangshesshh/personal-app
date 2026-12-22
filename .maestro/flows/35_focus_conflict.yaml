@@ -1,0 +1,14 @@
+appId: com.personallife.app.debug
+name: Draf pilar berbeda memerlukan persetujuan
+---
+- runFlow: _common/launch_clean.yaml
+- tapOn:
+    id: home_coding_card
+- tapOn:
+    id: focus_close
+- tapOn:
+    id: home_academic_card
+- assertVisible: 'Sesi Coding belum dicatat.*'
+- tapOn: 'Buang & mulai baru'
+- assertNotVisible: 'Sesi belum dicatat'
+- takeScreenshot: focus_new_pillar

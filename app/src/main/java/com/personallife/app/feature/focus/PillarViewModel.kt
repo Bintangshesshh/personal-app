@@ -6,6 +6,9 @@ import com.personallife.app.core.data.fitness.WorkoutRepository
 import com.personallife.app.core.data.focus.FocusRepository
 import com.personallife.app.core.data.focus.FocusSession
 import com.personallife.app.core.data.focus.PillarTargets
+import com.personallife.app.core.data.focus.PillarDayTarget
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import com.personallife.app.core.data.you.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.ZonedDateTime
@@ -33,20 +36,27 @@ class PillarViewModel @Inject constructor(
     private val days = flow {
         while (true) {
             val now = ZonedDateTime.now()
-            emit(now.toLocalDate().toEpochDay() to now.zone)
+            emit(now.toLocalDate().toEpochDay())
             val midnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
             delay(java.time.Duration.between(now, midnight).toMillis().coerceIn(1L, 30_000L))
         }
-    }.distinctUntilChanged()
+    }.distinctUntilChanged().map { day ->
+        focus.saveDayTarget(PillarDayTarget(day, settings.pillarTargets.first()))
+        day
+    }
 
     val state = combine(
-        focus.sessions(), workouts.history(), focus.dayTargets(), settings.pillarTargets, days,
-    ) { sessions, workoutHistory, pastTargets, target, (day, zone) ->
-        val values = dailyPillarValues(sessions, workoutHistory, zone)
+        focus.sessions(), workouts.history(), focus.dayTargets(), days,
+    ) { sessions, workoutHistory, pastTargets, day ->
+        val values = dailyPillarValues(sessions, workoutHistory)
+        val snapshot = pastTargets.find { it.day == day } ?: run {
+            focus.saveDayTarget(PillarDayTarget(day, settings.pillarTargets.first()))
+            requireNotNull(focus.dayTarget(day))
+        }
         PillarUiState(
-            values[day] ?: PillarValues(), target,
-            streak(earnedDays(values, pastTargets, target, day), day),
+            values[day] ?: PillarValues(), snapshot.targets(),
+            streak(earnedDays(values, pastTargets + snapshot), day),
             sessions.filter { it.day == day },
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PillarUiState())
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, PillarUiState())
 }

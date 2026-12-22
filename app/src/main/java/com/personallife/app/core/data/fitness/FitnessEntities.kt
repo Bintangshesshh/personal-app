@@ -1,6 +1,9 @@
 package com.personallife.app.core.data.fitness
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
+import java.time.Instant
+import java.time.ZoneId
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -29,7 +32,11 @@ data class Food(
 )
 
 @Entity(tableName = "workouts", indices = [Index("startedAt")])
-data class WorkoutSession(@PrimaryKey(autoGenerate = true) val id: Long = 0, val startedAt: Long)
+data class WorkoutSession(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val startedAt: Long,
+    @ColumnInfo(defaultValue = "0") val day: Long = Instant.ofEpochMilli(startedAt).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay(),
+)
 
 @Entity(
     tableName = "exercises",

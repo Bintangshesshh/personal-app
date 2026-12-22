@@ -8,6 +8,10 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import com.personallife.app.core.data.focus.PillarTargets
+import com.personallife.app.core.data.focus.PillarDayTarget
+import com.personallife.app.core.data.focus.FocusRepository
+import java.time.LocalDate
+import kotlinx.coroutines.flow.first
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -44,6 +48,7 @@ interface SettingsRepository {
 
 class LocalSettings @Inject constructor(
     private val store: DataStore<Preferences>,
+    private val focus: FocusRepository,
 ) : SettingsRepository {
     private val themeKey = stringPreferencesKey("theme")
 
@@ -74,6 +79,7 @@ class LocalSettings @Inject constructor(
     }
 
     override suspend fun setPillarTargets(targets: PillarTargets) {
+        focus.saveDayTarget(PillarDayTarget(LocalDate.now().toEpochDay(), pillarTargets.first()))
         store.edit {
             it[academicTarget] = targets.academic
             it[codingTarget] = targets.coding

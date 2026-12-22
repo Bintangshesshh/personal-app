@@ -13,6 +13,8 @@ interface FocusRepository {
     fun active(): Flow<FocusDraft?>
     fun dayTargets(): Flow<List<PillarDayTarget>>
     suspend fun current(): FocusDraft?
+    suspend fun dayTarget(day: Long): PillarDayTarget?
+    suspend fun saveDayTarget(target: PillarDayTarget)
     suspend fun saveDraft(draft: FocusDraft)
     suspend fun clearDraft(token: String)
     suspend fun finish(session: FocusSession, target: PillarDayTarget): Boolean
@@ -29,6 +31,9 @@ interface FocusDao : FocusRepository {
     @Query("SELECT * FROM pillar_day_targets ORDER BY day")
     override fun dayTargets(): Flow<List<PillarDayTarget>>
 
+    @Query("SELECT * FROM pillar_day_targets WHERE day=:day")
+    override suspend fun dayTarget(day: Long): PillarDayTarget?
+
     @Query("SELECT * FROM active_focus WHERE slot=0")
     override suspend fun current(): FocusDraft?
 
@@ -41,16 +46,18 @@ interface FocusDao : FocusRepository {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(session: FocusSession): Long
 
-    @Upsert
-    suspend fun saveDayTarget(target: PillarDayTarget)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    override suspend fun saveDayTarget(target: PillarDayTarget)
 
     @Transaction
     override suspend fun finish(session: FocusSession, target: PillarDayTarget): Boolean {
         if (current()?.token != session.id) return false
-        require(session.durationSec > 0 && session.pages >= 0 && session.day == target.day)
+        require(session.day == target.day && validFocusSession(session.pillar, session.source, session.durationSec, session.pages))
         val inserted = insert(session) != -1L
-        if (inserted) saveDayTarget(target)
-        clearDraft(session.id)
+        if (inserted) {
+            saveDayTarget(target)
+            clearDraft(session.id)
+        }
         return inserted
     }
 }

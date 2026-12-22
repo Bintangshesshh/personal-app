@@ -41,7 +41,7 @@ object StorageModule {
     fun meals(database: LifeDatabase): com.personallife.app.core.data.fitness.MealRepository = database.meals()
 
     @Provides
-    fun workouts(database: LifeDatabase): com.personallife.app.core.data.fitness.WorkoutRepository = database.workouts()
+    fun workouts(local: com.personallife.app.core.data.fitness.RoomWorkouts): com.personallife.app.core.data.fitness.WorkoutRepository = local
 
     @Provides
     fun steps(database: LifeDatabase): com.personallife.app.core.data.fitness.StepsRepository = database.steps()

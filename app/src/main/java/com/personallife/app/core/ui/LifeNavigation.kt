@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -17,6 +20,10 @@ import com.personallife.app.core.designsystem.AppBottomBar
 import com.personallife.app.core.designsystem.LifeTheme
 import com.personallife.app.core.designsystem.lifeDarkMode
 import com.personallife.app.feature.fitness.FitnessScreen
+import com.personallife.app.feature.fitness.Section
+import com.personallife.app.feature.focus.FocusScreen
+import com.personallife.app.feature.focus.PillarViewModel
+import com.personallife.app.core.data.task.Pillar
 import com.personallife.app.feature.home.HomeScreen
 import com.personallife.app.feature.journal.EditorScreen
 import com.personallife.app.feature.journal.JournalScreen
@@ -25,12 +32,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.personallife.app.feature.you.YouScreen
 
 @Composable
-fun LifeNavigation(tasks: TaskViewModel) {
+fun LifeNavigation(tasks: TaskViewModel, pillars: PillarViewModel) {
     val state by tasks.state.collectAsStateWithLifecycle()
     val nav = rememberNavController()
     val current by nav.currentBackStackEntryAsState()
     val route = current?.destination?.route
     val selected = Tab.entries.find { it.route == route?.substringBefore('/') } ?: Tab.HOME
+    var requestedFitness by rememberSaveable { mutableStateOf<Section?>(null) }
     fun open(page: Destination, id: Long? = null) = nav.navigate(page.route(id)) { launchSingleTop = true }
     fun select(tab: Tab) {
         if (tab == selected && route != tab.route) {
@@ -51,7 +59,14 @@ fun LifeNavigation(tasks: TaskViewModel) {
                 modifier = Modifier.padding(insets).consumeWindowInsets(insets),
             ) {
                 composable(Tab.HOME.route) {
-                    HomeScreen(state, tasks::onEvent, { open(Destination.FOCUS, it.id) }) {
+                    HomeScreen(state, tasks::onEvent, { open(Destination.FOCUS, it.id) }, onPillar = { pillar ->
+                        if (pillar == Pillar.OLAHRAGA) {
+                            requestedFitness = Section.WORKOUT
+                            select(Tab.FITNESS)
+                        } else {
+                            nav.navigate("${Destination.FOCUS.path}?pillar=${pillar.name}") { launchSingleTop = true }
+                        }
+                    }, pillarModel = pillars) {
                         tasks.onEvent(TaskEvent.Filter(null, null))
                         tasks.onEvent(TaskEvent.Search(""))
                         tasks.onEvent(TaskEvent.Group(state.upcoming.firstOrNull()?.let(state::groupFor) ?: TaskGroup.TODAY))
@@ -60,7 +75,7 @@ fun LifeNavigation(tasks: TaskViewModel) {
                 }
                 composable(Tab.JOURNAL.route) { JournalScreen { open(Destination.NOTE, it) } }
                 composable(Tab.TASK.route) { TaskScreen(state, tasks::onEvent) { open(Destination.FOCUS, it.id) } }
-                composable(Tab.FITNESS.route) { FitnessScreen(::open) }
+                composable(Tab.FITNESS.route) { FitnessScreen(::open, requestedFitness) { requestedFitness = null } }
                 composable(Tab.YOU.route) { YouScreen(::open) }
                 composable(Destination.NOTE.pattern, arguments = listOf(navArgument("id") {
                     type = NavType.LongType
@@ -71,7 +86,13 @@ fun LifeNavigation(tasks: TaskViewModel) {
                         back = { nav.popBackStack() },
                     )
                 }
-                Destination.entries.filterNot { it == Destination.NOTE }.forEach { page ->
+                composable(Destination.FOCUS.pattern, arguments = listOf(
+                    navArgument("id") { type = NavType.LongType; defaultValue = 0L },
+                    navArgument("pillar") { type = NavType.StringType; defaultValue = Pillar.AKADEMIK.name },
+                )) {
+                    FocusScreen(back = { nav.popBackStack() })
+                }
+                Destination.entries.filterNot { it == Destination.NOTE || it == Destination.FOCUS }.forEach { page ->
                     composable(page.pattern, arguments = listOf(navArgument("id") {
                         type = NavType.LongType
                         defaultValue = 0L

@@ -7,28 +7,46 @@ import com.personallife.app.core.data.focus.FocusSource
 import com.personallife.app.core.data.focus.PillarDayTarget
 import com.personallife.app.core.data.focus.PillarTargets
 import com.personallife.app.core.data.task.Pillar
+import com.personallife.app.core.data.focus.MAX_FOCUS_SECONDS
 import java.time.Instant
 import java.time.ZoneId
 
-data class ClockReading(val elapsedMillis: Long, val wallMillis: Long, val boot: Int)
+data class ClockReading(val elapsedMillis: Long, val wallMillis: Long, val boot: Int, val zone: ZoneId = ZoneId.systemDefault()) {
+    val day: Long get() = Instant.ofEpochMilli(wallMillis).atZone(zone).toLocalDate().toEpochDay()
+}
+
+val FocusDraft.maxMillis: Long get() = (if (source == FocusSource.TIMER) limitSec else MAX_FOCUS_SECONDS) * 1000L
+
+fun FocusDraft.interrupted(now: ClockReading): Boolean = runningSinceElapsed?.let {
+    boot != now.boot || now.elapsedMillis < it || now.elapsedMillis - it > MAX_FOCUS_SECONDS * 1000L
+} ?: false
+
+fun FocusDraft.old(now: ClockReading): Boolean = startedAt != 0L &&
+    (startDay != now.day || now.wallMillis - startedAt > MAX_FOCUS_SECONDS * 1000L)
+
 
 fun FocusDraft.elapsedMillis(now: ClockReading): Long {
     val extra = runningSinceElapsed?.let {
-        if (boot == now.boot && now.elapsedMillis >= it) now.elapsedMillis - it
-        else runningSinceWall?.let { wall -> (now.wallMillis - wall).coerceAtLeast(0L) } ?: 0L
+        if (!interrupted(now)) now.elapsedMillis - it else 0L
     } ?: 0L
-    val elapsed = accumulatedMillis + extra
-    return if (source == FocusSource.TIMER) elapsed.coerceAtMost(limitSec * 1000L) else elapsed
+    return (accumulatedMillis + extra).coerceIn(0L, maxMillis)
 }
 
 fun FocusDraft.pause(now: ClockReading) = copy(
     accumulatedMillis = elapsedMillis(now), runningSinceElapsed = null, runningSinceWall = null,
 )
 
+fun FocusDraft.checkpoint(now: ClockReading): FocusDraft = when {
+    !running -> this
+    interrupted(now) || elapsedMillis(now) >= maxMillis -> pause(now)
+    else -> copy(accumulatedMillis = elapsedMillis(now), runningSinceElapsed = now.elapsedMillis, runningSinceWall = now.wallMillis)
+}
+
 fun FocusDraft.start(now: ClockReading): FocusDraft =
-    if (running || source == FocusSource.MANUAL || (source == FocusSource.TIMER && elapsedMillis(now) >= limitSec * 1000L)) this
+    if (running || source == FocusSource.MANUAL || elapsedMillis(now) >= maxMillis) this
     else copy(
         startedAt = if (startedAt == 0L) now.wallMillis else startedAt,
+        startDay = startDay ?: now.day,
         runningSinceElapsed = now.elapsedMillis, runningSinceWall = now.wallMillis, boot = now.boot,
     )
 
@@ -54,7 +72,6 @@ data class PillarValues(
 fun dailyPillarValues(
     sessions: List<FocusSession>,
     workouts: List<WorkoutWithExercises>,
-    zone: ZoneId,
 ): Map<Long, PillarValues> {
     val days = mutableMapOf<Long, PillarValues>()
     for (session in sessions) {
@@ -67,7 +84,7 @@ fun dailyPillarValues(
         }
     }
     for (workout in workouts) {
-        val day = Instant.ofEpochMilli(workout.session.startedAt).atZone(zone).toLocalDate().toEpochDay()
+        val day = workout.session.day
         val old = days[day] ?: PillarValues()
         days[day] = old.copy(workoutSets = old.workoutSets + workout.exercises.sumOf { it.sets.toLong() })
     }
@@ -92,11 +109,9 @@ fun streak(earned: Set<Long>, today: Long): Streak {
 fun earnedDays(
     days: Map<Long, PillarValues>,
     pastTargets: List<PillarDayTarget>,
-    target: PillarTargets,
-    today: Long,
 ): Set<Long> {
     val targets = pastTargets.associate { it.day to it.targets() }
     return days.filter { (day, value) ->
-        value.reaches(if (day == today) target else targets[day] ?: target)
+        value.reaches(targets[day] ?: PillarTargets())
     }.keys
 }

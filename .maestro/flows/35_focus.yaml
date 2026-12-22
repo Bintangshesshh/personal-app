@@ -1,0 +1,16 @@
+appId: com.personallife.app.debug
+name: Catat fokus dari tombol play
+---
+- runFlow: _common/seed_task_today.yaml
+- tapOn:
+    id: task_focus_.*
+- tapOn:
+    id: focus_manual_log
+- assertVisible:
+    id: timer_minutes
+- tapOn:
+    id: focus_finish
+- tapOn:
+    id: tab_home
+- assertVisible: ".*15/60.*"
+- takeScreenshot: focus_logged

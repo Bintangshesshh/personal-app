@@ -24,10 +24,16 @@ class FocusLogicTest {
         assertEquals(60_000L, resumed.elapsedMillis(now.copy(elapsedMillis = 300_000)))
     }
 
-    @Test fun stopwatchAndRebootUseElapsedTimeAndWallFallback() {
+    @Test fun stopwatchRebootPreservesCheckpointAndCapsDuration() {
         val running = draft.copy(source = FocusSource.STOPWATCH).start(now)
         assertEquals(90_000L, running.elapsedMillis(now.copy(elapsedMillis = 100_000, wallMillis = 0)))
-        assertEquals(25_000L, running.elapsedMillis(ClockReading(5_000, 125_000, 3)))
+        val checkpoint = running.checkpoint(now.copy(elapsedMillis = 35_000))
+        val reboot = ClockReading(5_000, 125_000, 3)
+        assertTrue(checkpoint.interrupted(reboot))
+        assertEquals(25_000L, checkpoint.elapsedMillis(reboot))
+        assertEquals(25_000L, checkpoint.pause(reboot.copy(wallMillis = 0)).accumulatedMillis)
+        assertEquals(MAX_FOCUS_SECONDS * 1000, checkpoint.elapsedMillis(now.copy(elapsedMillis = 35_000 + MAX_FOCUS_SECONDS * 1000)))
+        assertEquals(25_000L, checkpoint.elapsedMillis(now.copy(elapsedMillis = 35_001 + MAX_FOCUS_SECONDS * 1000)))
     }
 
     @Test fun aggregateSecondsBeforeRoundingAndSeparateReadingPagesAndSets() {
@@ -38,14 +44,27 @@ class FocusLogicTest {
         val values = dailyPillarValues(
             listOf(session("a", Pillar.AKADEMIK, 35), session("b", Pillar.AKADEMIK, 40),
                 session("r", Pillar.BACA, 100, 12), session("c", Pillar.CODING, 70)),
-            listOf(WorkoutWithExercises(WorkoutSession(1, instant), listOf(WorkoutExercise(1, 1, "Squat", 4, 10)))),
-            ZoneId.of("UTC"),
+            listOf(WorkoutWithExercises(WorkoutSession(1, instant, day), listOf(WorkoutExercise(1, 1, "Squat", 4, 10)))),
         ).getValue(day)
         assertEquals(1L, values.value(Pillar.AKADEMIK))
         assertEquals(1L, values.value(Pillar.CODING))
         assertEquals(12L, values.value(Pillar.BACA))
         assertEquals(4L, values.value(Pillar.OLAHRAGA))
         assertEquals(4L, values.focusMinutes)
+    }
+
+    @Test fun midnightAndZoneChangeKeepStartDay() {
+        val before = ClockReading(1000, Instant.parse("2026-01-01T23:59:00Z").toEpochMilli(), 2, ZoneId.of("UTC"))
+        val after = before.copy(elapsedMillis = 121000, wallMillis = before.wallMillis + 120000)
+        val running = draft.copy(source = FocusSource.STOPWATCH).start(before)
+        assertEquals(before.day, running.startDay)
+        assertTrue(running.old(after))
+        assertEquals(120000L, running.elapsedMillis(after))
+        val workout = WorkoutSession(1, before.wallMillis, before.day)
+        val values = dailyPillarValues(listOf(FocusSession("cross", Pillar.CODING, null, before.wallMillis, running.startDay!!, 120, FocusSource.STOPWATCH)),
+            listOf(WorkoutWithExercises(workout, listOf(WorkoutExercise(1, 1, "Squat", 10, 10)))))
+        assertEquals(setOf(before.day), values.keys)
+        assertEquals(setOf(before.day), earnedDays(values, listOf(PillarDayTarget(before.day, PillarTargets()), PillarDayTarget(after.day, PillarTargets(workout = 20)))))
     }
 
     @Test fun yesterdayStreakSurvivesUntilEndOfToday() {
@@ -56,6 +75,6 @@ class FocusLogicTest {
         assertEquals(Streak(0, 0), streak(emptySet(), 7))
         val days = mapOf(6L to PillarValues(academicSeconds = 3600), 7L to PillarValues(pages = 15))
         val past = listOf(PillarDayTarget(6, PillarTargets(60, 60, 15, 10)))
-        assertEquals(setOf(6L, 7L), earnedDays(days, past, PillarTargets(90, 60, 15, 10), 7))
+        assertEquals(setOf(6L, 7L), earnedDays(days, past))
     }
 }

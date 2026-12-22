@@ -1,0 +1,24 @@
+# Handoff Builder V3
+
+## Fase fokus (T-034 dan T-035)
+
+- Branch `feat/focus-pillars`, bertumpu pada `feat/task-v3` (PR #9).
+- T-034 sudah dicommit (`2c607ed`). T-035 mencakup timer, stopwatch, input manual, play pada Task/Home, cincin, ringkasan dan koreksi reviewer.
+- Skema Room 7 mempertahankan skema 1–6. Migrasi 6→7 menyimpan hari workout dan draf fokus, serta mengisi snapshot target historis yang belum tersedia dengan target bawaan.
+- Keputusan Builder: snapshot harian pertama berlaku sepanjang hari. Perubahan target berlaku pada hari berikutnya. Timer/stopwatch masuk ke tanggal lokal saat mulai; input manual masuk ke tanggal saat dicatat. Zona waktu lama yang tidak tersedia pada data sebelum skema 7 ditetapkan sekali menggunakan zona perangkat saat migrasi atau restore.
+- Stopwatch maksimal 24 jam, timer/manual 1–240 menit (timer yang dihentikan lebih awal menyimpan detik berjalan). Checkpoint tiap lima detik selama sesi terbuka. Reboot atau jeda monotonic lebih dari 24 jam memulihkan akumulasi terakhir tanpa menghitung waktu mati. Pada pembukaan draf lintas hari atau berbeda tugas/pilar, pengguna memilih sesi lama atau membuang dan memulai baru.
+- Konflik insert gagal menampilkan error dan mempertahankan draf. Menit/halaman yang diketik disimpan ke Room, reset menyinkronkan field. Backup memvalidasi pilar, durasi, halaman dan hari fokus, dan menghapus draf aktif hanya pada restore yang berhasil.
+
+## Verifikasi
+
+Log lokal `build/builder-logs/` (diabaikan Git). Seluruh verifikasi perangkat memakai `emulator-5554`.
+
+- Baseline: `resume-35-focus-retry.log`, `resume-35-stopwatch.log` — kedua flow lama lulus sebelum koreksi. Percobaan manual pertama terganggu peringatan SDK pada redireksi PowerShell; retry lewat `cmd` berhasil.
+- Koreksi: `T035-build.log` — build/unit test lulus. `T035-35_focus.log` — manual dari tombol play lulus, 9 tes Room termasuk rantai migrasi, konflik insert, backup, snapshot, dan skema 7.
+- `T035-35_focus_resume.log`, `T035-35_focus_conflict.log`, `T035-00_smoke.log` ? lulus. Setelah merapikan chip Manual supaya label Stopwatch tidak terpotong, `T035-final-build.log` dan `T035-final-manual.log` juga lulus.
+
+## Lanjutan
+
+- Setelah PR fokus dibuka, lanjutkan `feat/home-v3` dari branch fokus: T-036 insight harian/Bank Insight dan T-037 dashboard, pintasan, Fokus Berikutnya. Ikuti batas tiga PR terbuka dan dependensi pada `docs/tasks/INDEX.md`.
+- T-001/T-002/T-005 masih menunggu pemeriksaan pemilik pada HP. Tidak ada perubahan perangkat fisik.
+- Berkas `personal-life.html` sudah ada sebagai file untracked saat melanjutkan sesi.

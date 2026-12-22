@@ -30,12 +30,13 @@ import com.personallife.app.core.data.you.QuickApp
         StepsDaily::class, LocationPoint::class, QuickApp::class, FavoriteContact::class,
         FocusSession::class, FocusDraft::class, PillarDayTarget::class,
     ],
-    version = 6,
+    version = 7,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4, spec = RemoveMoodMigration::class),
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
+        AutoMigration(from = 6, to = 7, spec = FocusDaysMigration::class),
     ],
     exportSchema = true,
 )
@@ -53,3 +54,18 @@ abstract class LifeDatabase : RoomDatabase() {
 
 @DeleteTable(tableName = "moods")
 class RemoveMoodMigration : AutoMigrationSpec
+
+/** Legacy timestamps have no recorded zone. Resolve their day once at migration. */
+class FocusDaysMigration : AutoMigrationSpec {
+    override fun onPostMigrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("UPDATE workouts SET day = CAST(julianday(date(startedAt / 1000, 'unixepoch', 'localtime')) - 2440587.5 AS INTEGER)")
+        db.execSQL("UPDATE active_focus SET startDay = CAST(julianday(date(startedAt / 1000, 'unixepoch', 'localtime')) - 2440587.5 AS INTEGER) WHERE startedAt != 0")
+        db.execSQL("UPDATE active_focus SET inputMinutes = CASE WHEN limitSec > 0 THEN limitSec / 60 ELSE 25 END, custom = CASE WHEN source = 'TIMER' AND limitSec NOT IN (1500, 3000) THEN 1 ELSE 0 END")
+        backfillPillarTargets(db)
+    }
+}
+
+internal fun backfillPillarTargets(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+    db.execSQL("""INSERT OR IGNORE INTO pillar_day_targets (day, academic, coding, reading, workout)
+        SELECT day, 60, 60, 15, 10 FROM (SELECT day FROM workouts UNION SELECT day FROM focus_sessions)""")
+}

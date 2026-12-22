@@ -1,5 +1,6 @@
 package com.personallife.app.core.data.focus
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -8,6 +9,14 @@ import com.personallife.app.core.data.task.Pillar
 import com.personallife.app.core.data.task.Task
 
 enum class FocusSource { TIMER, STOPWATCH, MANUAL }
+
+const val MAX_FOCUS_SECONDS = 24 * 60 * 60L
+val focusPillars = listOf(Pillar.AKADEMIK, Pillar.CODING, Pillar.BACA)
+
+fun validFocusSession(pillar: Pillar, source: FocusSource, seconds: Long, pages: Int): Boolean =
+    pillar in focusPillars && seconds in 1..(if (source == FocusSource.STOPWATCH) MAX_FOCUS_SECONDS else 240 * 60L) &&
+        (source != FocusSource.MANUAL || seconds % 60L == 0L) && pages in 0..9999 &&
+        (pillar == Pillar.BACA || pages == 0)
 
 @Entity(
     tableName = "focus_sessions",
@@ -45,6 +54,9 @@ data class FocusDraft(
     val boot: Int = 0,
     val pages: Int = 0,
     val completeTask: Boolean = false,
+    val startDay: Long? = null,
+    @ColumnInfo(defaultValue = "25") val inputMinutes: Int = 25,
+    @ColumnInfo(defaultValue = "0") val custom: Boolean = false,
 ) {
     val running: Boolean get() = runningSinceElapsed != null
 }
