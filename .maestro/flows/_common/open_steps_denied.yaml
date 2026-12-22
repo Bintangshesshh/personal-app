@@ -1,0 +1,8 @@
+appId: com.personallife.app.debug
+---
+- runFlow: launch_clean.yaml
+- assertVisible:
+    id: home_screen
+- openLink: "personallife-debug://steps/denied"
+- assertVisible:
+    id: steps_today

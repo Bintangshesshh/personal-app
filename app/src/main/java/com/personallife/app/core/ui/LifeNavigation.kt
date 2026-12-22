@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -34,7 +35,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.personallife.app.feature.you.YouScreen
 
 @Composable
-fun LifeNavigation(tasks: TaskViewModel, pillars: PillarViewModel, home: HomeViewModel) {
+fun LifeNavigation(
+    tasks: TaskViewModel,
+    pillars: PillarViewModel,
+    home: HomeViewModel,
+    openSteps: Boolean = false,
+    onStepsOpened: () -> Unit = {},
+) {
     val state by tasks.state.collectAsStateWithLifecycle()
     val nav = rememberNavController()
     val current by nav.currentBackStackEntryAsState()
@@ -49,6 +56,13 @@ fun LifeNavigation(tasks: TaskViewModel, pillars: PillarViewModel, home: HomeVie
             popUpTo(nav.graph.findStartDestination().id) { saveState = true }
             restoreState = true
             launchSingleTop = true
+        }
+    }
+    LaunchedEffect(openSteps) {
+        if (openSteps) {
+            requestedFitness = Section.ACTIVITY
+            select(Tab.FITNESS)
+            onStepsOpened()
         }
     }
     LifeTheme(darkMode = lifeDarkMode, tab = selected) {

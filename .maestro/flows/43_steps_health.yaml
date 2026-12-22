@@ -1,0 +1,18 @@
+appId: com.personallife.app.debug
+name: Langkah Mi Fitness dan grafik 7 hari
+---
+- runFlow: _common/open_steps_health.yaml
+- assertVisible:
+    id: steps_ring
+- assertVisible: "6.820 langkah"
+- assertVisible: "5,1 km · Hari ini"
+- assertVisible: "Mi Fitness via Health Connect"
+- assertNotVisible:
+    id: fitness_sync
+- tapOn:
+    id: bar_column_0
+- assertVisible: "4.180 langkah"
+- assertVisible:
+    id: bar_column_0
+    selected: true
+- takeScreenshot: steps_health

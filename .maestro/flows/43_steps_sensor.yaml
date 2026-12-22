@@ -1,0 +1,12 @@
+appId: com.personallife.app.debug
+name: Langkah fallback sensor langkah HP
+---
+- runFlow: _common/open_steps_sensor.yaml
+- assertVisible: "5.120 langkah"
+- assertVisible: "Jarak belum tersedia · Hari ini"
+- assertVisible: "Sensor langkah HP"
+- assertVisible: "Health Connect belum tersedia; memakai sensor langkah HP."
+- assertVisible:
+    id: fitness_sync
+- assertVisible: "Sinkronkan sekarang"
+- takeScreenshot: steps_sensor

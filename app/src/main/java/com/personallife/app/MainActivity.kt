@@ -1,5 +1,6 @@
 package com.personallife.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -7,6 +8,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.SideEffect
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,6 +27,11 @@ import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_OPEN_STEPS = "open_steps"
+    }
+
+    private var openSteps by mutableStateOf(false)
     private val viewModel by viewModels<AppViewModel>()
     private val tasks by viewModels<TaskViewModel>()
     private val pillars by viewModels<PillarViewModel>()
@@ -31,6 +39,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        openSteps = intent?.getBooleanExtra(EXTRA_OPEN_STEPS, false) == true
         enableEdgeToEdge()
         setContent {
             Box(Modifier.semantics { testTagsAsResourceId = true }) {
@@ -42,8 +51,19 @@ class MainActivity : ComponentActivity() {
                         isAppearanceLightNavigationBars = !dark
                     }
                 }
-                LifeTheme(dark) { LifeNavigation(tasks, pillars, home) }
+                LifeTheme(dark) { LifeNavigation(tasks, pillars, home, openSteps, ::consumeOpenSteps) }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_STEPS, false)) openSteps = true
+    }
+
+    private fun consumeOpenSteps() {
+        openSteps = false
+        intent?.removeExtra(EXTRA_OPEN_STEPS)
     }
 }
