@@ -1,0 +1,20 @@
+appId: com.personallife.app.debug
+name: Kelola kategori dan tambah aplikasi
+---
+- runFlow: _common/launch_clean.yaml
+- tapOn:
+    id: tab_you
+- tapOn:
+    id: you_apps
+- assertVisible:
+    id: you_apps_screen
+- tapOn:
+    id: you_apps_add
+- assertVisible: "Tambah aplikasi"
+- tapOn:
+    id: you_apps_pick_category_1
+- assertVisible:
+    id: you_apps_search
+- pressKey: Back
+- assertVisible:
+    id: you_apps_screen
