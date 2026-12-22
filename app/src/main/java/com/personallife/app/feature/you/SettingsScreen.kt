@@ -91,7 +91,7 @@ fun SettingsScreen(model: YouViewModel, back: () -> Unit) {
             }
             AppCard {
                 Column(Modifier.fillMaxWidth().padding(Spacing.gap), verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
-                    Text("Panduan baterai Xiaomi", style = MaterialTheme.typography.titleLarge)
+                    Text("Panduan baterai Xiaomi", Modifier.testTag(TestTags.YOU_BATTERY_GUIDE), style = MaterialTheme.typography.titleLarge)
                     Text("Untuk membantu pelacakan lokasi di latar belakang:")
                     Text("1. Aktifkan Autostart untuk Personal Life.")
                     Text("2. Pilih penghemat baterai ‘Tanpa batasan’.")

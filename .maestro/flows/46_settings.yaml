@@ -21,5 +21,11 @@ name: Atur tampilan dan target You
     timeout: 15000
 - assertVisible:
     id: you_target_water
-- assertVisible: "Panduan baterai Xiaomi"
+- scrollUntilVisible:
+    element:
+      id: you_battery_guide
+    direction: DOWN
+    timeout: 15000
+- assertVisible:
+    id: you_battery_guide
 - takeScreenshot: you_settings

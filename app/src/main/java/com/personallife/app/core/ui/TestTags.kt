@@ -211,6 +211,7 @@ object TestTags {
     const val YOU_TARGET_WATER = "you_target_water"
     const val YOU_TARGET_SAVE = "you_target_save"
     const val YOU_PERMISSION_OPEN = "you_permission_open"
+    const val YOU_BATTERY_GUIDE = "you_battery_guide"
     fun youTheme(index: Int) = "you_theme_$index"
     fun youMaterial(index: Int) = "you_material_$index"
     fun youAppAction(action: String, id: Long) = "you_apps_${action}_$id"
