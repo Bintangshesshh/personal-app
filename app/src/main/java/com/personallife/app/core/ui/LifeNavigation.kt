@@ -77,7 +77,7 @@ fun LifeNavigation(tasks: TaskViewModel, pillars: PillarViewModel, home: HomeVie
                 }
                 composable(Tab.JOURNAL.route) { JournalScreen { open(Destination.NOTE, it) } }
                 composable(Tab.TASK.route) { TaskScreen(state, tasks::onEvent) { open(Destination.FOCUS, it.id) } }
-                composable(Tab.FITNESS.route) { FitnessScreen(::open, requestedFitness) { requestedFitness = null } }
+                composable(Tab.FITNESS.route) { FitnessScreen(::open, requestedFitness, pillars) { requestedFitness = null } }
                 composable(Tab.YOU.route) { YouScreen(::open) }
                 composable(Destination.NOTE.pattern, arguments = listOf(navArgument("id") {
                     type = NavType.LongType

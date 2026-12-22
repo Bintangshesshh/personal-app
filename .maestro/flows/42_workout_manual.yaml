@@ -1,0 +1,21 @@
+appId: com.personallife.app.debug
+name: Latihan manual mengisi cincin Olahraga
+---
+- runFlow: _common/open_workout.yaml
+- tapOn:
+    id: workout_manual
+- tapOn:
+    id: exercise_0
+- inputText: Squat
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: workout_save
+    direction: DOWN
+- tapOn:
+    id: workout_save
+- assertVisible: "Hari ini: 3 / 10 set"
+- tapOn:
+    id: tab_home
+- assertVisible: ".*3/10.*"
+- takeScreenshot: workout_home_progress

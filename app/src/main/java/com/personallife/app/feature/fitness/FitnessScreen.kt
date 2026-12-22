@@ -9,10 +9,13 @@ import com.personallife.app.core.ui.DestinationLink
 import com.personallife.app.core.designsystem.LargeTitleScaffold
 import com.personallife.app.core.ui.Tab
 import com.personallife.app.core.ui.TestTags
+import com.personallife.app.feature.focus.PillarViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
-fun FitnessScreen(open: (Destination) -> Unit, requested: Section? = null, consumed: () -> Unit = {}) {
+fun FitnessScreen(open: (Destination) -> Unit, requested: Section? = null, pillarModel: PillarViewModel, consumed: () -> Unit = {}) {
     val tab = Tab.FITNESS
+    val pillars by pillarModel.state.collectAsStateWithLifecycle()
     var section by rememberSaveable { mutableStateOf(Section.WORKOUT) }
     LaunchedEffect(requested) {
         if (requested != null) {
@@ -27,7 +30,7 @@ fun FitnessScreen(open: (Destination) -> Unit, requested: Section? = null, consu
         when (section) {
             Section.ACTIVITY -> DestinationLink(Destination.ROUTE, open)
             Section.NUTRITION -> NutritionScreen()
-            Section.WORKOUT -> DestinationLink(Destination.SESSION, open)
+            Section.WORKOUT -> WorkoutScreen(pillars)
         }
     }
 }
