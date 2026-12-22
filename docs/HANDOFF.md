@@ -17,6 +17,8 @@ Log lokal `build/builder-logs/` (diabaikan Git). Seluruh verifikasi perangkat me
 - Koreksi: `T035-build.log` — build/unit test lulus. `T035-35_focus.log` — manual dari tombol play lulus, 9 tes Room termasuk rantai migrasi, konflik insert, backup, snapshot, dan skema 7.
 - `T035-35_focus_resume.log`, `T035-35_focus_conflict.log`, `T035-00_smoke.log` ? lulus. Setelah merapikan chip Manual supaya label Stopwatch tidak terpotong, `T035-final-build.log` dan `T035-final-manual.log` juga lulus.
 
+- Retest tambahan setelah perubahan chip Manual menemukan modal kadang menghitung posisi dari konten loading pendek. Waktu stopwatch tetap berjalan. `FocusScreen` sekarang membuka sheet setelah Room memuat draf; `T035-sheet-resume.log` lulus (build, 9 tes Room, dan Maestro). `T035-final-other.log` mendokumentasikan regresi sebelum koreksi.
+
 ## Lanjutan
 
 - Setelah PR fokus dibuka, lanjutkan `feat/home-v3` dari branch fokus: T-036 insight harian/Bank Insight dan T-037 dashboard, pintasan, Fokus Berikutnya. Ikuti batas tiga PR terbuka dan dependensi pada `docs/tasks/INDEX.md`.
