@@ -14,10 +14,11 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
     private val tables = listOf(
         "tasks", "tags", "notes", "attachments", "meals", "foods",
         "workouts", "exercises", "steps_daily", "location_points", "quick_apps", "favorite_contacts",
+        "focus_sessions", "pillar_day_targets",
     )
 
     suspend fun export(): String = withContext(Dispatchers.IO) {
-        val root = JSONObject().put("format", 1).put("schema", 5).put("schemaVersion", 5)
+        val root = JSONObject().put("format", 1).put("schema", 6).put("schemaVersion", 6)
         database.runInTransaction {
             val db = database.openHelper.writableDatabase
             for (table in tables) {
@@ -47,11 +48,16 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
     suspend fun restore(json: String) = withContext(Dispatchers.IO) {
         val root = JSONObject(json)
         val schema = root.getInt("schema")
-        require(root.getInt("format") == 1 && schema in 3..5)
+        require(root.getInt("format") == 1 && schema in 3..6)
         require(!root.has("schemaVersion") || root.getInt("schemaVersion") == schema)
+        if (schema < 6) {
+            root.put("focus_sessions", JSONArray())
+            root.put("pillar_day_targets", JSONArray())
+        }
         require(tables.all { root.optJSONArray(it) != null })
         database.runInTransaction {
             val db = database.openHelper.writableDatabase
+            db.execSQL("DELETE FROM active_focus")
             tables.asReversed().forEach { db.execSQL("DELETE FROM $it") }
             tables.forEach { insertRows(db, it, root.getJSONArray(it), schema) }
             db.query("PRAGMA foreign_key_check").use { require(!it.moveToFirst()) }
@@ -87,6 +93,17 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
                 com.personallife.app.core.data.task.Recurrence.valueOf(row.getString("recurrence"))
             }
             if (table == "meals") com.personallife.app.core.data.fitness.MealSlot.valueOf(row.getString("slot"))
+            if (table == "focus_sessions") {
+                require(row.getString("id").isNotBlank() && row.getLong("durationSec") > 0)
+                require(row.getInt("pages") >= 0)
+                com.personallife.app.core.data.task.Pillar.valueOf(row.getString("pillar"))
+                com.personallife.app.core.data.focus.FocusSource.valueOf(row.getString("source"))
+            }
+            if (table == "pillar_day_targets") {
+                com.personallife.app.core.data.focus.PillarTargets(
+                    row.getInt("academic"), row.getInt("coding"), row.getInt("reading"), row.getInt("workout"),
+                )
+            }
             if (table == "steps_daily") com.personallife.app.core.data.fitness.StepSource.valueOf(row.getString("source"))
             if (table == "favorite_contacts") com.personallife.app.core.data.you.Messenger.valueOf(row.getString("messenger"))
             val values = columns.map { key -> row.get(key).takeUnless { it === JSONObject.NULL } }

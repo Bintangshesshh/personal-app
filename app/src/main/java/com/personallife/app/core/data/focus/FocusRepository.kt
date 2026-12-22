@@ -1,0 +1,56 @@
+package com.personallife.app.core.data.focus
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+interface FocusRepository {
+    fun sessions(): Flow<List<FocusSession>>
+    fun active(): Flow<FocusDraft?>
+    fun dayTargets(): Flow<List<PillarDayTarget>>
+    suspend fun current(): FocusDraft?
+    suspend fun saveDraft(draft: FocusDraft)
+    suspend fun clearDraft(token: String)
+    suspend fun finish(session: FocusSession, target: PillarDayTarget): Boolean
+}
+
+@Dao
+interface FocusDao : FocusRepository {
+    @Query("SELECT * FROM focus_sessions ORDER BY startedAt DESC, id DESC")
+    override fun sessions(): Flow<List<FocusSession>>
+
+    @Query("SELECT * FROM active_focus WHERE slot=0")
+    override fun active(): Flow<FocusDraft?>
+
+    @Query("SELECT * FROM pillar_day_targets ORDER BY day")
+    override fun dayTargets(): Flow<List<PillarDayTarget>>
+
+    @Query("SELECT * FROM active_focus WHERE slot=0")
+    override suspend fun current(): FocusDraft?
+
+    @Upsert
+    override suspend fun saveDraft(draft: FocusDraft)
+
+    @Query("DELETE FROM active_focus WHERE slot=0 AND token=:token")
+    override suspend fun clearDraft(token: String)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(session: FocusSession): Long
+
+    @Upsert
+    suspend fun saveDayTarget(target: PillarDayTarget)
+
+    @Transaction
+    override suspend fun finish(session: FocusSession, target: PillarDayTarget): Boolean {
+        if (current()?.token != session.id) return false
+        require(session.durationSec > 0 && session.pages >= 0 && session.day == target.day)
+        val inserted = insert(session) != -1L
+        if (inserted) saveDayTarget(target)
+        clearDraft(session.id)
+        return inserted
+    }
+}

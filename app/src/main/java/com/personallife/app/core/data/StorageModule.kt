@@ -12,6 +12,7 @@ import com.personallife.app.core.data.task.RoomTasks
 import com.personallife.app.core.data.task.TaskRepository
 import com.personallife.app.core.data.you.LocalSettings
 import com.personallife.app.core.data.you.SettingsRepository
+import com.personallife.app.core.data.focus.FocusRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -32,6 +33,9 @@ object StorageModule {
 
     @Provides
     fun notes(database: LifeDatabase): com.personallife.app.core.data.journal.NoteRepository = database.notes()
+
+    @Provides
+    fun focus(database: LifeDatabase): FocusRepository = database.focus()
 
     @Provides
     fun meals(database: LifeDatabase): com.personallife.app.core.data.fitness.MealRepository = database.meals()

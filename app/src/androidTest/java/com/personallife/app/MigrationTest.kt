@@ -82,4 +82,26 @@ class MigrationTest {
             }
         }
     }
+
+    @Test fun focusTablesAreAddedWithoutChangingTasks() {
+        val file = "focus-migration.db"
+        helper.createDatabase(file, 5).apply {
+            execSQL("INSERT INTO tasks (id, title, dueDay, minute, category, priority, notes, recurrence, completed, isMit, pillar) VALUES (7, 'Fokus', 20000, 600, 'CODING', 'MEDIUM', '', 'NONE', 0, 1, 'CODING')")
+            close()
+        }
+        helper.runMigrationsAndValidate(file, 6, true).use { db ->
+            db.query("SELECT title, isMit, pillar FROM tasks WHERE id=7").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("Fokus", it.getString(0))
+                assertEquals(1, it.getInt(1))
+                assertEquals("CODING", it.getString(2))
+            }
+            for (table in listOf("focus_sessions", "active_focus", "pillar_day_targets")) {
+                db.query("SELECT count(*) FROM $table").use {
+                    assertTrue(it.moveToFirst())
+                    assertEquals(0, it.getInt(0))
+                }
+            }
+        }
+    }
 }

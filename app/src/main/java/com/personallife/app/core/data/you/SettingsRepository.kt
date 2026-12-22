@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import com.personallife.app.core.data.focus.PillarTargets
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -33,10 +34,12 @@ interface SettingsRepository {
     val profile: Flow<Profile>
     val intervalSeconds: Flow<Int>
     val backup: Flow<BackupSettings>
+    val pillarTargets: Flow<PillarTargets>
     suspend fun setProfile(profile: Profile)
     suspend fun setInterval(seconds: Int)
     suspend fun setBackup(settings: BackupSettings)
     suspend fun setTheme(mode: ThemeMode)
+    suspend fun setPillarTargets(targets: PillarTargets)
 }
 
 class LocalSettings @Inject constructor(
@@ -50,6 +53,10 @@ class LocalSettings @Inject constructor(
     private val interval = intPreferencesKey("interval_seconds")
     private val folder = stringPreferencesKey("backup_folder")
     private val lastBackup = longPreferencesKey("last_backup")
+    private val academicTarget = intPreferencesKey("target_academic_minutes")
+    private val codingTarget = intPreferencesKey("target_coding_minutes")
+    private val readingTarget = intPreferencesKey("target_reading_pages")
+    private val workoutTarget = intPreferencesKey("target_workout_sets")
     private val data = store.data.catch { error ->
         if (error is IOException) emit(emptyPreferences()) else throw error
     }
@@ -57,6 +64,23 @@ class LocalSettings @Inject constructor(
     override val profile = data.map { Profile(it[name].orEmpty(), it[steps] ?: 10_000, it[calories] ?: 2_000) }
     override val intervalSeconds = data.map { it[interval] ?: 30 }
     override val backup = data.map { BackupSettings(it[folder], it[lastBackup]) }
+    override val pillarTargets = data.map { prefs ->
+        PillarTargets(
+            prefs[academicTarget]?.takeIf { it in 1..9999 } ?: 60,
+            prefs[codingTarget]?.takeIf { it in 1..9999 } ?: 60,
+            prefs[readingTarget]?.takeIf { it in 1..9999 } ?: 15,
+            prefs[workoutTarget]?.takeIf { it in 1..9999 } ?: 10,
+        )
+    }
+
+    override suspend fun setPillarTargets(targets: PillarTargets) {
+        store.edit {
+            it[academicTarget] = targets.academic
+            it[codingTarget] = targets.coding
+            it[readingTarget] = targets.reading
+            it[workoutTarget] = targets.workout
+        }
+    }
 
     override suspend fun setProfile(profile: Profile) {
         require(profile.steps > 0 && profile.calories > 0)
