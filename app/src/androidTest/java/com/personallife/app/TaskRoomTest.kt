@@ -29,7 +29,7 @@ class TaskRoomTest {
             val backup = BackupJson(db)
             val text = backup.export()
             val current = org.json.JSONObject(text)
-            assertEquals(7, current.getInt("schemaVersion"))
+            assertEquals(8, current.getInt("schemaVersion"))
             assertFalse(current.has("moods"))
             val legacy = org.json.JSONObject(text).put("schema", 3)
             legacy.remove("schemaVersion")
@@ -37,6 +37,7 @@ class TaskRoomTest {
             for (i in 0 until legacyTasks.length()) {
                 legacyTasks.getJSONObject(i).remove("isMit")
                 legacyTasks.getJSONObject(i).remove("pillar")
+                legacyTasks.getJSONObject(i).remove("insightId")
             }
             legacy.put("moods", org.json.JSONArray().put(org.json.JSONObject().put("day", 20000).put("level", 4)))
             tasks.transition(id, false, now)

@@ -162,4 +162,24 @@ class MigrationTest {
             }
         }
     }
+
+    @Test fun insightMigrationRetainsLegacyNotesAndTasks() {
+        val file = "insight-migration.db"
+        helper.createDatabase(file, 7).apply {
+            execSQL("INSERT INTO notes (id,title,body,updatedAt,pinned,tagId) VALUES (1,'Lama','Isi',100,1,NULL)")
+            execSQL("INSERT INTO tasks (id,title,dueDay,minute,category,priority,notes,recurrence,completed,isMit,pillar) VALUES (1,'Lama',20000,600,'CODING','MEDIUM','','NONE',0,1,'CODING')")
+            close()
+        }
+        helper.runMigrationsAndValidate(file, 8, true).use { db ->
+            for (table in listOf("notes", "tasks")) db.query("SELECT title, insightId FROM $table").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("Lama", it.getString(0))
+                assertTrue(it.isNull(1))
+            }
+            db.query("SELECT count(*) FROM insight_states").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(0, it.getInt(0))
+            }
+        }
+    }
 }

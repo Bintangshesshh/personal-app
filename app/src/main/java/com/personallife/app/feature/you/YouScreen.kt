@@ -19,7 +19,7 @@ fun YouScreen(open: (Destination) -> Unit) {
     val context = LocalContext.current
     val probe = Intent().setClassName(context, "com.personallife.app.probe.ProbeActivity")
     LargeTitleScaffold(tab.label, TestTags.screen(tab)) {
-        listOf(Destination.CHAT, Destination.APPS, Destination.SETTINGS).forEach { DestinationLink(it, open) }
+        listOf(Destination.BANK_INSIGHT, Destination.CHAT, Destination.APPS, Destination.SETTINGS).forEach { DestinationLink(it, open) }
         if (probe.resolveActivityInfo(context.packageManager, 0) != null) {
             TextButton({ context.startActivity(probe) }, Modifier.testTag(TestTags.PROBE)) {
                 Text("Uji Xiaomi")

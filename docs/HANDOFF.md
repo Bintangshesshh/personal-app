@@ -24,3 +24,9 @@ Log lokal `build/builder-logs/` (diabaikan Git). Seluruh verifikasi perangkat me
 - Setelah PR fokus dibuka, lanjutkan `feat/home-v3` dari branch fokus: T-036 insight harian/Bank Insight dan T-037 dashboard, pintasan, Fokus Berikutnya. Ikuti batas tiga PR terbuka dan dependensi pada `docs/tasks/INDEX.md`.
 - T-001/T-002/T-005 masih menunggu pemeriksaan pemilik pada HP. Tidak ada perubahan perangkat fisik.
 - Berkas `personal-life.html` sudah ada sebagai file untracked saat melanjutkan sesi.
+
+## Home V3
+
+- PR #9 dan #10 MERGED pada 22 Desember 2026. PR #10 menggabungkan `0d64a20`; patch modal `2aa114b` ikut branch Home. Ulang `T035-sheet-repeat.log` lulus 3/3 flow (manual, resume, konflik).
+- T-036: 40 insight dari desain sebagai aset JSON, schema 8 (ID insight unik pada Note, state favorit/penanda, ID sumber pada Task), Daily Insight dengan panah/geser, Bank Insight (pencarian, kategori, favorit, tersimpan), aksi tugas idempoten per tanggal, dan pemulihan backup. Build/unit serta 11 tes Room lulus. Screenshot bank menunjukkan favorit dan catatan tersimpan. Selector Maestro disesuaikan dengan struktur Button Compose (teks anak); ulang tercatat di `T036-final-maestro.log`.
+- T-037 berikutnya merapikan dashboard, pintasan dan Fokus Berikutnya.

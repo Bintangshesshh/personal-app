@@ -1,0 +1,19 @@
+appId: com.personallife.app.debug
+name: Insight harian, favorit dan Bank Insight
+---
+- runFlow: _common/launch_clean.yaml
+- tapOn:
+    id: home_insight_next
+- tapOn:
+    id: home_insight_favorite
+- tapOn:
+    id: home_insight_save
+- tapOn:
+    id: home_bank
+- tapOn:
+    id: bank_favorites
+- assertVisible:
+    text: Tersimpan
+    childOf:
+      id: bank_save_.*
+- takeScreenshot: insight_bank

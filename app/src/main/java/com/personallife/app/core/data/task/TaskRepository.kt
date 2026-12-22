@@ -46,7 +46,7 @@ fun Task.successor(now: LocalDateTime): Task? {
     }
     return copy(
         id = 0, dueDay = next.toLocalDate().toEpochDay(), completed = false,
-        anchorDay = if (recurrence == Recurrence.MONTHLY) anchor else null, generatedFrom = id,
+        anchorDay = if (recurrence == Recurrence.MONTHLY) anchor else null, generatedFrom = id, insightId = null,
     )
 }
 

@@ -28,6 +28,7 @@ enum class Symbol(val codePoint: Int) {
     AUTO_STORIES(0xE666),
     BACKSPACE(0xE14A),
     BACKUP(0xE864),
+    BOOKMARK(0xE866),
     BATTERY_SAVER(0xEFDE),
     CALENDAR_MONTH(0xEBCC),
     CANCEL(0xE888),

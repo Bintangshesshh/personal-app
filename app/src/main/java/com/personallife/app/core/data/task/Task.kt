@@ -32,6 +32,7 @@ data class Task(
     val generatedFrom: Long? = null,
     @ColumnInfo(defaultValue = "0") val isMit: Boolean = false,
     @ColumnInfo(defaultValue = "'NONE'") val pillar: Pillar = Pillar.NONE,
+    val insightId: Int? = null,
 ) {
     init {
         require(title.isNotBlank() && title.length <= 150)

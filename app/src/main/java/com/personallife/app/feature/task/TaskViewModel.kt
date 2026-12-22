@@ -51,6 +51,7 @@ data class Draft(
         generatedFrom = original?.generatedFrom,
         isMit = isMit,
         pillar = pillar,
+        insightId = original?.insightId,
     )
 }
 

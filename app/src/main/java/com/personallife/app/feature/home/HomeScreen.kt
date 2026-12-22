@@ -35,9 +35,13 @@ fun HomeScreen(
     onFocus: (com.personallife.app.core.data.task.Task) -> Unit,
     onPillar: (Pillar) -> Unit,
     pillarModel: PillarViewModel = hiltViewModel(),
+    homeModel: HomeViewModel,
+    openBank: () -> Unit,
     allTasks: () -> Unit,
 ) {
     val pillars by pillarModel.state.collectAsStateWithLifecycle()
+    val insight by homeModel.state.collectAsStateWithLifecycle()
+    InsightNotice(homeModel, insight.message)
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     var input by remember { mutableStateOf(state.quick) }
@@ -47,6 +51,8 @@ fun HomeScreen(
     val colors = MaterialTheme.colorScheme
     LargeTitleScaffold("Home", TestTags.screen(Tab.HOME)) {
         Column(Modifier.imePadding().verticalScroll(rememberScrollState())) {
+            DailyInsight(insight, homeModel, openBank)
+            Spacer(Modifier.height(Spacing.gap))
             PillarOverview(pillars, onPillar)
             Spacer(Modifier.height(Spacing.gap))
             AppCard {

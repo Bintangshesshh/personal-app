@@ -42,6 +42,9 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE id = :id")
     suspend fun find(id: Long): Task?
 
+    @Query("SELECT * FROM tasks WHERE insightId=:insightId AND dueDay=:day LIMIT 1")
+    suspend fun byInsight(insightId: Int, day: Long): Task?
+
     @Upsert
     suspend fun save(task: Task): Long
 

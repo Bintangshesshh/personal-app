@@ -38,6 +38,9 @@ object StorageModule {
     fun focus(database: LifeDatabase): FocusRepository = database.focus()
 
     @Provides
+    fun insights(local: com.personallife.app.core.data.insight.RoomInsights): com.personallife.app.core.data.insight.InsightRepository = local
+
+    @Provides
     fun meals(database: LifeDatabase): com.personallife.app.core.data.fitness.MealRepository = database.meals()
 
     @Provides
