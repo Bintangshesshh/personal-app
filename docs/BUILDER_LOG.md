@@ -21,3 +21,10 @@
 - PR #16 dibuka: V3 Apps, Chat, dan Pengaturan You (T-045–T-047), ke main. Status ketiga tugas `in-review`.
 - T-041/T-042/T-043 ditandai done dari status PR #14/#15 MERGED. T-044 tetap needs-device-check.
 - Tidak ada peringatan kuota; PR terbuka saat PR #16 dibuat: 0 sebelum pembukaan, 1 sesudahnya.
+
+## 2026-12-22 — T-048 rilis
+
+- T-048 panduan rilis/CI tag selesai; workflow existing diperiksa, parse YAML valid. `actionlint` tidak ada lokal.
+- `assembleDebug testDebugUnitTest` dan smoke lulus; 20 tes Room, 52 flow YAML valid.
+- PR #17 dibuka ke main, bertingkat di atas PR #16. PR terbuka 2/3. Tidak dibuat tag/release karena itu menunggu pemilik.
+- T-049 adalah satu-satunya tugas rilis tersisa dan `[DEVICE-ONLY]`.

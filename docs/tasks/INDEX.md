@@ -58,7 +58,7 @@ PR #1–#4 sudah MERGED. T-019 selesai secara historis dan digantikan oleh T-029
 | T-045 | Bangun Apps dan Chat | you-v3 | `feat/you-v3` | T-043 | in-review | — |
 | T-046 | Bangun profil, tampilan dan panduan izin | you-v3 | `feat/you-v3` | T-045 | in-review | — |
 | T-047 | Ekspor dan impor JSON tervalidasi | you-v3 | `feat/you-v3` | T-046 | in-review | — |
-| T-048 | Siapkan rilis signed dan CI tag | release | `chore/release` | T-047 | todo | — |
+| T-048 | Siapkan rilis signed dan CI tag | release | `chore/release` | T-047 | in-review | — |
 | T-049 | Uji pengingat Task di HP | release | `chore/release` | T-048 | needs-device-check | [DEVICE-ONLY] |
 
 ### Kontrak tugas V3
