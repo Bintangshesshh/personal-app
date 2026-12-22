@@ -132,7 +132,7 @@ class EditorSaveTest {
     }
 
     @Test fun reopenExistingNoteUpdatesWithoutDuplication() = editorTest {
-        val repo = FakeNoteRepository(listOf(Note(7, "Lama", "Isi", 1)))
+        val repo = FakeNoteRepository(listOf(Note(7, "Lama", "Isi", 1, insightId = 5)))
         val first = model(repo, 7)
         runCurrent()
         assertEquals("Lama", first.state.value.note.title)
@@ -142,6 +142,7 @@ class EditorSaveTest {
         advanceUntilIdle()
         assertEquals(1, repo.notes.value.size)
         assertEquals(7L, repo.notes.value.single().id)
+        assertEquals(5, repo.notes.value.single().insightId)
         first.viewModelScope.cancel()
 
         val second = model(repo, 7)

@@ -8,6 +8,7 @@ data class JournalUiState(
     val filter: Long? = null,
     val query: String = "",
     val error: String? = null,
+    val previews: Map<Long, Attachment> = emptyMap(),
 )
 
 sealed interface JournalEvent {
@@ -18,6 +19,7 @@ sealed interface JournalEvent {
 
 data class EditorUiState(
     val note: Note,
+    val loading: Boolean = false,
     val attachments: List<Attachment> = emptyList(),
     val tags: List<Tag> = emptyList(),
     val saving: Boolean = false,

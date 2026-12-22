@@ -33,11 +33,20 @@ object TestTags {
     const val JOURNAL_SEARCH = "journal_search"
     const val JOURNAL_EMPTY = "journal_empty"
     const val JOURNAL_LIST = "journal_list"
-    const val JOURNAL_TAG_ALL = "journal_tag_all"
+    const val JOURNAL_TAG_ALL = "jtag_0"
+    const val JOURNAL_SEARCH_CLEAR = "journal_search_clear"
+    const val JOURNAL_FILTER = "journal_filter"
+    const val JOURNAL_FILTER_APPLY = "journal_filter_apply"
     const val JOURNAL_PINNED = "journal_pinned"
     private fun tagSlug(name: String) = if (name.equals("Ide", ignoreCase = true)) "idea" else name.lowercase()
-    fun journalTag(id: Long, name: String) =
-        if (name.equals("Ide", ignoreCase = true)) "journal_tag_idea" else "journal_tag_$id"
+    fun journalTag(id: Long, name: String) = when (name.lowercase()) {
+        "akademik" -> "jtag_1"
+        "coding" -> "jtag_2"
+        "baca" -> "jtag_3"
+        "insight" -> "jtag_4"
+        "ide" -> "journal_tag_idea"
+        else -> "journal_tag_$id"
+    }
     fun journalRow(id: Long) = "journal_row_$id"
     const val EDITOR_TITLE = "editor_title"
     const val EDITOR_BODY = "editor_body"

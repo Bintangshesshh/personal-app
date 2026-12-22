@@ -73,5 +73,6 @@ object StorageModule {
     @Singleton
     fun database(@ApplicationContext context: Context): LifeDatabase =
         Room.databaseBuilder(context, LifeDatabase::class.java, "personal-life.db")
+            .addCallback(com.personallife.app.core.data.journal.JournalDefaults)
             .build()
 }

@@ -32,7 +32,7 @@ class EditorViewModel @Inject constructor(
 ) : ViewModel() {
     private val noteId: Long = savedStateHandle.get<Long>("id") ?: 0L
     private val ui = MutableStateFlow(
-        EditorUiState(note = Note(title = "", body = "", updatedAt = System.currentTimeMillis())),
+        EditorUiState(note = Note(title = "", body = "", updatedAt = System.currentTimeMillis()), loading = noteId != 0L),
     )
     val state: StateFlow<EditorUiState> = ui.asStateFlow()
     @Inject lateinit var photos: PhotoStore
@@ -62,12 +62,14 @@ class EditorViewModel @Inject constructor(
         viewModelScope.launch {
             if (noteId != 0L) {
                 val found = notes.find(noteId)
-                if (found != null && pending == null) ui.update { it.copy(note = found) }
+                if (found != null && pending == null) ui.update { it.copy(note = found, loading = false) }
+                else if (found == null) ui.update { it.copy(error = "Catatan tidak ditemukan.") }
             }
         }
     }
 
     fun onEvent(event: EditorEvent) {
+        if (ui.value.loading) return
         when (event) {
             is EditorEvent.Change -> stage(event.note)
             is EditorEvent.Pin -> stage(ui.value.note.copy(pinned = event.pinned))

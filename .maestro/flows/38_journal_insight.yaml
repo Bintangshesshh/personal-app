@@ -1,0 +1,15 @@
+appId: com.personallife.app.debug
+name: Simpan insight dan lihat sumber di Jurnal
+---
+- runFlow: _common/launch_clean.yaml
+- tapOn:
+    id: home_insight_save
+- tapOn:
+    id: tab_journal
+- tapOn:
+    id: jtag_4
+- assertVisible: "Sumber: Insight"
+- tapOn:
+    id: journal_row_.*
+- assertVisible: "Sumber: Insight"
+- takeScreenshot: journal_insight_source

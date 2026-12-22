@@ -35,16 +35,18 @@ internal fun matches(note: Note, tagName: String, query: String): Boolean {
 
 @HiltViewModel
 class JournalViewModel @Inject constructor(private val notes: NoteRepository) : ViewModel() {
+    @Inject lateinit var photos: PhotoStore
     private val query = MutableStateFlow("")
     private val filter = MutableStateFlow<Long?>(null)
 
     val state: StateFlow<JournalUiState> =
-        combine(notes.observe(), notes.tags(), query, filter) { list, tags, text, tagId ->
+        combine(notes.observe(), notes.tags(), query, filter, notes.attachmentPreviews()) { list, tags, text, tagId, previews ->
             JournalUiState(
                 notes = visibleNotes(list, tags.associate { it.id to it.name }, text, tagId),
                 tags = tags,
                 filter = tagId,
                 query = text,
+                previews = previews.associateBy { it.noteId },
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), JournalUiState())
 

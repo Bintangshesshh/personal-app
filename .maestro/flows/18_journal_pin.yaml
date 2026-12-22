@@ -15,11 +15,11 @@ name: Kelola pin, tag dan hapus catatan
 - tapOn:
     id: editor_tag
 - tapOn:
-    id: editor_tag_idea
+    id: editor_tag_coding
 - tapOn:
     id: editor_back
 - tapOn:
-    id: journal_tag_idea
+    id: jtag_2
 - assertVisible:
     id: journal_pinned
 - tapOn:
