@@ -6,6 +6,9 @@ import androidx.room.DeleteTable
 import androidx.room.migration.AutoMigrationSpec
 import androidx.room.RoomDatabase
 import com.personallife.app.core.data.fitness.Food
+import com.personallife.app.core.data.fitness.FoodFavorite
+import com.personallife.app.core.data.fitness.WaterLog
+import com.personallife.app.core.data.fitness.suggestFoodTags
 import com.personallife.app.core.data.fitness.LocationPoint
 import com.personallife.app.core.data.fitness.MealEntry
 import com.personallife.app.core.data.fitness.StepsDaily
@@ -29,10 +32,11 @@ import com.personallife.app.core.data.you.QuickApp
     entities = [
         Task::class, Note::class, Tag::class, Attachment::class,
         MealEntry::class, Food::class, WorkoutSession::class, WorkoutExercise::class,
+        WaterLog::class, FoodFavorite::class,
         StepsDaily::class, LocationPoint::class, QuickApp::class, FavoriteContact::class,
         FocusSession::class, FocusDraft::class, PillarDayTarget::class, InsightState::class,
     ],
-    version = 9,
+    version = 10,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4, spec = RemoveMoodMigration::class),
@@ -41,6 +45,7 @@ import com.personallife.app.core.data.you.QuickApp
         AutoMigration(from = 6, to = 7, spec = FocusDaysMigration::class),
         AutoMigration(from = 7, to = 8),
         AutoMigration(from = 8, to = 9),
+        AutoMigration(from = 9, to = 10, spec = NutritionMigration::class),
     ],
     exportSchema = true,
 )
@@ -73,4 +78,15 @@ class FocusDaysMigration : AutoMigrationSpec {
 internal fun backfillPillarTargets(db: androidx.sqlite.db.SupportSQLiteDatabase) {
     db.execSQL("""INSERT OR IGNORE INTO pillar_day_targets (day, academic, coding, reading, workout)
         SELECT day, 60, 60, 15, 10 FROM (SELECT day FROM workouts UNION SELECT day FROM focus_sessions)""")
+}
+
+class NutritionMigration : AutoMigrationSpec {
+    override fun onPostMigrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("UPDATE foods SET minute = (SELECT minute FROM meals WHERE meals.id=foods.mealId)")
+        db.query("SELECT id, description FROM foods").use { cursor ->
+            while (cursor.moveToNext()) {
+                db.execSQL("UPDATE foods SET tags=? WHERE id=?", arrayOf(suggestFoodTags(cursor.getString(1)), cursor.getLong(0)))
+            }
+        }
+    }
 }

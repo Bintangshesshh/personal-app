@@ -29,7 +29,7 @@ class TaskRoomTest {
             val backup = BackupJson(db)
             val text = backup.export()
             val current = org.json.JSONObject(text)
-            assertEquals(9, current.getInt("schemaVersion"))
+            assertEquals(10, current.getInt("schemaVersion"))
             assertFalse(current.has("moods"))
             val legacy = org.json.JSONObject(text).put("schema", 3)
             legacy.remove("schemaVersion")

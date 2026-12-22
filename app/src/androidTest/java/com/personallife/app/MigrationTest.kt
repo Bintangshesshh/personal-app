@@ -201,4 +201,24 @@ class MigrationTest {
             }
         }
     }
+
+    @Test fun nutritionMigrationBackfillsOldFoodTimeAndTags() {
+        val file = "nutrition-migration.db"
+        helper.createDatabase(file, 9).apply {
+            execSQL("INSERT INTO meals (id,day,slot,minute,skipped) VALUES (1,20000,'MORNING',470,0)")
+            execSQL("INSERT INTO foods (id,mealId,description,calories) VALUES (1,1,'Ayam dan bayam',250)")
+            close()
+        }
+        helper.runMigrationsAndValidate(file, 10, true).use { db ->
+            db.query("SELECT description,calories,minute,tags,portion FROM foods").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("Ayam dan bayam", it.getString(0))
+                assertEquals(250, it.getInt(1))
+                assertEquals(470, it.getInt(2))
+                assertEquals(3, it.getInt(3))
+                assertTrue(it.isNull(4))
+            }
+            db.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
+        }
+    }
 }
