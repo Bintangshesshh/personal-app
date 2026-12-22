@@ -38,6 +38,7 @@
 - Verifikasi awal review: `47_backup` lulus dengan 21 tes Room dan flow 1/1; `00_smoke` lulus 1/1. Verifikasi pasca-commit untuk keduanya juga lulus (21 tes Room, 52 YAML valid, Maestro masing-masing 1/1). Run pertama setelah hardening foto menemukan cleanup mengasumsikan `filesDir`; diperbaiki di `5861bc5`, build/unit lulus, dan retry lulus.
 - `assembleRelease` tanpa signing/version env gagal pada guard `packageRelease` seperti diharapkan; task compile dan lint sebelumnya berjalan. Log lokal lengkap ada di `build/builder-logs/review-release-guard.log`.
 - Flow verify penuh dari pemilik tidak memiliki kegagalan tambahan selain temuan reviewer. Flow baru syntax-only: tidak ada.
-- PR #18 dibuka ke `main`; dua run CI debug tercatat `IN_PROGRESS` saat handoff.
+- PR #18 dibuka ke `main`; dua run CI debug lulus, release dilewati karena tidak ada tag.
 - Tambahan validasi pra-hapus: setiap row diproses melalui validator insert pada TEMP shadow tables, lalu tabel TEMP di-rollback/dihapus sebelum transaksi penggantian data utama.
-- Retry `47_backup` pasca-validasi pra-hapus sekali gagal pada cold start emulator: hierarchy berisi System UI, MainActivity baru mendapat frame setelah ~35 detik dan Maestro timeout saat mencari `tab_you`. Flow diberi `extendedWaitUntil` 45 detik sebelum tab pertama (asersi tetap sama); syntax lulus dan build/unit test lulus. Retry Maestro masih berjalan.
+- Retry `47_backup` pasca-validasi pra-hapus sekali gagal pada cold start emulator: hierarchy berisi System UI, MainActivity baru mendapat frame setelah ~35 detik dan Maestro timeout saat mencari `tab_you`. Flow diberi `extendedWaitUntil` 45 detik sebelum tab pertama (asersi tetap sama); syntax/build-unit lulus, retry `47_backup` lulus 1/1.
+- Setelah perubahan terakhir, `47_backup` lulus dengan 21 tes Room, 52 YAML valid, Maestro 1/1. `00_smoke` lulus dengan hasil yang sama. Release guard tanpa env menolak build pada `packageRelease` seperti diharapkan.
