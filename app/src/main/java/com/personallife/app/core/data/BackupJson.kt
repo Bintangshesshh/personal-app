@@ -1,12 +1,18 @@
 package com.personallife.app.core.data
 
 import android.database.Cursor
+import android.content.Context
+import android.graphics.BitmapFactory
+import android.util.Base64
+import dagger.hilt.android.qualifiers.ApplicationContext
 import com.personallife.app.core.data.focus.FocusSource
 import com.personallife.app.core.data.focus.validFocusSession
 import com.personallife.app.core.data.task.Pillar
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.io.File
+import java.io.ByteArrayInputStream
 import androidx.sqlite.db.SupportSQLiteDatabase
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -15,7 +21,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Internal database layer. Only restore files selected and confirmed by the owner. */
-class BackupJson @Inject constructor(private val database: LifeDatabase) {
+class BackupJson private constructor(private val database: LifeDatabase, private val filesDir: File?) {
+    @Inject constructor(database: LifeDatabase, @ApplicationContext context: Context) : this(database, context.filesDir)
+    constructor(database: LifeDatabase) : this(database, null)
     // Parent tables first. No identifiers or SQL are accepted from the file.
     private val tables = listOf(
         "tasks", "tags", "notes", "attachments", "meals", "foods",
@@ -23,8 +31,9 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
         "focus_sessions", "pillar_day_targets", "insight_states", "water_logs", "food_favorites",
     )
 
-    suspend fun export(): String = withContext(Dispatchers.IO) {
+    suspend fun export(settings: JSONObject? = null): String = withContext(Dispatchers.IO) {
         val root = JSONObject().put("format", 1).put("schema", 11).put("schemaVersion", 11)
+        settings?.let { root.put("settings", it) }
         database.runInTransaction {
             val db = database.openHelper.writableDatabase
             for (table in tables) {
@@ -48,10 +57,21 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
                 root.put(table, rows)
             }
         }
+        val imageFiles = JSONObject()
+        val attachmentRows = root.getJSONArray("attachments")
+        if (attachmentRows.length() > 0 && filesDir != null) {
+            for (index in 0 until attachmentRows.length()) {
+                val path = attachmentRows.getJSONObject(index).getString("relativePath")
+                val file = resolvePhoto(path) ?: error("Berkas lampiran tidak tersedia")
+                require(file.isFile && file.length() in 1..(32L * 1024 * 1024))
+                imageFiles.put(path, Base64.encodeToString(file.readBytes(), Base64.NO_WRAP))
+            }
+            root.put("attachmentFiles", imageFiles)
+        }
         root.toString()
     }
 
-    suspend fun restore(json: String) = withContext(Dispatchers.IO) {
+    suspend fun restore(json: String): JSONObject? = withContext(Dispatchers.IO) {
         val root = JSONObject(json)
         val schema = root.getInt("schema")
         require(root.getInt("format") == 1 && schema in 3..11)
@@ -77,6 +97,30 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
             }
         }
         require(tables.all { root.optJSONArray(it) != null })
+        val attachments = root.getJSONArray("attachments")
+        val staged = mutableListOf<Pair<File, File>>()
+        val files = root.optJSONObject("attachmentFiles")
+        if (attachments.length() > 0 && files != null && filesDir != null) {
+            require(files.length() == attachments.length())
+            val expected = (0 until attachments.length()).map { attachments.getJSONObject(it).getString("relativePath") }.toSet()
+            require(expected.size == attachments.length() && expected == files.keys().asSequence().toSet())
+            val stageDir = File(filesDir, ".backup-stage").apply { deleteRecursively(); check(mkdirs()) }
+            try {
+                files.keys().forEach { path ->
+                    val destination = resolvePhoto(path) ?: error("Jalur lampiran tidak valid")
+                    val bytes = Base64.decode(files.getString(path), Base64.DEFAULT)
+                    require(bytes.size in 1..(32 * 1024 * 1024) && isImage(bytes))
+                    val stage = File(stageDir, destination.name)
+                    stage.writeBytes(bytes)
+                    staged += stage to destination
+                }
+            } catch (error: Throwable) {
+                stageDir.deleteRecursively()
+                throw error
+            }
+        } else if (files != null) {
+            require(attachments.length() == 0 && files.length() == 0)
+        }
         database.runInTransaction {
             val db = database.openHelper.writableDatabase
             db.execSQL("DELETE FROM active_focus")
@@ -90,9 +134,28 @@ class BackupJson @Inject constructor(private val database: LifeDatabase) {
                 WHERE n.insightId IS NOT NULL AND s.insightId IS NULL""").use { require(!it.moveToFirst()) }
             db.query("PRAGMA foreign_key_check").use { require(!it.moveToFirst()) }
         }
-        // EXECUTOR: isi bagian ini saja setelah pemulihan berhasil di Fase 8.
-        // Import UI must also reconcile alarms, private photo files and DataStore settings.
+        try {
+            staged.forEach { (stage, destination) ->
+                destination.parentFile?.mkdirs()
+                if (destination.exists()) check(destination.delete())
+                check(stage.renameTo(destination))
+            }
+        } finally {
+            staged.firstOrNull()?.first?.parentFile?.deleteRecursively()
+        }
+        root.optJSONObject("settings")
     }
+
+    private fun resolvePhoto(path: String): File? {
+        if (!path.matches(Regex("journal/[a-f0-9-]{36}\\.img"))) return null
+        return filesDir?.let { File(it, path) }
+    }
+
+    private fun isImage(bytes: ByteArray): Boolean = runCatching {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeStream(ByteArrayInputStream(bytes), null, options)
+        options.outWidth > 0 && options.outHeight > 0 && options.outMimeType in setOf("image/png", "image/jpeg", "image/webp")
+    }.getOrDefault(false)
 
     private fun insertRows(db: SupportSQLiteDatabase, table: String, rows: JSONArray, schema: Int) {
         val columns = db.query("SELECT * FROM $table LIMIT 0").use { it.columnNames }

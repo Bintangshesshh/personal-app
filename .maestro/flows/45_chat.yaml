@@ -1,0 +1,27 @@
+appId: com.personallife.app.debug
+name: Simpan dan hapus kontak chat
+---
+- runFlow: _common/launch_clean.yaml
+- tapOn:
+    id: tab_you
+- tapOn:
+    id: you_chat
+- assertVisible:
+    id: you_chat_screen
+- tapOn:
+    id: you_chat_add
+- tapOn:
+    id: you_chat_name
+- inputText: "Dina"
+- tapOn:
+    id: you_chat_address
+- inputText: "628123456789"
+- tapOn:
+    id: you_chat_save
+- assertVisible: "Dina"
+- tapOn:
+    id: you_chat_delete_1
+- tapOn:
+    id: you_chat_delete_confirm
+- assertVisible:
+    id: you_contacts_empty

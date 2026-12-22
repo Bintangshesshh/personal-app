@@ -1,4 +1,4 @@
-# Handoff Builder V3
+﻿# Handoff Builder V3
 
 ## Fase fokus (T-034 dan T-035)
 
@@ -70,3 +70,25 @@ Log lokal `build/builder-logs/` (diabaikan Git). Seluruh verifikasi perangkat me
 - Simulasi debug `StepsSimulatorActivity` (`personallife-debug://steps/health|sensor|denied`) hanya aktif di build debuggable dan menyemai cache deterministik untuk flow Maestro; release mengabaikan nilai simulasi. [DEVICE-ONLY] T-001 tetap menahan pengesahan sumber Mi Fitness/sensor HP nyata dan T-044 menangani Rute.
 - Verifikasi: `verify.ps1 -Flow 43_steps_health`, `43_steps_sensor`, `43_steps_denied`, dan `00_smoke` lulus; 19 tes instrumentasi Room (termasuk `StepsRoomTest` dan 9 migrasi) serta 48 berkas YAML valid. Screenshot `steps_health`, `steps_sensor`, `steps_denied`, dan `smoke_fitness` diperiksa. Unit test `StepsLogicTest` mencakup minggu 7 hari, fraksi bar, format km/jam, counter sensor lintas reboot/hari, dan pemilihan sumber.
 - PR pipa bertingkat menunggu merge PR #14 (Workout) terlebih dahulu.
+
+## Resume sesi 2026-12-22
+
+- Sesi sebelumnya menyatakan T-042 Maestro terputus meski log riwayat di atas mencatat hasil yang pernah lulus. Instruksi terbaru pemilik berlaku: ulangi flow pencatatan manual, riwayat/edit, hapus, dan smoke.
+- Handoff awal commit ini dicatat pada commit `cb5cb8f`; riwayat sebelumnya dipertahankan.
+- Branch saat ini `feat/langkah-v3`, HEAD implementasi `a3e467b` (T-043), PR #15 terbuka di atas PR #14. PR terbuka dilaporkan 2/3.
+- Reviewer belum memberi temuan konkret. `personal-life.html` tetap untracked dan tidak boleh disentuh.
+- T-044 `[DEVICE-ONLY]` menunggu pemilik; setelah T-042, T-045 adalah fitur independen berikutnya, bila kuota PR masih mengizinkan.
+
+## Verifikasi lanjutan sesi
+
+- T-042 diulang di branch lanjutan: `42_workout_manual`, `42_workout_history`, `42_workout_delete`, dan `00_smoke` lulus. Setiap run membangun debug + unit test, menjalankan 19 tes Room, dan memvalidasi 48 flow YAML. Log ada di `build/builder-logs/T042-retry-*.log` (diabaikan Git).
+- T-045 dikerjakan pada branch `feat/you-v3`. Implementasi commit `e5c30cb`; perbaikan ID dialog `486bf80`. Build/unit lulus. `45_apps` dan `45_chat` lulus; `45_chat` awal menemukan dialog konfirmasi yang tag-nya tidak terekspos, diperbaiki dengan semantics `testTagsAsResourceId` dan lulus saat retry. `00_smoke` lulus. Setiap verifikasi mencatat 19 tes Room dan 50 YAML valid.
+- PR T-045 belum dibuat; T-046 dan T-047 masih harus diselesaikan pada branch `feat/you-v3` sebelum PR fitur You.
+- Catatan reviewer T-043 masih tidak menyebut temuan konkret. T-044 tetap `[DEVICE-ONLY]` menunggu pemilik.
+
+## PR fitur You
+
+- T-045, T-046, dan T-047 selesai di branch `feat/you-v3`; PR #16 dibuat terhadap `main` setelah PR #14 dan #15 berstatus MERGED.
+- Verifikasi akhir setelah sinkron `main`: `45_apps`, `45_chat`, `46_settings`, `47_backup`, dan `00_smoke` lulus. Run T-047 mencakup 20 tes instrumentasi Room; YAML 52/52 valid.
+- Commit utama: T-045 `e5c30cb`, T-046 `861b50f`, T-047 `8fb546d`; perbaikan dan tes tambahan tercatat pada commit berikutnya.
+- Working tree menyisakan hanya `personal-life.html` sebagai untracked; tidak disentuh.

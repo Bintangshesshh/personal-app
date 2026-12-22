@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.personallife.app.R
 import com.personallife.app.core.ui.Tab
+import com.personallife.app.core.data.you.MaterialMode
 
 object Spacing {
     val half = 4.dp
@@ -109,8 +110,10 @@ private val localColors = staticCompositionLocalOf { dayColors }
 private val localPalette = staticCompositionLocalOf { sectionPalette(Tab.HOME) }
 val lifePalette: SectionPalette @Composable get() = localPalette.current
 private val localDarkMode = staticCompositionLocalOf { false }
+private val localMaterialMode = staticCompositionLocalOf { MaterialMode.TINTED }
 val lifeColors: LifeColors @Composable get() = localColors.current
 val lifeDarkMode: Boolean @Composable get() = localDarkMode.current
+val lifeMaterialMode: MaterialMode @Composable get() = localMaterialMode.current
 
 private fun scheme(dark: Boolean, tab: Tab): androidx.compose.material3.ColorScheme {
     val palette = sectionPalette(tab)
@@ -170,11 +173,13 @@ private val typography = Typography(
 fun LifeTheme(
     darkMode: Boolean = isSystemInDarkTheme(),
     tab: Tab = Tab.HOME,
+    materialMode: MaterialMode = MaterialMode.TINTED,
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
         localColors provides if (darkMode) nightColors else dayColors,
         localDarkMode provides darkMode,
+        localMaterialMode provides materialMode,
         localPalette provides sectionPalette(tab),
     ) {
         MaterialTheme(

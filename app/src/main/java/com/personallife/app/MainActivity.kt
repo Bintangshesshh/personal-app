@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
                         isAppearanceLightNavigationBars = !dark
                     }
                 }
-                LifeTheme(dark) { LifeNavigation(tasks, pillars, home, openSteps, ::consumeOpenSteps) }
+                LifeTheme(dark, materialMode = state.material) { LifeNavigation(tasks, pillars, home, openSteps, ::consumeOpenSteps) }
             }
         }
     }

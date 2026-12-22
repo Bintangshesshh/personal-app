@@ -1,0 +1,189 @@
+package com.personallife.app.feature.you
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.personallife.app.core.data.you.*
+import com.personallife.app.core.data.focus.PillarTargets
+import com.personallife.app.core.data.BackupJson
+import com.personallife.app.core.data.task.TaskRepository
+import com.personallife.app.core.data.task.ReminderScheduler
+import org.json.JSONObject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class YouAppsState(
+    val apps: List<QuickApp> = emptyList(),
+    val contacts: List<FavoriteContact> = emptyList(),
+    val focusMode: Boolean = false,
+    val profile: Profile = Profile(),
+    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val material: MaterialMode = MaterialMode.TINTED,
+    val targets: PillarTargets = PillarTargets(),
+    val waterTarget: Int = 8,
+    val backup: BackupSettings = BackupSettings(),
+    val busy: Boolean = false,
+    val message: String? = null,
+)
+
+private data class YouPreferences(
+    val profile: Profile,
+    val theme: ThemeMode,
+    val material: MaterialMode,
+    val targets: PillarTargets,
+    val waterTarget: Int,
+    val backup: BackupSettings,
+)
+private data class YouCoreState(
+    val apps: List<QuickApp>, val contacts: List<FavoriteContact>, val focusMode: Boolean, val preferences: YouPreferences,
+)
+
+@HiltViewModel
+class YouViewModel @Inject constructor(
+    private val apps: QuickAppRepository,
+    private val contacts: FavoriteContactRepository,
+    private val settings: SettingsRepository,
+    private val backup: BackupJson,
+    private val tasks: TaskRepository,
+    private val reminders: ReminderScheduler,
+) : ViewModel() {
+    private val busy = kotlinx.coroutines.flow.MutableStateFlow(false)
+    private val message = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    private val preferences = combine(
+        combine(settings.profile, settings.theme) { profile, theme -> profile to theme },
+        combine(settings.material, settings.pillarTargets) { material, targets -> material to targets },
+        settings.waterTarget,
+        settings.backup,
+    ) { profileTheme, materialTargets, water, backupSettings ->
+        YouPreferences(profileTheme.first, profileTheme.second, materialTargets.first, materialTargets.second, water, backupSettings)
+    }
+    private val core = combine(apps.observe(), contacts.observe(), settings.focusMode, preferences, ::YouCoreState)
+    val state = combine(core, busy, message) { current, writing, notice ->
+        val prefs = current.preferences
+        YouAppsState(current.apps, current.contacts, current.focusMode, prefs.profile, prefs.theme, prefs.material, prefs.targets, prefs.waterTarget, prefs.backup, writing, notice)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), YouAppsState())
+
+    private fun write(action: suspend () -> String?) {
+        if (!busy.compareAndSet(false, true)) return
+        viewModelScope.launch {
+            try { message.value = action() }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { message.value = "Perubahan gagal disimpan. Coba lagi." }
+            finally { busy.value = false }
+        }
+    }
+
+    fun addApp(name: String, packageName: String, category: QuickAppCategory) = write {
+        val current = state.value.apps
+        if (current.none { it.packageName == packageName }) {
+            apps.save(QuickApp(name = name, packageName = packageName,
+                position = (current.maxOfOrNull { it.position } ?: -1) + 1, category = category))
+        }
+        "Aplikasi ditambahkan."
+    }
+    fun removeApp(id: Long) = write { apps.delete(id); "Aplikasi dihapus." }
+    fun moveApp(id: Long, direction: Int) = write {
+        val list = state.value.apps
+        val from = list.indexOfFirst { it.id == id }
+        val to = (from + direction).coerceIn(0, list.lastIndex)
+        if (from >= 0 && from != to) {
+            val reordered = list.toMutableList().apply { add(to, removeAt(from)) }
+            apps.reorder(reordered)
+        }
+        null
+    }
+    fun saveContact(name: String, messenger: Messenger, address: String) = write {
+        val value = address.trim().removePrefix("@").removePrefix("+")
+        val valid = when (messenger) {
+            Messenger.WHATSAPP -> value.matches(Regex("[0-9]{6,15}"))
+            Messenger.TELEGRAM -> value.matches(Regex("[A-Za-z0-9_]{5,32}"))
+        }
+        require(name.isNotBlank() && valid)
+        contacts.save(FavoriteContact(name = name.trim(), messenger = messenger, address = value))
+        "Kontak ditambahkan."
+    }
+    fun removeContact(id: Long) = write { contacts.delete(id); "Kontak dihapus." }
+    fun clearMessage() { message.value = null }
+
+    fun saveProfile(name: String) = write {
+        require(name.trim().isNotEmpty() && name.trim().length <= 40)
+        settings.setProfile(state.value.profile.copy(name = name.trim()))
+        "Nama profil disimpan."
+    }
+    fun setTheme(mode: ThemeMode) = write { settings.setTheme(mode); null }
+    fun setMaterial(mode: MaterialMode) = write { settings.setMaterial(mode); null }
+    fun saveTargets(targets: PillarTargets, waterTarget: Int) = write {
+        settings.setPillarTargets(targets)
+        settings.setWaterTarget(waterTarget)
+        "Target disimpan."
+    }
+
+    suspend fun exportBackup(): String {
+        val prefs = preferences.first()
+        val savedBackup = settings.backup.first()
+        val interval = settings.intervalSeconds.first()
+        val snapshot = JSONObject()
+            .put("profileName", prefs.profile.name)
+            .put("stepsTarget", prefs.profile.steps)
+            .put("caloriesTarget", prefs.profile.calories)
+            .put("theme", prefs.theme.name)
+            .put("material", prefs.material.name)
+            .put("academicTarget", prefs.targets.academic)
+            .put("codingTarget", prefs.targets.coding)
+            .put("readingTarget", prefs.targets.reading)
+            .put("workoutTarget", prefs.targets.workout)
+            .put("waterTarget", prefs.waterTarget)
+            .put("focusMode", settings.focusMode.first())
+            .put("intervalSeconds", interval)
+            .put("backupFolder", savedBackup.folder ?: JSONObject.NULL)
+            .put("lastBackup", savedBackup.lastSuccess ?: JSONObject.NULL)
+        return backup.export(snapshot)
+    }
+
+    suspend fun restoreBackup(json: String) {
+        val root = JSONObject(json)
+        val snapshot = root.optJSONObject("settings")?.let(::parseSettings)
+        val oldTasks = tasks.tasks.first()
+        backup.restore(json)
+        snapshot?.let {
+            settings.setProfile(it.profile)
+            settings.setTheme(it.theme)
+            settings.setMaterial(it.material)
+            settings.setPillarTargets(it.targets)
+            settings.setWaterTarget(it.waterTarget)
+            settings.setFocusMode(it.focusMode)
+            settings.setInterval(it.intervalSeconds)
+            settings.setBackup(it.backup)
+        }
+        val restored = tasks.tasks.first()
+        (oldTasks.map { it.id } - restored.map { it.id }.toSet()).forEach { reminders.update(it, null) }
+        restored.forEach { reminders.update(it.id, it) }
+    }
+    suspend fun recordBackup(uri: String) {
+        settings.setBackup(BackupSettings(uri, System.currentTimeMillis()))
+    }
+
+    private data class SettingsSnapshot(
+        val profile: Profile, val theme: ThemeMode, val material: MaterialMode,
+        val targets: PillarTargets, val waterTarget: Int, val focusMode: Boolean,
+        val intervalSeconds: Int, val backup: BackupSettings,
+    )
+
+    private fun parseSettings(json: JSONObject): SettingsSnapshot {
+        val profile = Profile(json.getString("profileName"), json.getInt("stepsTarget"), json.getInt("caloriesTarget"))
+        require(profile.name.isNotBlank() && profile.name.length <= 40 && profile.steps in 1..100_000 && profile.calories in 1..99_999)
+        val theme = ThemeMode.valueOf(json.getString("theme"))
+        val material = MaterialMode.valueOf(json.getString("material"))
+        val targets = PillarTargets(json.getInt("academicTarget"), json.getInt("codingTarget"), json.getInt("readingTarget"), json.getInt("workoutTarget"))
+        val water = json.getInt("waterTarget").also { require(it in 1..99) }
+        val interval = json.getInt("intervalSeconds").also { require(it in 1..3600) }
+        val folder = if (json.isNull("backupFolder")) null else json.getString("backupFolder")
+        val last = if (json.isNull("lastBackup")) null else json.getLong("lastBackup").also { require(it >= 0) }
+        return SettingsSnapshot(profile, theme, material, targets, water, json.getBoolean("focusMode"), interval, BackupSettings(folder, last))
+    }
+}
