@@ -14,8 +14,11 @@ name: Atur tampilan dan target You
     id: you_material_1
 - assertVisible:
     id: you_target_academic
-- scroll:
+- scrollUntilVisible:
+    element:
+      id: you_target_water
     direction: DOWN
+    timeout: 15000
 - assertVisible:
     id: you_target_water
 - assertVisible: "Panduan baterai Xiaomi"
