@@ -1,5 +1,25 @@
 ﻿# Handoff Builder V3
 
+## Penutupan sprint v1.0 · 24 Desember 2026
+
+Branch `feat/full-design-v3` ditujukan ke `main`. Perubahan penutupan memperbaiki fitur yang sudah ada di branch. Tidak ada perubahan launcher sistem, material kaca, atau pengesahan perangkat.
+
+### Data dan pemulihan
+
+- Room tetap versi 12. Migrasi 3→12 mempertahankan tugas, tag, catatan dan lampiran. Tes 11→12 memeriksa delapan tabel baru. Tidak ada fallback destruktif.
+- Backup JSON versi 13 mencakup seluruh 26 tabel Room termasuk `active_focus` dan `live_workout`. Ini menggantikan kebijakan draf lama di bawah. Versi 3–12 tetap diterima. Cadangan yang dibuat sebelum versi 13 tidak memiliki draf. Impor versi itu membersihkan draf lokal setelah validasi berhasil.
+- Blok templat jurnal tersimpan di `notes.body`, relasi TIL di `follow_ups`. Tindak lanjut TIL tetap memakai Coding pukul 18.00 hari ini. Tiga template latihan bawaan berasal dari kode. Rencana sesi aktif dan realisasi sementara berada di payload draf. Riwayat selesai memakai `workouts` dan `exercises`.
+- Validasi awal memeriksa sumber sesi baca, ID sesi ganda dan relasi tindak lanjut. Setelah restore, alarm istirahat lama dibatalkan dan jeda yang masih berjalan dijadwalkan ulang. Pengingat tugas lama dibersihkan dan dijadwalkan ulang dari data hasil restore. Foto, DataStore dan alarm masih di luar transaksi Room.
+- Durasi aktif dihitung dengan jam monotonic saat proses mati pada boot yang sama. Setelah reboot, sesi aktif dijeda dan sisa istirahat mengikuti waktu dinding. Keluar dari layar menjeda aktivitas, tetapi waktu istirahat terus berjalan. Alarm memiliki identitas per sesi. Tanpa akses alarm presisi Android dapat menunda alarm. Notifikasi memerlukan izin.
+- Habit manual memakai tanggal lokal saat ketukan. Edit target atau pilar mempertahankan hasil hari sebelumnya melalui habit_logs. Halaman tanpa buku aktif masuk ke “Bacaan tanpa judul”. Satu formulir baca memakai satu ID agar pengiriman ulang tidak menggandakan log. Menit fokus mingguan mencakup Baca.
+- App Drawer mengikuti perubahan paket dan resume. Hanya aplikasi dengan aktivitas launcher yang ditampilkan. Pintasan hilang ditandai dan tidak membuka toko otomatis.
+
+### Verifikasi penutupan
+
+- `assembleDebug`, `testDebugUnitTest` (68 lulus), `assembleDebugAndroidTest` dan 25 tes instrumentasi lulus. Tes mencakup kesetaraan JSON ekspor-impor, cadangan lama, migrasi, pemulihan sesi dan deduplikasi.
+- Maestro pada `emulator-5554` hanya menjalankan `00_smoke` dan `47_backup`. Keduanya lulus. Salinan flow di build/closing-flows memakai setup yang sama untuk menjaga perubahan lokal config.yaml. Flow backup menguji navigasi layar. Tes Room menguji isi cadangan.
+- Log di build/closing-gradle.log, build/closing-instrument.log dan build/closing-maestro.log. Belum ada uji nyata reboot, notifikasi layar mati atau instalasi/penghapusan paket saat drawer terbuka. T-001, T-002, T-005, T-044 dan T-049 tetap needs-device-check. Tidak ada dependensi baru.
+
 ## Fase fokus (T-034 dan T-035)
 
 - Branch `feat/focus-pillars`, bertumpu pada `feat/task-v3` (PR #9).
