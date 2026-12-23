@@ -7,6 +7,8 @@ name: Lampirkan foto lokal dengan pemilih sistem
 - tapOn:
     id: journal_new
 - tapOn:
+    id: journal_template_0
+- tapOn:
     id: editor_photo
 - back
 - assertVisible:

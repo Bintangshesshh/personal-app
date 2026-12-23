@@ -4,6 +4,11 @@ name: Kelola kategori dan tambah aplikasi
 - runFlow: _common/launch_clean.yaml
 - tapOn:
     id: tab_you
+- scrollUntilVisible:
+    element:
+      id: you_apps
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: you_apps
 - assertVisible:

@@ -7,6 +7,8 @@ name: Kelola pin, tag dan hapus catatan
 - tapOn:
     id: journal_new
 - tapOn:
+    id: journal_template_0
+- tapOn:
     id: editor_title
 - inputText: "Ide"
 - hideKeyboard
@@ -24,6 +26,8 @@ name: Kelola pin, tag dan hapus catatan
     id: journal_pinned
 - tapOn:
     id: journal_row_.*
+- tapOn:
+    id: journal_edit
 - tapOn:
     id: editor_delete
 - tapOn:

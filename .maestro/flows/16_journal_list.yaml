@@ -14,6 +14,8 @@ name: Tampilkan daftar, pencarian dan filter tag
     id: journal_empty
 - tapOn:
     id: journal_new
+- tapOn:
+    id: journal_template_0
 - assertVisible:
     id: journal_note_screen
 - takeScreenshot: journal_list

@@ -7,6 +7,8 @@ name: Gunakan teks tampilan untuk pratinjau dan pencarian
 - tapOn:
     id: journal_new
 - tapOn:
+    id: journal_template_0
+- tapOn:
     id: editor_body
 - tapOn:
     id: editor_bold
