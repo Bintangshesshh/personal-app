@@ -39,19 +39,19 @@ fun LifeChip(
     val palette = lifePalette
     val colors = MaterialTheme.colorScheme
     Box(
-        modifier.minimumInteractiveComponentSize().testTag(testTag).alpha(if (enabled) 1f else .48f)
+        modifier.heightIn(min = 36.dp).testTag(testTag).alpha(if (enabled) 1f else .48f)
             .toggleable(selected, enabled, role = Role.Checkbox) { onClick() },
         contentAlignment = Alignment.Center,
     ) {
         Surface(
-            color = if (selected) palette.action else colors.surface,
-            contentColor = if (selected) palette.onAction else colors.onSurfaceVariant,
+            color = if (selected) palette.tint(lifeDarkMode) else colors.surface,
+            contentColor = if (selected) palette.ink(lifeDarkMode) else colors.onSurfaceVariant,
             shape = CircleShape,
             shadowElevation = if (lifeDarkMode) 0.dp else 1.dp,
         ) {
             Text(
-                label, Modifier.padding(horizontal = Spacing.gap, vertical = Spacing.unit),
-                style = MaterialTheme.typography.labelMedium,
+                label, Modifier.padding(horizontal = 10.dp, vertical = Spacing.unit),
+                style = MaterialTheme.typography.labelSmall,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             )
         }
@@ -79,7 +79,7 @@ fun RoundIconButton(
         Surface(
             shape = CircleShape,
             color = if (primary) palette.action else colors.surface,
-            contentColor = if (primary) palette.onAction else colors.secondary,
+            contentColor = if (primary) palette.onAction else colors.onSurface,
             modifier = Modifier.size(Spacing.circle),
             shadowElevation = if (lifeDarkMode) 0.dp else 1.dp,
         ) {

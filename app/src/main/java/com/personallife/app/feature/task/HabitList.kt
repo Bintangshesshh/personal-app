@@ -26,8 +26,8 @@ fun HabitList(model: PillarViewModel, start: (Pillar) -> Unit, editing: Long?, e
         AppCard(tinted = true, hero = true, padding = PaddingValues(Spacing.margin)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Habit hari ini")
-                    Text("$count/${s.habits.size} selesai", style = MaterialTheme.typography.titleLarge)
+                    Text("Habit hari ini", style = MaterialTheme.typography.labelMedium)
+                    Text("$count/${s.habits.size} selesai", style = MaterialTheme.typography.titleMedium)
                 }
                 StreakBadge(s.streak, "habit_streak") { detail = 0L }
             }
@@ -42,21 +42,28 @@ fun HabitList(model: PillarViewModel, start: (Pillar) -> Unit, editing: Long?, e
             val manual = habit.pillar == Pillar.NONE
             AppCard(padding = PaddingValues(Spacing.unit)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(today in days, { model.check(habit, it) }, Modifier.testTag("habit_check_$id"), enabled = manual)
+                    RoundCheckbox(today in days, habit.name, "habit_check_$id", Modifier.size(38.dp), enabled = manual) { model.check(habit, it) }
                     Column(Modifier.weight(1f).testTag("habit_edit_$id").clickable { edit(id) }.padding(vertical = Spacing.unit)) {
                         Text(habit.name, style = MaterialTheme.typography.titleSmall)
                         Text(if (manual) "Manual" else "${s.values.value(habit.pillar)}/${habit.target} ${pillarUnit(habit.pillar)}",
                             style = MaterialTheme.typography.labelSmall)
                     }
-                    TextButton({ start(habit.pillar) }, Modifier.testTag("habit_start_$id")) { Text("Mulai") }
+                    SymbolIcon(Symbol.CHEVRON_RIGHT, size = 16.dp)
+                    TextButton({ start(habit.pillar) }, Modifier.testTag("habit_start_$id"), contentPadding = PaddingValues(Spacing.half)) {
+                        V3Glyph(com.personallife.app.R.drawable.v3_play, modifier = Modifier.size(14.dp))
+                        Text(" Mulai", style = MaterialTheme.typography.titleSmall)
+                    }
                     StreakBadge(streak(days, today), "habit_streak_$id") { detail = id }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
                     for (day in today-6..today) Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(dayName(day), style = MaterialTheme.typography.labelSmall)
-                        Box(Modifier.padding(Spacing.half).size(12.dp).background(
+                        Box(Modifier.padding(Spacing.half).size(20.dp)
+                            .border(1.dp, if (day == today) lifePalette.action else androidx.compose.ui.graphics.Color.Transparent,
+                                androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
+                            .padding(3.dp).background(
                             if (day in days) lifePalette.action else MaterialTheme.colorScheme.outlineVariant,
-                            androidx.compose.foundation.shape.CircleShape))
+                            androidx.compose.foundation.shape.RoundedCornerShape(5.dp)))
                     }
                 }
             }

@@ -39,11 +39,13 @@ fun AppBottomBar(
     val palette = sectionPalette(selected)
     Box(
         Modifier.fillMaxWidth().navigationBarsPadding()
-            .padding(horizontal = Spacing.navigationInset).padding(bottom = Spacing.gap),
+            .padding(horizontal = Spacing.navigationInset).padding(bottom = Spacing.unit),
     ) {
         Surface(
             shape = CircleShape,
-            color = lifeColors.navigation,
+            color = if (lifeMaterialMode == com.personallife.app.core.data.you.MaterialMode.TINTED)
+                MaterialTheme.colorScheme.surface.copy(alpha = .96f) else MaterialTheme.colorScheme.surface,
+            border = androidx.compose.foundation.BorderStroke(androidx.compose.ui.unit.Dp(1f), MaterialTheme.colorScheme.outlineVariant),
             shadowElevation = Spacing.half,
         ) {
             BoxWithConstraints(
@@ -56,7 +58,7 @@ fun AppBottomBar(
                     label = "Tab selection",
                 )
                 val indicator by animateColorAsState(
-                    palette.action, tween(Motion.controlMillis), label = "Tab color",
+                    palette.tint(lifeDarkMode), tween(Motion.controlMillis), label = "Tab color",
                 )
                 Box(
                     Modifier.offset(x = offset).width(slot).fillMaxHeight()
@@ -65,7 +67,7 @@ fun AppBottomBar(
                 Row(Modifier.fillMaxSize().selectableGroup()) {
                     Tab.entries.forEach { tab ->
                         val active = tab == selected
-                        val tint = if (active) palette.onAction else lifeColors.navigationText
+                        val tint = if (active) palette.ink(lifeDarkMode) else MaterialTheme.colorScheme.onSurface
                         Column(
                             Modifier.weight(1f).fillMaxHeight().testTag(testTag(tab))
                                 .selectable(active, role = Role.Tab) { onSelect(tab) },

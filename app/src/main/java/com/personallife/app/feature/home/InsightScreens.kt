@@ -40,39 +40,51 @@ fun DailyInsight(state: HomeInsightState, model: HomeViewModel, openBank: () -> 
     val insight = state.insight ?: return
     val saved = state.states[insight.id]
     AppCard(hero = true, tinted = true, testTag = TestTags.HOME_INSIGHT,
-        padding = PaddingValues(Spacing.margin), modifier = Modifier.pointerInput(insight.id) {
+        padding = PaddingValues(horizontal = Spacing.margin, vertical = Spacing.unit), modifier = Modifier.pointerInput(insight.id) {
             var distance = 0f
             detectHorizontalDragGestures(onDragStart = { distance = 0f }, onDragEnd = {
                 if (abs(distance) > 40.dp.toPx()) model.turn(if (distance > 0) -1 else 1)
             }) { change, amount -> change.consume(); distance += amount }
         }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SymbolIcon(Symbol.LIGHT_MODE, size = Spacing.iconSmall)
+            V3Glyph(R.drawable.v3_idea)
             Spacer(Modifier.width(Spacing.half))
             Text("Daily Insight · ${insight.category.label}", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
             IconToggleButton(saved?.favorite == true, { model.toggleFavorite(insight.id) },
-                Modifier.testTag(TestTags.HOME_INSIGHT_FAVORITE), enabled = !state.busy) {
+                Modifier.size(36.dp).testTag(TestTags.HOME_INSIGHT_FAVORITE), enabled = !state.busy) {
                 SymbolIcon(Symbol.STAR, description = "Favorit", filled = saved?.favorite == true)
             }
-            IconButton({ model.saveNote(insight.id) }, Modifier.testTag(TestTags.HOME_INSIGHT_SAVE), enabled = !state.busy) {
+            IconButton({ model.saveNote(insight.id) }, Modifier.size(36.dp).testTag(TestTags.HOME_INSIGHT_SAVE), enabled = !state.busy) {
                 if (saved?.savedNoteId != null) SymbolIcon(Symbol.CHECK, description = "Tersimpan di Jurnal")
                 else Icon(painterResource(R.drawable.ic_insight_bookmark), contentDescription = "Simpan ke Jurnal")
             }
         }
-        Text(insight.headline, style = MaterialTheme.typography.headlineSmall)
+        Text(insight.headline, Modifier.fillMaxWidth(.70f).padding(vertical = Spacing.half), style = MaterialTheme.typography.headlineMedium,
+            color = if (lifeDarkMode) LocalContentColor.current else androidx.compose.ui.graphics.Color(0xFF19345E))
         Spacer(Modifier.height(Spacing.unit))
-        Text("Coba hari ini: ${insight.action}", style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.height(Spacing.half))
+        Text("Coba hari ini: ${insight.action}", style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(Spacing.unit))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton({ model.makeTask(insight.id) }, Modifier.testTag(TestTags.HOME_INSIGHT_TASK), enabled = !state.busy) {
+            TextButton({ model.makeTask(insight.id) }, Modifier.height(36.dp).testTag(TestTags.HOME_INSIGHT_TASK),
+                shape = androidx.compose.foundation.shape.CircleShape, contentPadding = PaddingValues(horizontal = 8.dp),
+                colors = ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.surface),
+                enabled = !state.busy) {
+                SymbolIcon(Symbol.ADD, size = 16.dp)
                 Text(if (insight.id in state.assigned) "Di Task" else "Jadikan tugas", style = MaterialTheme.typography.labelSmall)
             }
-            TextButton(openBank, Modifier.testTag(TestTags.HOME_BANK)) { Text("Bank Insight", style = MaterialTheme.typography.labelSmall) }
-        }
-        Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-            IconButton({ model.turn(-1) }, Modifier.testTag(TestTags.HOME_INSIGHT_PREV)) { SymbolIcon(Symbol.CHEVRON_LEFT, description = "Insight sebelumnya") }
-            Text("${state.selected + 1}/${state.library.size}", style = MaterialTheme.typography.labelMedium)
-            IconButton({ model.turn(1) }, Modifier.testTag(TestTags.HOME_INSIGHT_NEXT)) { SymbolIcon(Symbol.CHEVRON_RIGHT, description = "Insight berikutnya") }
+            TextButton(openBank, Modifier.height(36.dp).testTag(TestTags.HOME_BANK), contentPadding = PaddingValues(0.dp)) {
+                Text("Bank Insight", style = MaterialTheme.typography.labelSmall)
+                SymbolIcon(Symbol.ARROW_OUTWARD, size = 15.dp)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton({ model.turn(-1) }, Modifier.size(30.dp,36.dp).testTag(TestTags.HOME_INSIGHT_PREV)) {
+                    SymbolIcon(Symbol.CHEVRON_LEFT, description = "Insight sebelumnya", size = 18.dp)
+                }
+                Text("${state.selected + 1}/${state.library.size}", style = MaterialTheme.typography.labelSmall)
+                IconButton({ model.turn(1) }, Modifier.size(30.dp,36.dp).testTag(TestTags.HOME_INSIGHT_NEXT)) {
+                    SymbolIcon(Symbol.CHEVRON_RIGHT, description = "Insight berikutnya", size = 18.dp)
+                }
+            }
         }
     }
 }

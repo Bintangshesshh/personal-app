@@ -1,6 +1,7 @@
 package com.personallife.app.feature.journal
 
 import androidx.compose.foundation.*
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,19 +22,33 @@ fun ReadingTracker(model: PillarViewModel, timer: () -> Unit) {
     AppCard(hero = true, tinted = true, padding = PaddingValues(Spacing.margin), testTag = "reading_tracker") {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SymbolIcon(Symbol.AUTO_STORIES)
-            Text("Reading Tracker", Modifier.weight(1f).padding(start = Spacing.unit), style = MaterialTheme.typography.titleMedium)
+            Text("Reading Tracker", Modifier.weight(1f).padding(start = Spacing.unit), style = MaterialTheme.typography.labelMedium)
             TextButton({ sheet = "books" }, Modifier.testTag("reading_manage")) { Text("Kelola") }
         }
         if (book == null) {
             Text("Pilih buku berikutnya")
             TextButton({ sheet = "new" }, Modifier.testTag("reading_new")) { Text("+ Tambah buku") }
         } else {
-            Text(book.title, style = MaterialTheme.typography.titleLarge)
-            Text("${book.page} / ${book.total} halaman")
-            LinearProgressIndicator({ book.page.toFloat() / book.total }, Modifier.fillMaxWidth().padding(vertical = Spacing.unit))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+                Surface(Modifier.size(52.dp,68.dp), shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primary) {
+                    Box(contentAlignment = Alignment.Center) { SymbolIcon(Symbol.AUTO_STORIES, tint = MaterialTheme.colorScheme.primaryContainer) }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
+                    Text(book.title, style = MaterialTheme.typography.titleMedium)
+                    Text("${book.page} / ${book.total} halaman", style = MaterialTheme.typography.labelMedium)
+                    LinearProgressIndicator({ book.page.toFloat() / book.total }, Modifier.fillMaxWidth().height(6.dp),
+                        trackColor = LocalContentColor.current.copy(alpha = .14f), drawStopIndicator = {})
+                }
+            }
+            Spacer(Modifier.height(Spacing.unit))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Button(timer, Modifier.weight(1f).testTag("reading_timer"), contentPadding = PaddingValues(Spacing.unit)) { Text("Mulai Fokus Baca") }
-                TextButton({ sheet = "log" }, Modifier.weight(1f).testTag("reading_log")) { Text("Update halaman") }
+                Button(timer, Modifier.weight(1.2f).testTag("reading_timer"), contentPadding = PaddingValues(Spacing.unit),
+                    colors = ButtonDefaults.buttonColors(containerColor = lifePalette.action, contentColor = lifePalette.onAction)) {
+                    SymbolIcon(Symbol.TIMER, size = 16.dp)
+                    Text(" Mulai Fokus Baca", style = MaterialTheme.typography.labelMedium)
+                }
+                Spacer(Modifier.width(Spacing.unit))
+                TextButton({ sheet = "log" }, Modifier.weight(1f).testTag("reading_log"), colors = ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.surface)) { Text("Update halaman", style = MaterialTheme.typography.labelMedium) }
             }
         }
     }

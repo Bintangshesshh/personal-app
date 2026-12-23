@@ -1,6 +1,8 @@
 package com.personallife.app.feature.focus
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.unit.dp
+import com.personallife.app.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -18,31 +20,37 @@ import com.personallife.app.core.ui.TestTags
 @Composable
 fun PillarOverview(state: PillarUiState, onPillar: (Pillar) -> Unit, read: () -> Unit) {
     var history by rememberSaveable { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Progres hari ini", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = { history = true }, modifier = Modifier.testTag("home_history")) {
+            TextButton(onClick = { history = true }, modifier = Modifier.height(36.dp).testTag("home_history"), contentPadding = PaddingValues(0.dp)) {
                 SymbolIcon(Symbol.SCHEDULE, size = Spacing.iconSmall)
                 Spacer(Modifier.width(Spacing.half))
-                Text("Riwayat")
+                Text("Riwayat", style = MaterialTheme.typography.labelMedium)
             }
         }
-        AppCard(testTag = TestTags.HOME_PILLARS, padding = PaddingValues(Spacing.unit)) {
-            Row(Modifier.fillMaxWidth()) {
+        AppCard(testTag = TestTags.HOME_PILLARS, padding = PaddingValues(vertical = Spacing.half)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Pillar.entries.filter { it != Pillar.NONE }.forEach { pillar ->
+                    if (pillar != Pillar.AKADEMIK) VerticalDivider(Modifier.height(34.dp))
                     val (color, icon) = pillarVisual(pillar)
                     val value = state.values.value(pillar)
                     val target = state.targets.forPillar(pillar)
                     Column(
                         Modifier.weight(1f).heightIn(min = Spacing.action)
-                            .testTag(TestTags.homePillar(pillar)).clickable { onPillar(pillar) }
-                            .padding(vertical = Spacing.unit),
+                            .testTag(TestTags.homePillar(pillar)).clickable { onPillar(pillar) },
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(Spacing.half),
+                        verticalArrangement = Arrangement.Center,
                     ) {
                         ProgressRing(
                             value, target.toLong(), pillarUnit(pillar), pillar.label, color,
-                            TestTags.homePillar(pillar) + "_ring", diameter = Spacing.circle,
+                            TestTags.homePillar(pillar) + "_ring", diameter = 34.dp,
+                            centerVector = when (pillar) {
+                                Pillar.AKADEMIK -> R.drawable.v3_study
+                                Pillar.CODING -> R.drawable.v3_code
+                                Pillar.OLAHRAGA -> R.drawable.v3_lift
+                                else -> null
+                            },
                             centerSymbol = icon,
                         )
                         Text(pillar.label, style = MaterialTheme.typography.labelSmall)
@@ -60,17 +68,17 @@ fun PillarOverview(state: PillarUiState, onPillar: (Pillar) -> Unit, read: () ->
 fun StreakBadge(streak: Streak, tag: String = TestTags.DAILY_STREAK, onClick: () -> Unit) {
     Surface(
         modifier = Modifier.testTag(tag).clickable(onClick = onClick),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        color = if (lifeDarkMode) Color(0xFF492D16) else Color(0xFFFFECCE),
+        contentColor = if (lifeDarkMode) Color(0xFFFFCE8F) else Color(0xFF984809),
         shape = MaterialTheme.shapes.extraLarge,
     ) {
         Row(
-            Modifier.heightIn(min = Spacing.touch).padding(horizontal = Spacing.unit),
+            Modifier.heightIn(min = 32.dp).padding(horizontal = Spacing.unit),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.half),
         ) {
-            SymbolIcon(Symbol.LOCAL_FIRE_DEPARTMENT, filled = true, tint = lifeColors.reading, size = Spacing.iconSmall)
-            Text("${streak.current} hari", style = MaterialTheme.typography.labelMedium)
+            SymbolIcon(Symbol.LOCAL_FIRE_DEPARTMENT, filled = true, size = 17.dp)
+            Text("${streak.current} hari", style = MaterialTheme.typography.labelSmall)
         }
     }
 }

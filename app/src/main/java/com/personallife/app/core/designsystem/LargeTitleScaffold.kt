@@ -20,10 +20,10 @@ fun LargeTitleScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        Modifier.fillMaxSize().padding(horizontal = Spacing.margin).padding(top = Spacing.half),
-        verticalArrangement = Arrangement.spacedBy(Spacing.margin),
+        Modifier.fillMaxSize().padding(horizontal = Spacing.margin).padding(top = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.gap),
     ) {
-        Row(Modifier.fillMaxWidth().heightIn(min = Spacing.circle), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(bottom = Spacing.half).heightIn(min = Spacing.action), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 title, Modifier.weight(1f).testTag(testTag).semantics { heading() },
                 style = MaterialTheme.typography.headlineLarge,

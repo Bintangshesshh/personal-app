@@ -29,25 +29,46 @@ fun YouScreen(pillars: PillarViewModel, open: (Destination) -> Unit, read: () ->
     val context = LocalContext.current
     val probe = Intent().setClassName(context, "com.personallife.app.probe.ProbeActivity")
     LargeTitleScaffold(Tab.YOU.label, TestTags.screen(Tab.YOU), action = {
-        TextButton({ open(Destination.SETTINGS) }, Modifier.testTag("you_settings")) { Text("Pengaturan") }
+        RoundIconButton(Symbol.SETTINGS, "Pengaturan", "you_settings") { open(Destination.SETTINGS) }
     }) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
             AppCard(hero = true, tinted = true, padding = PaddingValues(Spacing.margin)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    ProfileAvatar()
+                    Spacer(Modifier.width(Spacing.gap))
                     Column(Modifier.weight(1f).testTag("you_profile").clickable { open(Destination.PROFILE) }) {
                         Text(state.profile.name, style = MaterialTheme.typography.titleLarge)
-                        Text("Profil dan target")
+                        Text("Profil dan target", style = MaterialTheme.typography.labelMedium)
                     }
+                    SymbolIcon(Symbol.CHEVRON_RIGHT, size = Spacing.iconSmall)
+                    Spacer(Modifier.width(Spacing.unit))
                     StreakBadge(progress.streak) { show = true }
                 }
             }
             WeeklyReport(progress, read)
             AppCard {
                 listOf(Destination.APPS, Destination.BANK_INSIGHT, Destination.SETTINGS).forEach { page ->
-                    TextButton({ open(page) }, Modifier.fillMaxWidth().testTag(if (page == Destination.SETTINGS) "you_settings_row" else TestTags.link(page))) {
-                        Text(if (page == Destination.APPS) "Semua Aplikasi" else page.title, Modifier.weight(1f))
-                        Text("›")
+                    Row(Modifier.fillMaxWidth().testTag(if (page == Destination.SETTINGS) "you_settings_row" else TestTags.link(page))
+                        .clickable { open(page) }.padding(vertical = Spacing.gap), verticalAlignment = Alignment.CenterVertically) {
+                        val (icon, ink) = when (page) {
+                            Destination.APPS -> Symbol.GRID_VIEW to lifeColors.academic
+                            Destination.BANK_INSIGHT -> Symbol.LIGHT_MODE to lifeColors.reading
+                            else -> Symbol.SETTINGS to MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                        Surface(Modifier.size(Spacing.circle), shape = MaterialTheme.shapes.medium, color = ink) {
+                            Box(contentAlignment = Alignment.Center) { SymbolIcon(icon, tint = androidx.compose.ui.graphics.Color.White) }
+                        }
+                        Column(Modifier.weight(1f).padding(horizontal = Spacing.gap)) {
+                            Text(if (page == Destination.APPS) "Semua Aplikasi" else page.title, style = MaterialTheme.typography.titleMedium)
+                            Text(when (page) {
+                                Destination.APPS -> "App Drawer · ${state.apps.size} pintasan"
+                                Destination.BANK_INSIGHT -> "Insight harian dan favorit"
+                                else -> "Tampilan, izin, dan backup"
+                            }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        SymbolIcon(Symbol.CHEVRON_RIGHT)
                     }
+                    if (page != Destination.SETTINGS) HorizontalDivider()
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {

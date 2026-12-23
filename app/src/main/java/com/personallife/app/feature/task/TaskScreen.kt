@@ -105,7 +105,7 @@ internal fun RowScope.TaskRow(
     val colors = MaterialTheme.colorScheme
     val late = !task.completed && task.dueDay < today
     val deadline = if (late) "Terlambat · " + dayLabel(task.dueDay, today) else dayLabel(task.dueDay, today)
-    val deadlineColor = if (!task.completed && task.dueDay <= today) colors.error else colors.onSurfaceVariant
+    val deadlineColor = if (late) colors.error else colors.onSurfaceVariant
     RoundCheckbox(task.completed, task.title, if (compact) TestTags.homeTaskCheck(task.id) else TestTags.taskCheck(task.id)) {
         send(TaskEvent.Toggle(task.id, it))
     }
@@ -127,11 +127,18 @@ internal fun RowScope.TaskRow(
         ) {
             val text = if (task.dueDay == today && !late) clock(task.minute) else "$deadline · ${clock(task.minute)}"
             Text(text, style = MaterialTheme.typography.labelSmall, color = deadlineColor, maxLines = 1)
+            if (!compact) {
+                val ink = when (task.priority) {
+                    Priority.HIGH -> colors.primary
+                    Priority.MEDIUM -> lifeColors.warning
+                    Priority.LOW -> colors.onSurfaceVariant
+                }
+                Surface(shape = androidx.compose.foundation.shape.CircleShape, color = ink.copy(alpha = .11f)) {
+                    Text(task.priority.label(), Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        color = ink, style = MaterialTheme.typography.labelSmall)
+                }
+            } else Text("· " + task.category.label, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, maxLines = 1)
             if (task.recurrence != Recurrence.NONE) SymbolIcon(Symbol.REPEAT, tint = colors.onSurfaceVariant, size = Spacing.iconSmall)
-        }
-        if (!compact) {
-            Text(task.priority.label() + " · " + task.category.label,
-                color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, maxLines = 1)
         }
     }
     if (!compact) {
@@ -168,8 +175,7 @@ private fun ContextProgress(state: TaskUiState) {
     val percent by animateFloatAsState(
         progress.percent.toFloat(), tween(Motion.controlMillis), label = "Persentase tugas",
     )
-    val context = if (state.group == TaskGroup.COMPLETED) "Semua" else state.group.label
-    AppCard(padding = PaddingValues(Spacing.gap), tinted = true, testTag = TestTags.TASK_PROGRESS) {
+    AppCard(padding = PaddingValues(horizontal = 18.dp, vertical = 15.dp), tinted = true, testTag = TestTags.TASK_PROGRESS) {
         Row(
             Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.unit),
@@ -177,11 +183,10 @@ private fun ContextProgress(state: TaskUiState) {
             if (progress.total == 0) {
                 Text("Belum ada tugas", style = MaterialTheme.typography.titleSmall)
             } else {
-                Text(context, style = MaterialTheme.typography.labelMedium)
                 Text("${percent.toInt()}%", style = MaterialTheme.typography.titleLarge)
             }
             LinearProgressIndicator(
-                progress = { fraction }, modifier = Modifier.weight(1f),
+                progress = { fraction }, modifier = Modifier.weight(1f).height(6.dp), drawStopIndicator = {},
                 color = lifePalette.action, trackColor = lifePalette.action.copy(alpha = .18f),
             )
         }
@@ -216,17 +221,10 @@ fun TaskScreen(state: TaskUiState, send: (TaskEvent) -> Unit,
                 Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.unit),
             ) {
-                OutlinedTextField(
-                    state.search, { send(TaskEvent.Search(it)) },
-                    Modifier.weight(1f).testTag(TestTags.TASK_SEARCH),
-                    singleLine = true, placeholder = { Text("Cari tugas") },
-                    leadingIcon = { SymbolIcon(Symbol.SEARCH) },
-                    trailingIcon = if (state.search.isNotEmpty()) {
-                        { RoundIconButton(Symbol.CANCEL, "Bersihkan pencarian", TestTags.TASK_SEARCH_CLEAR) { send(TaskEvent.Search("")) } }
-                    } else null,
-                    shape = MaterialTheme.shapes.medium,
-                )
-                RoundIconButton(Symbol.FILTER_ALT, "Filter tugas", TestTags.TASK_FILTER,
+                SearchPill(state.search, "Cari tugas", TestTags.TASK_SEARCH, TestTags.TASK_SEARCH_CLEAR, Modifier.weight(1f)) {
+                    send(TaskEvent.Search(it))
+                }
+                RoundIconButton(Symbol.TUNE, "Filter tugas", TestTags.TASK_FILTER,
                     primary = state.category != null || state.priority != null || state.mitOnly) {
                     filters = true
                 }

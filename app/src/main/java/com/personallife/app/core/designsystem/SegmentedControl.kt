@@ -50,16 +50,16 @@ fun SegmentedControl(
             )
             val shape = CircleShape
             Box(
-                Modifier.weight(1f).fillMaxHeight().heightIn(min = Spacing.touch)
+                Modifier.weight(1f).fillMaxHeight().heightIn(min = 36.dp)
                     .testTag(option.testTag).alpha(if (option.enabled) 1f else .5f)
                     .shadow(if (selected && !lifeDarkMode) 1.dp else 0.dp, shape).clip(shape).background(fill)
                     .selectable(selected, option.enabled, role = Role.Tab) { onSelect(index) }
-                    .padding(horizontal = 3.dp, vertical = 6.dp),
+                    .padding(horizontal = 1.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     option.label, color = if (selected) colors.secondary else colors.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = if (options.size >= 4) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                     textAlign = TextAlign.Center,
                 )

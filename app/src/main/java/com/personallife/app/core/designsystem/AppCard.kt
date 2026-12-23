@@ -22,16 +22,17 @@ fun AppCard(
     padding: PaddingValues = PaddingValues(horizontal = Spacing.margin),
     hero: Boolean = false,
     tinted: Boolean = false,
+    container: androidx.compose.ui.graphics.Color? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     require(onClick == null || !testTag.isNullOrBlank()) { "Interactive cards require a testTag" }
     Surface(
         modifier = modifier.fillMaxWidth().alpha(if (enabled) 1f else .5f),
-        color = if (tinted || lifeMaterialMode == com.personallife.app.core.data.you.MaterialMode.TINTED) lifePalette.tint(lifeDarkMode) else MaterialTheme.colorScheme.surface,
-        contentColor = if (tinted || lifeMaterialMode == com.personallife.app.core.data.you.MaterialMode.TINTED) lifePalette.ink(lifeDarkMode) else MaterialTheme.colorScheme.onSurface,
+        color = container ?: if (tinted) lifePalette.tint(lifeDarkMode) else MaterialTheme.colorScheme.surface,
+        contentColor = if (tinted && container == null) lifePalette.ink(lifeDarkMode) else MaterialTheme.colorScheme.onSurface,
         shape = if (hero) MaterialTheme.shapes.extraLarge else MaterialTheme.shapes.large,
-        shadowElevation = if (lifeDarkMode) 0.dp else 2.dp,
-        border = if (lifeDarkMode) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
+        shadowElevation = if (lifeDarkMode) 0.dp else 0.5.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .46f)),
     ) {
         val target = if (testTag == null) Modifier else Modifier.testTag(testTag)
         val action = if (onClick == null) Modifier else Modifier

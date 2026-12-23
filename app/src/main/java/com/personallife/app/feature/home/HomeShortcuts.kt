@@ -47,7 +47,12 @@ fun HomeShortcuts(state: DashboardState, model: HomeViewModel, busy: Boolean) {
             Text("Pintasan", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             Text("Mode Fokus", style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.width(Spacing.unit))
-            Switch(state.focusMode, model::setFocusMode, Modifier.testTag(TestTags.HOME_FOCUS_TOGGLE), enabled = !busy)
+            Switch(state.focusMode, model::setFocusMode, Modifier.testTag(TestTags.HOME_FOCUS_TOGGLE), enabled = !busy,
+                thumbContent = {}, colors = SwitchDefaults.colors(
+                    uncheckedTrackColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    uncheckedThumbColor = MaterialTheme.colorScheme.surface,
+                    uncheckedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                ))
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
             LifeChip("Semua", selected == null, TestTags.homeCategory(0)) { selected = null }

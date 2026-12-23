@@ -1,5 +1,9 @@
 package com.personallife.app.feature.fitness
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Color
+import com.personallife.app.R
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.background
@@ -63,23 +67,35 @@ fun ColumnScope.WorkoutScreen(pillars: PillarUiState, model: WorkoutViewModel = 
     var editing by remember { mutableStateOf<WorkoutWithExercises?>(null) }
     var removing by remember { mutableStateOf<WorkoutWithExercises?>(null) }
     LaunchedEffect(state.savedVersion) { if (state.savedVersion > 0) editor = false }
-    LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.gap), contentPadding = PaddingValues(bottom = Spacing.margin)) {
+    LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.unit), contentPadding = PaddingValues(bottom = Spacing.margin)) {
         item { WorkoutSummary(state, pillars.targets.workout) }
-        item { LifeCta("Catat latihan yang sudah selesai", TestTags.WORKOUT_MANUAL, enabled = !state.busy) { editing = null; editor = true } }
-        item { Text("Template latihan", style = MaterialTheme.typography.titleLarge) }
+        item {
+            TextButton({ editing = null; editor = true }, Modifier.fillMaxWidth().testTag(TestTags.WORKOUT_MANUAL), enabled = !state.busy) {
+                SymbolIcon(Symbol.EDIT, size = 18.dp)
+                Text(" Catat latihan yang sudah selesai", style = MaterialTheme.typography.titleSmall)
+            }
+        }
+        item { Text("Template latihan", Modifier.padding(vertical = Spacing.half), style = MaterialTheme.typography.titleLarge) }
         items(workoutPlans.size) { i ->
             val (name, moves) = workoutPlans[i]
-            AppCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).padding(vertical = Spacing.gap)) {
-                        Text(name.removeSuffix(" 15 Menit"), style = MaterialTheme.typography.titleMedium)
-                        Text("±${if (i == 0) 15 else 12} menit · ${moves.size} gerakan", style = MaterialTheme.typography.bodySmall)
+            AppCard(Modifier.padding(top = Spacing.unit), padding = PaddingValues(horizontal = 10.dp)) {
+                Row(Modifier.heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(34.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                        V3Glyph(R.drawable.v3_lift, color = MaterialTheme.colorScheme.primary)
                     }
-                    FilledTonalButton({ begin(i) }, Modifier.testTag("workout_preset_$i"), enabled = loaded) { Text("Mulai") }
+                    Column(Modifier.weight(1f).padding(horizontal = Spacing.unit), verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
+                        Text(name.removeSuffix(" 15 Menit"), style = MaterialTheme.typography.titleSmall)
+                        Text("±${if (i == 0) 15 else 12} menit · ${moves.size} gerakan",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    FilledTonalButton({ begin(i) }, Modifier.testTag("workout_preset_$i"), enabled = loaded,
+                        shape = MaterialTheme.shapes.medium, contentPadding = PaddingValues(10.dp),
+                        colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.primary)) { Text("Mulai", style = MaterialTheme.typography.labelMedium) }
                 }
             }
         }
-        item { Text("Riwayat sesi", style = MaterialTheme.typography.titleLarge) }
+        item { Text("Riwayat sesi", Modifier.padding(top = Spacing.margin), style = MaterialTheme.typography.titleLarge) }
         if (state.history.isEmpty()) item { EmptyState("Belum ada sesi", TestTags.WORKOUT_EMPTY) }
         items(state.history, key = { it.session.id }) { session ->
             WorkoutHistoryCard(session, { editing = session; editor = true }, { removing = session })
@@ -89,7 +105,12 @@ fun ColumnScope.WorkoutScreen(pillars: PillarUiState, model: WorkoutViewModel = 
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     if (session != null) {
         LifeCta(if (session?.finished == true) "Lihat hasil" else "Lanjutkan sesi", "workout_resume") { training = true }
-    } else LifeCta("Mulai latihan", "workout_new", enabled = loaded) { begin(-1) }
+        Spacer(Modifier.height(Spacing.unit))
+    } else Button({ begin(-1) }, Modifier.fillMaxWidth().padding(bottom = Spacing.unit).heightIn(min = Spacing.action).testTag("workout_new"), enabled = loaded,
+        colors = ButtonDefaults.buttonColors(containerColor = lifePalette.action, contentColor = lifePalette.onAction)) {
+        V3Glyph(R.drawable.v3_play)
+        Text(" Mulai latihan")
+    }
     if (training) session?.let { TrainingSheet(it, live) { training = false } }
     replace?.let { i ->
         FormSheet("Sesi belum selesai", { replace = null }) {
@@ -117,24 +138,31 @@ private fun WorkoutSummary(state: WorkoutUiState, target: Int) {
     val week = workoutWeek(state.history, state.day)
     val todaySets = state.history.filter { it.session.day == state.day }.sumOf { it.totalSets }
     AppCard(hero = true, tinted = true, padding = PaddingValues(Spacing.margin)) {
-        Text("7 hari terakhir", style = MaterialTheme.typography.titleLarge)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("7 hari terakhir", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            Text("${com.personallife.app.feature.focus.shortDate(state.day-6)} – ${com.personallife.app.feature.focus.shortDate(state.day)}",
+                style = MaterialTheme.typography.labelMedium)
+        }
         Spacer(Modifier.height(Spacing.unit))
-        Text("${week.sessions} sesi · ${week.sets} set · ${week.activeDays.size} hari aktif", Modifier.testTag(TestTags.WORKOUT_WEEK_SUMMARY), style = MaterialTheme.typography.titleMedium)
+        Text("${week.sessions} sesi · ${week.sets} set · ${week.activeDays.size} hari aktif", Modifier.testTag(TestTags.WORKOUT_WEEK_SUMMARY), style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(Spacing.gap))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             for (index in 0..6) {
                 val day = state.day - 6 + index
                 val active = day in week.activeDays
-                Column(Modifier.weight(1f).semantics { contentDescription = "${LocalDate.ofEpochDay(day).format(dayLabel)}, ${if (active) "ada latihan" else "belum ada latihan"}" },
+                Column(Modifier.weight(1f).background(if (index == 6) MaterialTheme.colorScheme.surface else Color.Transparent, MaterialTheme.shapes.small).padding(vertical = 3.dp).semantics { contentDescription = "${LocalDate.ofEpochDay(day).format(dayLabel)}, ${if (active) "ada latihan" else "belum ada latihan"}" },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
-                    Box(Modifier.size(Spacing.iconSmall).background(if (active) lifeColors.workout else MaterialTheme.colorScheme.outlineVariant, CircleShape))
+                    Box(Modifier.size(9.dp).border(1.dp, LocalContentColor.current, CircleShape)
+                        .background(if (active) LocalContentColor.current else Color.Transparent, CircleShape))
                     Text(LocalDate.ofEpochDay(day).format(weekday), style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
         Spacer(Modifier.height(Spacing.gap))
-        LinearProgressIndicator({ (todaySets.toFloat() / target).coerceIn(0f, 1f) }, Modifier.fillMaxWidth(), color = lifeColors.workout)
-        Text("Hari ini: $todaySets / $target set", Modifier.testTag(TestTags.WORKOUT_TODAY_SETS), style = MaterialTheme.typography.labelMedium)
+        LinearProgressIndicator({ (todaySets.toFloat() / target).coerceIn(0f, 1f) }, Modifier.fillMaxWidth().height(5.dp), color = lifeColors.workout,
+            trackColor = LocalContentColor.current.copy(alpha = .13f), drawStopIndicator = {})
+        Spacer(Modifier.height(Spacing.unit))
+        Text("Hari ini: $todaySets / $target set", Modifier.testTag(TestTags.WORKOUT_TODAY_SETS), style = MaterialTheme.typography.titleSmall)
     }
 }
 

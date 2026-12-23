@@ -33,12 +33,17 @@ internal fun MovementCard(model: PillarViewModel) {
         since = if (auto) SystemClock.elapsedRealtime() else 0
         minutes = n
     }
-    AppCard(hero = true, tinted = true, padding = PaddingValues(Spacing.margin)) {
-        Text("Istirahat gerak", style = MaterialTheme.typography.titleLarge)
+    AppCard(hero = true, tinted = true, padding = PaddingValues(horizontal = Spacing.margin, vertical = Spacing.margin + Spacing.half)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Istirahat gerak", style = MaterialTheme.typography.titleLarge)
+            SymbolIcon(Symbol.TIMER)
+        }
+        Spacer(Modifier.height(Spacing.gap))
         Text("${state.breaks} sesi hari ini")
+        Spacer(Modifier.height(Spacing.unit))
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
             listOf(3,5).forEach { n ->
-                Button({ reset(n, true) }, Modifier.weight(1f).testTag("rest_break_$n")) { Text("Mulai $n mnt") }
+                Button({ reset(n, true) }, Modifier.weight(1f).testTag("rest_break_$n"), contentPadding = PaddingValues(Spacing.unit), colors = ButtonDefaults.buttonColors(containerColor = lifePalette.action, contentColor = lifePalette.onAction)) { SymbolIcon(Symbol.TIMER, size = Spacing.iconSmall); Text(" Mulai $n mnt", style = MaterialTheme.typography.titleSmall) }
             }
         }
     }

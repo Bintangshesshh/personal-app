@@ -1,6 +1,8 @@
 package com.personallife.app.feature.fitness
 
 import android.app.TimePickerDialog
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -83,8 +85,10 @@ fun ColumnScope.NutritionScreen(model: NutritionViewModel = hiltViewModel()) {
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }
-    LifeCta(if (state.nextSlot == MealSlot.SNACK) "+ Camilan" else "Catat makan ${state.nextSlot.label.lowercase()}",
-        TestTags.NUTRITION_MAIN_ACTION, enabled = !state.busy) { editor = FoodEditor(state.nextSlot) }
+    Button({ editor = FoodEditor(state.nextSlot) }, Modifier.fillMaxWidth().padding(bottom = Spacing.unit).heightIn(min = Spacing.action).testTag(TestTags.NUTRITION_MAIN_ACTION),
+        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFBE440D), contentColor = Color.White), enabled = !state.busy) {
+        Text(if (state.nextSlot == MealSlot.SNACK) "+ Camilan" else "Catat makan ${state.nextSlot.label.lowercase()}")
+    }
     editor?.let { selected ->
         FoodComposer(selected, state, close = { editor = null }, save = { food, favorite, quick ->
             send(NutritionEvent.Record(selected.slot, food, favorite, quick))
@@ -101,8 +105,9 @@ fun ColumnScope.NutritionScreen(model: NutritionViewModel = hiltViewModel()) {
 @Composable
 private fun NutritionHero(state: NutritionUiState, showPillar: (Int) -> Unit) {
     val summary = state.summary(state.day)
-    AppCard(hero = true, tinted = true, padding = PaddingValues(Spacing.margin)) {
-        Text("Asupan hari ini", style = MaterialTheme.typography.titleLarge)
+    AppCard(hero = true, container = if (lifeDarkMode) Color(0xFF422619) else Color(0xFFFFEBD9), padding = PaddingValues(Spacing.margin)) {
+        Text("Asupan hari ini", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(Spacing.gap))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
             Text("${state.recordedMeals}/3", Modifier.testTag(TestTags.NUTRITION_MEAL_COUNT), style = MaterialTheme.typography.headlineLarge)
             Text("makan utama", style = MaterialTheme.typography.bodyMedium)
@@ -113,18 +118,27 @@ private fun NutritionHero(state: NutritionUiState, showPillar: (Int) -> Unit) {
                 val reached = summary.status[index]
                 Surface(Modifier.weight(1f).padding(vertical = Spacing.half).testTag(TestTags.nutritionPillar(index))
                     .clickable { showPillar(index) }, shape = MaterialTheme.shapes.medium,
-                    color = if (reached) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant) {
-                    Row(Modifier.padding(Spacing.unit), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
+                    color = MaterialTheme.colorScheme.surface) {
+                    Row(Modifier.padding(horizontal = Spacing.unit, vertical = Spacing.gap), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
                         SymbolIcon(if (reached) Symbol.CHECK_CIRCLE else Symbol.RADIO_BUTTON_UNCHECKED,
-                            filled = reached, tint = if (reached) lifeColors.success else MaterialTheme.colorScheme.onSurfaceVariant)
+                            size = 18.dp, filled = reached, tint = if (reached) lifeColors.warning else MaterialTheme.colorScheme.onSurfaceVariant)
                         Column {
-                            Text(nutritionLabels[index], style = MaterialTheme.typography.labelMedium)
+                            Text(listOf("Air", "Protein", "Sayur/Buah", "Minim gula")[index], style = MaterialTheme.typography.labelMedium)
                             Text(if (reached) "Tercapai" else "Belum tercapai", style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
             }
         }
+        val remaining = (state.target - (state.water[state.day] ?: 0)).coerceAtLeast(0)
+        val missing = buildList {
+            if (!summary.status[1]) add("protein")
+            if (!summary.status[2]) add("sayur/buah")
+            if (remaining > 0) add("$remaining gelas air")
+        }
+        Spacer(Modifier.height(Spacing.unit))
+        Text(if (missing.isEmpty()) "Protein, sayur/buah, dan air sudah tercatat." else "Belum terpenuhi — ${missing.joinToString()}.",
+            style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -134,18 +148,19 @@ private fun WaterCard(state: NutritionUiState, send: (NutritionEvent) -> Unit, e
     AppCard(padding = PaddingValues(Spacing.margin)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Air minum", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            TextButton(editTarget, Modifier.testTag(TestTags.WATER_TOTAL)) { Text("$glasses / ${state.target} gelas") }
+            TextButton(editTarget, Modifier.testTag(TestTags.WATER_TOTAL)) { Text("$glasses / ${state.target} gelas", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary) }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
             for (n in 1..8) {
                 val filled = glasses >= n
-                Box(Modifier.weight(1f).height(Spacing.touch).testTag(TestTags.waterGlass(n))
+                Box(Modifier.weight(1f).height(Spacing.circle).background(if (filled) Color(0x220CA6B4) else Color.Transparent, MaterialTheme.shapes.small)
+                    .testTag(TestTags.waterGlass(n))
                     .semantics { contentDescription = "Gelas $n" }
                     .toggleable(filled, enabled = !state.busy, role = Role.Checkbox) {
                         send(NutritionEvent.WaterSet(if (glasses == n) n - 1 else n))
                     }, contentAlignment = Alignment.Center) {
                     Icon(painterResource(if (filled) R.drawable.ic_water_glass_filled else R.drawable.ic_water_glass), null,
-                        tint = if (filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        tint = if (lifeDarkMode) Color(0xFF8FE7F0) else Color(0xFF007B88))
                 }
             }
         }

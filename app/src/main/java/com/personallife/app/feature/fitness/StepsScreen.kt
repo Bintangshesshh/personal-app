@@ -71,10 +71,11 @@ fun ColumnScope.StepsScreen(pillars: com.personallife.app.feature.focus.PillarVi
         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Spacing.unit),
         verticalArrangement = Arrangement.spacedBy(Spacing.gap),
     ) {
+        MovementCard(pillars)
+        Text("Langkah & Rute Jalan", style = MaterialTheme.typography.titleLarge)
         StepsHero(state)
         StepsChart(state, selected) { selected = it }
         RouteCard(model, state.day)
-        MovementCard(pillars)
         StepsSource(state, act)
     }
 }
@@ -83,7 +84,7 @@ fun ColumnScope.StepsScreen(pillars: com.personallife.app.feature.focus.PillarVi
 private fun StepsHero(state: StepsUiState) {
     val today = state.today
     val detail = today.distanceMeters?.let { "${formatStepKm(it)} km" } ?: "Jarak belum tersedia"
-    AppCard(hero = true, tinted = true, padding = PaddingValues(Spacing.margin)) {
+    AppCard(padding = PaddingValues(Spacing.margin)) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -96,14 +97,14 @@ private fun StepsHero(state: StepsUiState) {
                 label = "Langkah hari ini",
                 color = lifeColors.steps,
                 testTag = TestTags.STEPS_RING,
-                diameter = Spacing.ring,
+                diameter = 64.dp,
                 centerSymbol = Symbol.FOOTPRINT,
             )
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
                 Text(
                     "${formatCount(today.steps)} langkah",
                     Modifier.testTag(TestTags.STEPS_TODAY),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
                     "$detail · Hari ini",

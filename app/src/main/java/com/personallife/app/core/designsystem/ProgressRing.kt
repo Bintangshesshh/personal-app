@@ -39,6 +39,7 @@ fun ProgressRing(
     modifier: Modifier = Modifier,
     diameter: androidx.compose.ui.unit.Dp = Spacing.ring,
     centerSymbol: Symbol? = null,
+    centerVector: Int? = null,
 ) {
     val amount = remember(value) { formatCount(value) }
     val goal = remember(target) { formatCount(target) }
@@ -71,7 +72,9 @@ fun ProgressRing(
                 )
             }
         }
-        if (centerSymbol != null) {
+        if (centerVector != null) {
+            V3Glyph(centerVector, modifier = Modifier.size(diameter / 2), color = color)
+        } else if (centerSymbol != null) {
             SymbolIcon(centerSymbol, tint = color, filled = true, size = diameter / 2)
         } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
