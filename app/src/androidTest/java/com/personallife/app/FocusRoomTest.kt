@@ -65,6 +65,8 @@ class FocusRoomTest {
             val draft = FocusDraft(token = session.id, taskId = null, pillar = session.pillar)
             focus.saveDraft(draft)
             assertTrue(focus.finish(session, target))
+            assertEquals(12, db.growth().reading().first().single().pages)
+            assertTrue(db.growth().books().first().single().done)
             val backup = com.personallife.app.core.data.BackupJson(db)
             val json = backup.export()
             focus.saveDraft(draft.copy(token = "unsaved"))

@@ -44,6 +44,8 @@ fun ReadingTracker(model: PillarViewModel, timer: () -> Unit) {
 fun ReadingSheet(model: PillarViewModel, initial: String, close: () -> Unit, timer: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     var screen by rememberSaveable { mutableStateOf(initial) }
+    // The same sheet always submits the same negative ID, outside Room's auto-ID range.
+    val eventId = rememberSaveable { kotlin.random.Random.nextLong(Long.MIN_VALUE, 0L) }
     val b = state.books.find { it.active }
     when {
         screen == "new" -> FormSheet("Tambah buku", close) {
@@ -63,7 +65,7 @@ fun ReadingSheet(model: PillarViewModel, initial: String, close: () -> Unit, tim
         }
         screen == "finish" && b != null -> FormSheet("Selesaikan buku?", close) {
             Text("Catat ${b.total-b.page} halaman tersisa ke log hari ini dan tandai buku selesai.")
-            LifeCta("Catat dan selesaikan", "book_confirm_finish") { model.read(b, b.total-b.page); close() }
+            LifeCta("Catat dan selesaikan", "book_confirm_finish") { model.read(b, b.total-b.page, eventId = eventId); close() }
             TextButton(close) { Text("Batal") }
         }
         screen == "log" && b != null -> key(b.id, b.page) {
@@ -96,7 +98,7 @@ fun ReadingSheet(model: PillarViewModel, initial: String, close: () -> Unit, tim
                 val valid = amount in 0..left && (end.isBlank() || end.toIntOrNull() == amount+b.page)
                 if (!valid || duration > 1440) Text("Batas ${b.page}–${b.total} halaman dan 1.440 menit.", color = MaterialTheme.colorScheme.error)
                 LifeCta("Simpan", "read_save", enabled = valid && duration <= 1440 && (amount > 0 || duration > 0)) {
-                    model.read(b, amount, duration, note)
+                    model.read(b, amount, duration, note, eventId)
                     close()
                 }
                 TextButton(timer, Modifier.testTag("read_timer")) { Text("Mulai Fokus Baca") }

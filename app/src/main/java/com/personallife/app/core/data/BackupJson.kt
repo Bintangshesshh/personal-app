@@ -245,7 +245,7 @@ class BackupJson private constructor(private val database: LifeDatabase, private
                 db.query("""SELECT 1 FROM books b JOIN reading_logs l ON b.id=l.bookId
                     GROUP BY b.id HAVING SUM(l.pages)>b.page""").use { require(!it.moveToFirst()) }
                 db.query("""SELECT 1 FROM habit_logs l LEFT JOIN habits h ON h.id=l.habitId
-                    WHERE h.id IS NULL OR h.pillar!='NONE' OR l.day<h.since""").use { require(!it.moveToFirst()) }
+                    WHERE h.id IS NULL OR (h.pillar!='NONE' AND l.day>=h.since)""").use { require(!it.moveToFirst()) }
             } finally {
                 tables.asReversed().forEach { table -> db.execSQL("DROP TABLE IF EXISTS temp.`$table`") }
             }

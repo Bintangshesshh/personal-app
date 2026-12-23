@@ -40,7 +40,7 @@ interface GrowthRepository {
     fun reading(): Flow<List<ReadingLog>>
     fun breaks(): Flow<List<MovementBreak>>
     fun links(): Flow<List<FollowUp>>
-    suspend fun saveHabit(habit: Habit)
+    suspend fun saveHabit(habit: Habit, freeze: List<HabitLog>? = null)
     suspend fun removeHabit(id: Long)
     suspend fun checkHabit(log: HabitLog, checked: Boolean)
     suspend fun addBook(book: Book)
@@ -54,6 +54,7 @@ interface BookWriter {
     @Query("SELECT * FROM books WHERE active=1 AND done=0 LIMIT 1") suspend fun currentBook(): Book?
     @Query("UPDATE books SET active=(id=:id AND done=0)") suspend fun activate(id: Long)
     @Query("UPDATE books SET active=1 WHERE id=(SELECT MAX(id) FROM books WHERE done=0)") suspend fun activateNext()
+    @Insert suspend fun addUnassigned(book: Book): Long
     @Update suspend fun updateBook(book: Book)
     @Insert suspend fun insertLog(log: ReadingLog)
     suspend fun advance(book: Book, log: ReadingLog) {
@@ -79,9 +80,12 @@ interface GrowthDao : GrowthRepository, BookWriter {
     @Query("SELECT COUNT(*) FROM habits") suspend fun countHabits(): Int
     @Query("DELETE FROM habit_logs WHERE habitId=:id") suspend fun clearChecks(id: Long)
     @Upsert suspend fun upsertHabit(habit: Habit)
-    @Transaction override suspend fun saveHabit(habit: Habit) {
+    @Transaction override suspend fun saveHabit(habit: Habit, freeze: List<HabitLog>?) {
         require(habit.name.isNotBlank() && habit.target in 1..9999 && (habit.id != 0L || countHabits() < 5))
-        if (habit.pillar != Pillar.NONE) clearChecks(habit.id)
+        if (freeze != null) {
+            clearChecks(habit.id)
+            freeze.forEach { insertCheck(it) }
+        }
         upsertHabit(habit)
     }
     @Query("DELETE FROM habits WHERE id=:id") override suspend fun removeHabit(id: Long)
@@ -102,8 +106,10 @@ interface GrowthDao : GrowthRepository, BookWriter {
         activate(id)
     }
     @Query("SELECT id FROM tags WHERE name='Baca' COLLATE NOCASE LIMIT 1") suspend fun readingTag(): Long?
+    @Query("SELECT EXISTS(SELECT 1 FROM reading_logs WHERE id=:id)") suspend fun alreadyLogged(id: Long): Boolean
     @Insert suspend fun insertNote(note: Note)
     @Transaction override suspend fun log(book: Book, entry: ReadingLog, note: String) {
+        if (entry.id != 0L && alreadyLogged(entry.id)) return
         require(book == currentBook() && entry.seconds in 0..86400 && (entry.pages > 0 || entry.seconds > 0))
         advance(book, entry)
         if (note.isNotBlank()) insertNote(Note(title = "${book.title} · hal. ${book.page+entry.pages}",

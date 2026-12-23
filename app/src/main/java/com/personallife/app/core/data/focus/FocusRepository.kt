@@ -58,10 +58,18 @@ interface FocusDao : FocusRepository, BookWriter {
         require(session.day == target.day && validFocusSession(session.pillar, session.source, session.durationSec, session.pages))
         val inserted = insert(session) != -1L
         if (inserted) {
-            if (session.pillar == Pillar.BACA) currentBook()?.let { book ->
+            if (session.pillar == Pillar.BACA) {
+                val book = currentBook()
+                if (book == null && session.pages > 0) {
+                    val id = addUnassigned(com.personallife.app.core.data.growth.Book(title = "Bacaan tanpa judul",
+                        total = session.pages, page = session.pages, active = false, done = true))
+                    insertLog(ReadingLog(bookId = id, day = session.day, time = session.startedAt,
+                        pages = session.pages, seconds = session.durationSec, sessionId = session.id))
+                } else if (book != null) {
                 require(session.pages <= book.total - book.page) { "Sisa buku hanya ${book.total - book.page} halaman." }
                 advance(book, ReadingLog(bookId = book.id, day = session.day, time = session.startedAt,
                     pages = session.pages, seconds = session.durationSec, sessionId = session.id))
+                }
             }
             saveDayTarget(target)
             clearDraft(session.id)

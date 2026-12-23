@@ -101,12 +101,14 @@ fun dailyPillarValues(
 
 fun habitDays(habits: List<Habit>, logs: List<HabitLog>, values: Map<Long, PillarValues>) =
     habits.associate { habit ->
-        habit.id to if (habit.pillar == Pillar.NONE) {
-            logs.filter { it.habitId == habit.id }.map { it.day }.toSet()
-        } else {
+        val frozen = logs.filter { it.habitId == habit.id }.map { it.day }.toSet()
+        habit.id to if (habit.pillar == Pillar.NONE) frozen else frozen + run {
             values.filter { (day, totals) -> day >= habit.since && totals.value(habit.pillar) >= habit.target }.keys
         }
     }
+
+fun weeklyMinutes(days: List<PillarValues>) =
+    days.sumOf { it.academicSeconds + it.codingSeconds + it.readingSeconds } / 60
 
 data class Streak(val current: Int, val longest: Int)
 

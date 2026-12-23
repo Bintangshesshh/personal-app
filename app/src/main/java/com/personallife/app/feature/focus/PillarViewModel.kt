@@ -97,15 +97,24 @@ class PillarViewModel @Inject constructor(
         }
     }
 
-    fun save(habit: Habit) = write { saveHabit(habit) }
+    fun save(habit: Habit) {
+        val today = java.time.LocalDate.now().toEpochDay()
+        val current = state.value
+        val old = current.habits.find { it.id == habit.id }
+        val changed = old == null || old.target != habit.target || old.pillar != habit.pillar
+        val frozen = if (old != null && changed) current.checked[habit.id].orEmpty()
+            .filter { it < today }.map { HabitLog(habit.id, it) } else null
+        write { saveHabit(if (changed) habit.copy(since = today) else habit, frozen) }
+    }
     fun delete(habit: Habit) = write { removeHabit(habit.id) }
-    fun check(habit: Habit, done: Boolean) = write {
-        if (habit.pillar == Pillar.NONE) checkHabit(HabitLog(habit.id, state.value.today), done)
+    fun check(habit: Habit, done: Boolean) {
+        val day = java.time.LocalDate.now().toEpochDay()
+        if (habit.pillar == Pillar.NONE) write { checkHabit(HabitLog(habit.id, day), done) }
     }
     fun add(book: Book) = write { addBook(book) }
     fun select(book: Book) = write { selectBook(book.id) }
-    fun read(book: Book, pages: Int, minutes: Int = 0, note: String = "") = write {
-        log(book, ReadingLog(bookId = book.id, day = state.value.today, time = System.currentTimeMillis(),
+    fun read(book: Book, pages: Int, minutes: Int = 0, note: String = "", eventId: Long) = write {
+        log(book, ReadingLog(id = eventId, bookId = book.id, day = java.time.LocalDate.now().toEpochDay(), time = System.currentTimeMillis(),
             pages = pages, seconds = minutes * 60L), note.trim())
     }
     fun movement(start: Long, minutes: Int) = write {

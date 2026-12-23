@@ -67,7 +67,7 @@ fun WeeklyReport(s: PillarUiState, read: () -> Unit) {
             Text("${shortDate(week.first())} – ${shortDate(s.today)}", style = MaterialTheme.typography.labelSmall)
         }
         val stats = listOf(
-            "Menit fokus" to (totals.sumOf { it.academicSeconds + it.codingSeconds } / 60).toString(),
+            "Menit fokus" to weeklyMinutes(totals).toString(),
             "Halaman" to totals.sumOf { it.pages }.toString(),
             "Sesi latihan" to s.weekWorkouts.toString(), "Streak terlama" to "$longest hari",
         )
