@@ -75,7 +75,7 @@ private fun Training.encode(): String = JSONObject().apply {
     put("pending", pending?.json())
 }.toString()
 
-private fun decode(payload: String): Training = with(JSONObject(payload)) {
+internal fun decodeTraining(payload: String): Training = with(JSONObject(payload)) {
     val plans = getJSONArray("moves")
     val sets = getJSONArray("actual")
     Training(getString("title"), List(plans.length()) { i ->
@@ -84,7 +84,15 @@ private fun decode(payload: String): Training = with(JSONObject(payload)) {
         plan(m.getString(0), m.getInt(1), if (seconds > 0) seconds else m.getInt(2), seconds > 0)
             .copy(weightKg = m.getDouble(4))
     }, getLong("start"), getInt("index"), getInt("rest"), getLong("active"), getLong("remaining"),
-        List(sets.length()) { sets.getJSONArray(it).asSet() }, optJSONArray("pending")?.asSet(), getBoolean("paused"))
+        List(sets.length()) { sets.getJSONArray(it).asSet() }, optJSONArray("pending")?.asSet(), getBoolean("paused")).also { w ->
+        require(w.title.isNotBlank() && w.start > 0 && w.index in w.moves.indices)
+        require(w.moves.all { validExercise(it) && it.sets <= 999 })
+        require(w.activeMs in 0..86400000 && w.rest in listOf(30,60,90))
+        require(w.remainingMs >= 0 && (w.remainingMs > 0) == (w.pending != null))
+        val sets = w.actual + listOfNotNull(w.pending)
+        require(sets.all { it.move in w.moves.indices && it.amount in 1..999 && it.kg in 0.0..999.0 })
+        require(sets.groupingBy { it.move }.eachCount().all { (i, count) -> count <= w.moves[i].sets })
+    }
 }
 
 interface LiveRepository {
@@ -95,7 +103,7 @@ interface LiveRepository {
 }
 
 class RoomLive @Inject constructor(private val db: LifeDatabase, private val settings: SettingsRepository) : LiveRepository {
-    override suspend fun load() = db.growth().draft()?.let { decode(it.payload) }
+    override suspend fun load() = db.growth().draft()?.let { decodeTraining(it.payload) }
     override suspend fun checkpoint(session: Training) = db.growth().saveDraft(LiveDraft(payload = session.encode()))
     override suspend fun discard() = db.growth().clearDraft()
     override suspend fun finish(session: Training) {

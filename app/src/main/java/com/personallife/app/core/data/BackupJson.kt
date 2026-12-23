@@ -21,20 +21,23 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
+const val BACKUP_VERSION = 13
+
 /** Internal database layer. Only restore files selected and confirmed by the owner. */
 class BackupJson private constructor(private val database: LifeDatabase, private val filesDir: File?) {
     @Inject constructor(database: LifeDatabase, @ApplicationContext context: Context) : this(database, context.filesDir)
     constructor(database: LifeDatabase) : this(database, null)
     // Parent tables first. No identifiers or SQL are accepted from the file.
     private val growthTables = listOf("habits", "habit_logs", "books", "reading_logs", "movement_breaks", "follow_ups", "personal_insights")
+    private val drafts = listOf("active_focus", "live_workout")
     private val tables = listOf(
         "tasks", "tags", "notes", "attachments", "meals", "foods",
         "workouts", "exercises", "steps_daily", "location_points", "quick_apps", "favorite_contacts",
         "focus_sessions", "pillar_day_targets", "insight_states", "water_logs", "food_favorites",
-    ) + growthTables
+    ) + growthTables + drafts
 
     suspend fun export(settings: JSONObject? = null): String = withContext(Dispatchers.IO) {
-        val root = JSONObject().put("format", 1).put("schema", 12).put("schemaVersion", 12)
+        val root = JSONObject().put("format", 1).put("schema", BACKUP_VERSION).put("schemaVersion", BACKUP_VERSION)
         settings?.let { root.put("settings", it) }
         database.runInTransaction {
             val db = database.openHelper.writableDatabase
@@ -78,7 +81,7 @@ class BackupJson private constructor(private val database: LifeDatabase, private
         require(!root.has("settings") || root.isNull("settings") || root.optJSONObject("settings") != null)
         require(!root.has("attachmentFiles") || root.isNull("attachmentFiles") || root.optJSONObject("attachmentFiles") != null)
         val schema = root.getInt("schema")
-        require(root.getInt("format") == 1 && schema in 3..12)
+        require(root.getInt("format") == 1 && schema in 3..BACKUP_VERSION)
         require(root.has("schemaVersion") && root.getInt("schemaVersion") == schema)
         if (schema < 6) {
             root.put("focus_sessions", JSONArray())
@@ -100,6 +103,7 @@ class BackupJson private constructor(private val database: LifeDatabase, private
                     .put("portion", JSONObject.NULL)
             }
         }
+        if (schema < 13) drafts.forEach { root.put(it, JSONArray()) }
         if (schema < 12) growthTables.forEach { root.put(it, JSONArray()) }
         require(tables.all { root.optJSONArray(it) != null })
         require(root.getJSONArray("habits").length() <= 5)
@@ -149,12 +153,12 @@ class BackupJson private constructor(private val database: LifeDatabase, private
             prevalidateRows(root, schema)
             database.runInTransaction {
             val db = database.openHelper.writableDatabase
-            db.execSQL("DELETE FROM active_focus")
-            db.execSQL("DELETE FROM live_workout")
             tables.asReversed().forEach { db.execSQL("DELETE FROM $it") }
             tables.forEach { insertRows(db, it, root.getJSONArray(it), schema) }
-            backfillPillarTargets(db)
-            com.personallife.app.core.data.journal.seedJournalTags(db)
+            if (schema < 13) {
+                backfillPillarTargets(db)
+                com.personallife.app.core.data.journal.seedJournalTags(db)
+            }
             db.query("""SELECT s.insightId FROM insight_states s JOIN notes n ON n.id=s.savedNoteId
                 WHERE n.insightId IS NULL OR n.insightId != s.insightId""").use { require(!it.moveToFirst()) }
             db.query("""SELECT n.id FROM notes n LEFT JOIN insight_states s ON s.savedNoteId=n.id AND s.insightId=n.insightId
@@ -337,6 +341,19 @@ class BackupJson private constructor(private val database: LifeDatabase, private
                 else require(row.getString("nameKey") == row.getString("description").trim().lowercase(java.util.Locale.ROOT))
             }
             when (table) {
+                "live_workout" -> {
+                    require(row.getInt("slot") == 0)
+                    com.personallife.app.core.data.fitness.decodeTraining(row.getString("payload"))
+                }
+                "active_focus" -> {
+                    require(row.getInt("slot") == 0 && row.getString("token").isNotBlank())
+                    require(Pillar.valueOf(row.getString("pillar")) in com.personallife.app.core.data.focus.focusPillars)
+                    FocusSource.valueOf(row.getString("source"))
+                    require(row.getLong("limitSec") in 0..86400 && row.getLong("accumulatedMillis") in 0..86400000)
+                    require(row.getInt("pages") in -1..9999 && row.getInt("inputMinutes") in -1..999)
+                    require(row.getInt("custom") in 0..1 && row.getInt("completeTask") in 0..1)
+                    if (!row.isNull("startDay")) LocalDate.ofEpochDay(row.getLong("startDay"))
+                }
                 "habits" -> {
                     require(row.getString("name").isNotBlank() && row.getInt("target") in 1..9999)
                     Pillar.valueOf(row.getString("pillar"))

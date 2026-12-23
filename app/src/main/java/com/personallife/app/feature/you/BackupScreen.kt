@@ -64,7 +64,7 @@ fun BackupScreen(model: YouViewModel, back: () -> Unit) {
                 }
                 val root = JSONObject(json)
                 val schema = root.getInt("schemaVersion")
-                require(root.getInt("format") == 1 && schema in 3..11 && root.getInt("schema") == schema)
+                require(root.getInt("format") == 1 && schema in 3..com.personallife.app.core.data.BACKUP_VERSION && root.getInt("schema") == schema)
                 pending = json to schema
             } catch (_: Exception) { error = "File JSON tidak valid atau tidak didukung." }
             finally { busy = false }
