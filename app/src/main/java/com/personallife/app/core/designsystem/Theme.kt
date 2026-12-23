@@ -31,13 +31,13 @@ object Spacing {
     val margin = 16.dp
     val touch = 48.dp
     val circle = 44.dp
-    val action = 56.dp
+    val action = 48.dp
     val section = 20.dp
     val hero = 28.dp
     val card = 20.dp
-    val navigationHeight = 64.dp
+    val navigationHeight = 66.dp
     val navigationInset = 14.dp
-    val navigationPadding = 5.dp
+    val navigationPadding = 6.dp
     val icon = 24.dp
     val iconSmall = 20.dp
     val ring = 108.dp
@@ -67,7 +67,7 @@ data class SectionPalette(
 
 fun sectionPalette(tab: Tab): SectionPalette = when (tab) {
     Tab.HOME -> SectionPalette(
-        Color(0xFF2F6BFF), Color(0xFFE4EEFF), Color(0xFF132D59),
+        Color(0xFF2F6BFF), Color(0xFFE0EDFF), Color(0xFF132D59),
         Color(0xFF1749AC), Color(0xFFACC9FF), Color(0xFF235BDD), Color.White,
     )
     Tab.JOURNAL -> SectionPalette(
@@ -127,7 +127,7 @@ private fun scheme(dark: Boolean, tab: Tab): androidx.compose.material3.ColorSch
         background = Color(0xFFF7F5F2), surface = Color.White,
         onBackground = Color(0xFF1C1C1E), onSurface = Color(0xFF1C1C1E),
         onSurfaceVariant = Color(0xFF5B5B62), outlineVariant = Color(0xFFE6E4E1),
-        surfaceVariant = Color(0xFFEEEDEA), outline = Color(0xFF8B8990),
+        surfaceVariant = Color(0xFFE9E7E5), outline = Color(0xFF8B8990),
         error = Color(0xFFBB3025), onError = Color.White,
     )
     return base.copy(
@@ -154,9 +154,9 @@ private fun style(size: Int, line: Int, weight: Int, spacing: Double = 0.0) = Te
 )
 
 private val typography = Typography(
-    headlineLarge = style(34, 41, 700, -.02),
+    headlineLarge = style(34, 41, 700, -.035),
     headlineMedium = style(22, 28, 600, -.015),
-    titleLarge = style(22, 28, 600, -.015),
+    titleLarge = style(20, 26, 600, -.022),
     headlineSmall = style(20, 26, 600, -.012),
     titleMedium = style(17, 22, 600),
     titleSmall = style(15, 20, 600),
@@ -165,7 +165,7 @@ private val typography = Typography(
     bodySmall = style(13, 18, 500, .01),
     labelLarge = style(17, 22, 600, .01),
     labelMedium = style(13, 18, 500, .01),
-    labelSmall = style(12, 16, 500, .01),
+    labelSmall = style(12, 16, 500, -.01),
     displaySmall = style(22, 28, 700),
 )
 

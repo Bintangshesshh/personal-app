@@ -149,5 +149,5 @@ internal object RichText {
         return Document(text.toString(), blocks, bold)
     }
 
-    fun plainText(body: String) = if (body.startsWith(VERSION)) decode(body).text else body
+    fun plainText(body: String) = Template.parse(body)?.plain() ?: if (body.startsWith(VERSION)) decode(body).text else body
 }

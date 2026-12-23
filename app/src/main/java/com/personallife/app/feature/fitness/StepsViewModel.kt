@@ -57,6 +57,7 @@ private data class CacheSnapshot(val day: Long, val records: List<StepsDaily>)
 @HiltViewModel
 class StepsViewModel @Inject constructor(
     private val steps: StepsRepository,
+    private val locations: com.personallife.app.core.data.fitness.LocationRepository,
     private val health: HealthStepsClient,
     private val phone: PhoneStepsSource,
     settings: SettingsRepository,
@@ -72,6 +73,16 @@ class StepsViewModel @Inject constructor(
             delay(5_000)
         }
     }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, LocalDate.now().toEpochDay())
+
+    private val offset = MutableStateFlow(0)
+    val route = combine(days, offset) { today, ago -> today - ago }.flatMapLatest { day ->
+        val date = LocalDate.ofEpochDay(day)
+        val zone = java.time.ZoneId.systemDefault()
+        locations.range(date.atStartOfDay(zone).toInstant().toEpochMilli(),
+            date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()).map { points -> day to points }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), days.value to emptyList())
+
+    fun routeDay(daysAgo: Int) { offset.value = daysAgo.coerceIn(0, 6) }
 
     private val cache = days.flatMapLatest { day ->
         steps.range(day - 6, day).map { CacheSnapshot(day, it) }

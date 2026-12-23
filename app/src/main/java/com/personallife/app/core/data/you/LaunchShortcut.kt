@@ -26,6 +26,9 @@ private fun web(url: String): Intent? {
 fun Activity.launchShortcut(app: QuickApp): Boolean {
     if (!app.packageName.matches(Regex("[a-zA-Z0-9_.]+"))) return false
     if (tryLaunch(packageManager.getLaunchIntentForPackage(app.packageName))) return true
+    // A removed package must not redirect a stale shortcut to a store or browser.
+    try { packageManager.getApplicationInfo(app.packageName, 0) }
+    catch (_: android.content.pm.PackageManager.NameNotFoundException) { return false }
     val link = app.deepLink?.let(Uri::parse)
     if (link?.scheme != null && link.scheme !in listOf("file", "content", "intent", "javascript")) {
         val intent = Intent(Intent.ACTION_VIEW, link).setPackage(app.packageName)

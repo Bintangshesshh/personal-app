@@ -49,6 +49,8 @@ fun LifeNavigation(
     onStepsOpened: () -> Unit = {},
 ) {
     val state by tasks.state.collectAsStateWithLifecycle()
+    var launchPlan by rememberSaveable { mutableStateOf(false) }
+    var readingOpen by rememberSaveable { mutableStateOf(false) }
     val nav = rememberNavController()
     val current by nav.currentBackStackEntryAsState()
     val route = current?.destination?.route
@@ -62,6 +64,20 @@ fun LifeNavigation(
             popUpTo(nav.graph.findStartDestination().id) { saveState = true }
             restoreState = true
             launchSingleTop = true
+        }
+    }
+    fun startPillar(pillar: Pillar) {
+        if (pillar == Pillar.OLAHRAGA) {
+            requestedFitness = Section.WORKOUT
+            select(Tab.FITNESS)
+        } else nav.navigate("${Destination.FOCUS.path}?pillar=${pillar.name}") { launchSingleTop = true }
+    }
+    val error by pillars.error.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(error) {
+        error?.let {
+            android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show()
+            pillars.error.value = null
         }
     }
     LaunchedEffect(openSteps) {
@@ -81,29 +97,31 @@ fun LifeNavigation(
                 modifier = Modifier.padding(insets).consumeWindowInsets(insets),
             ) {
                 composable(Tab.HOME.route) {
+                    if (readingOpen) com.personallife.app.feature.journal.ReadingSheet(pillars, "log",
+                        { readingOpen = false }, { readingOpen = false; startPillar(Pillar.BACA) })
                     HomeScreen(state, tasks::onEvent, { open(Destination.FOCUS, it.id) }, onPillar = { pillar ->
-                        if (pillar == Pillar.OLAHRAGA) {
-                            requestedFitness = Section.WORKOUT
-                            select(Tab.FITNESS)
-                        } else {
-                            nav.navigate("${Destination.FOCUS.path}?pillar=${pillar.name}") { launchSingleTop = true }
-                        }
-                    }, pillarModel = pillars, homeModel = home, openBank = { open(Destination.BANK_INSIGHT) }, openYou = { select(Tab.YOU) }) {
+                        if (pillar == Pillar.BACA) readingOpen = true else startPillar(pillar)
+                    }, read = { startPillar(Pillar.BACA) }, pillarModel = pillars, homeModel = home, openBank = { open(Destination.BANK_INSIGHT) }, openYou = { select(Tab.YOU) }) {
                         tasks.onEvent(TaskEvent.Filter(null, null))
                         tasks.onEvent(TaskEvent.Search(""))
                         tasks.onEvent(TaskEvent.Group(TaskGroup.TODAY))
                         select(Tab.TASK)
                     }
                 }
-                composable(Tab.JOURNAL.route) { JournalScreen { open(Destination.NOTE, it) } }
-                composable(Tab.TASK.route) { TaskScreen(state, tasks::onEvent) { open(Destination.FOCUS, it.id) } }
-                composable(Tab.FITNESS.route) { FitnessScreen(::open, requestedFitness, pillars) { requestedFitness = null } }
-                composable(Tab.YOU.route) { YouScreen(::open) }
+                composable(Tab.JOURNAL.route) { JournalScreen(pillars, { startPillar(Pillar.BACA) }) { open(Destination.NOTE, it) } }
+                composable(Tab.TASK.route) { TaskScreen(state, tasks::onEvent, pillars, { pillar ->
+                    launchPlan = pillar == Pillar.OLAHRAGA
+                    startPillar(pillar)
+                }) { open(Destination.FOCUS, it.id) } }
+                composable(Tab.FITNESS.route) { FitnessScreen(::open, requestedFitness, pillars, launchPlan, { launchPlan = false }) { requestedFitness = null } }
+                composable(Tab.YOU.route) { YouScreen(pillars, ::open, { startPillar(Pillar.BACA) }) }
                 composable(Destination.NOTE.pattern, arguments = listOf(navArgument("id") {
                     type = NavType.LongType
                     defaultValue = 0L
                 })) { entry ->
                     EditorScreen(
+                        pillars = pillars,
+                        showTask = { taskId -> state.tasks.find { it.id == taskId }?.let { tasks.onEvent(TaskEvent.Edit(it)) } },
                         id = entry.arguments?.getLong("id") ?: 0L,
                         back = { nav.popBackStack() },
                     )
@@ -112,7 +130,7 @@ fun LifeNavigation(
                     navArgument("id") { type = NavType.LongType; defaultValue = 0L },
                     navArgument("pillar") { type = NavType.StringType; defaultValue = Pillar.AKADEMIK.name },
                 )) {
-                    FocusScreen(back = { nav.popBackStack() })
+                    FocusScreen(back = { nav.popBackStack() }, pillars = pillars)
                 }
                 composable(Destination.BANK_INSIGHT.pattern, arguments = listOf(navArgument("id") {
                     type = NavType.LongType; defaultValue = 0L

@@ -7,6 +7,8 @@ name: Hubungkan editor dan autosave lokal
 - tapOn:
     id: journal_new
 - tapOn:
+    id: journal_template_0
+- tapOn:
     id: editor_title
 - inputText: "Pagi"
 - hideKeyboard

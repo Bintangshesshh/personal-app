@@ -40,39 +40,51 @@ fun DailyInsight(state: HomeInsightState, model: HomeViewModel, openBank: () -> 
     val insight = state.insight ?: return
     val saved = state.states[insight.id]
     AppCard(hero = true, tinted = true, testTag = TestTags.HOME_INSIGHT,
-        padding = PaddingValues(Spacing.margin), modifier = Modifier.pointerInput(insight.id) {
+        padding = PaddingValues(horizontal = Spacing.margin, vertical = Spacing.unit), modifier = Modifier.pointerInput(insight.id) {
             var distance = 0f
             detectHorizontalDragGestures(onDragStart = { distance = 0f }, onDragEnd = {
                 if (abs(distance) > 40.dp.toPx()) model.turn(if (distance > 0) -1 else 1)
             }) { change, amount -> change.consume(); distance += amount }
         }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SymbolIcon(Symbol.LIGHT_MODE, size = Spacing.iconSmall)
+            V3Glyph(R.drawable.v3_idea)
             Spacer(Modifier.width(Spacing.half))
             Text("Daily Insight · ${insight.category.label}", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
             IconToggleButton(saved?.favorite == true, { model.toggleFavorite(insight.id) },
-                Modifier.testTag(TestTags.HOME_INSIGHT_FAVORITE), enabled = !state.busy) {
+                Modifier.size(36.dp).testTag(TestTags.HOME_INSIGHT_FAVORITE), enabled = !state.busy) {
                 SymbolIcon(Symbol.STAR, description = "Favorit", filled = saved?.favorite == true)
             }
-            IconButton({ model.saveNote(insight.id) }, Modifier.testTag(TestTags.HOME_INSIGHT_SAVE), enabled = !state.busy) {
+            IconButton({ model.saveNote(insight.id) }, Modifier.size(36.dp).testTag(TestTags.HOME_INSIGHT_SAVE), enabled = !state.busy) {
                 if (saved?.savedNoteId != null) SymbolIcon(Symbol.CHECK, description = "Tersimpan di Jurnal")
                 else Icon(painterResource(R.drawable.ic_insight_bookmark), contentDescription = "Simpan ke Jurnal")
             }
         }
-        Text(insight.headline, style = MaterialTheme.typography.headlineSmall)
+        Text(insight.headline, Modifier.fillMaxWidth(.70f).padding(vertical = Spacing.half), style = MaterialTheme.typography.headlineMedium,
+            color = if (lifeDarkMode) LocalContentColor.current else androidx.compose.ui.graphics.Color(0xFF19345E))
         Spacer(Modifier.height(Spacing.unit))
-        Text("Coba hari ini: ${insight.action}", style = MaterialTheme.typography.bodyMedium)
-        Spacer(Modifier.height(Spacing.half))
+        Text("Coba hari ini: ${insight.action}", style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(Spacing.unit))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton({ model.makeTask(insight.id) }, Modifier.testTag(TestTags.HOME_INSIGHT_TASK), enabled = !state.busy) {
+            TextButton({ model.makeTask(insight.id) }, Modifier.height(36.dp).testTag(TestTags.HOME_INSIGHT_TASK),
+                shape = androidx.compose.foundation.shape.CircleShape, contentPadding = PaddingValues(horizontal = 8.dp),
+                colors = ButtonDefaults.textButtonColors(containerColor = MaterialTheme.colorScheme.surface),
+                enabled = !state.busy) {
+                SymbolIcon(Symbol.ADD, size = 16.dp)
                 Text(if (insight.id in state.assigned) "Di Task" else "Jadikan tugas", style = MaterialTheme.typography.labelSmall)
             }
-            TextButton(openBank, Modifier.testTag(TestTags.HOME_BANK)) { Text("Bank Insight", style = MaterialTheme.typography.labelSmall) }
-        }
-        Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-            IconButton({ model.turn(-1) }, Modifier.testTag(TestTags.HOME_INSIGHT_PREV)) { SymbolIcon(Symbol.CHEVRON_LEFT, description = "Insight sebelumnya") }
-            Text("${state.selected + 1}/${state.library.size}", style = MaterialTheme.typography.labelMedium)
-            IconButton({ model.turn(1) }, Modifier.testTag(TestTags.HOME_INSIGHT_NEXT)) { SymbolIcon(Symbol.CHEVRON_RIGHT, description = "Insight berikutnya") }
+            TextButton(openBank, Modifier.height(36.dp).testTag(TestTags.HOME_BANK), contentPadding = PaddingValues(0.dp)) {
+                Text("Bank Insight", style = MaterialTheme.typography.labelSmall)
+                SymbolIcon(Symbol.ARROW_OUTWARD, size = 15.dp)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton({ model.turn(-1) }, Modifier.size(30.dp,36.dp).testTag(TestTags.HOME_INSIGHT_PREV)) {
+                    SymbolIcon(Symbol.CHEVRON_LEFT, description = "Insight sebelumnya", size = 18.dp)
+                }
+                Text("${state.selected + 1}/${state.library.size}", style = MaterialTheme.typography.labelSmall)
+                IconButton({ model.turn(1) }, Modifier.size(30.dp,36.dp).testTag(TestTags.HOME_INSIGHT_NEXT)) {
+                    SymbolIcon(Symbol.CHEVRON_RIGHT, description = "Insight berikutnya", size = 18.dp)
+                }
+            }
         }
     }
 }
@@ -85,7 +97,35 @@ fun BankInsightScreen(model: HomeViewModel, back: () -> Unit) {
     var category by rememberSaveable { mutableStateOf<InsightCategory?>(null) }
     var favorites by rememberSaveable { mutableStateOf(false) }
     var savedOnly by rememberSaveable { mutableStateOf(false) }
-    val visible = state.library.filter { insight ->
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var removing by rememberSaveable { mutableStateOf<Int?>(null) }
+    if (adding) FormSheet("Insight pribadi", { adding = false }) {
+        var type by rememberSaveable { mutableStateOf(category ?: InsightCategory.CODING) }
+        var title by rememberSaveable { mutableStateOf("") }
+        var body by rememberSaveable { mutableStateOf("") }
+        var action by rememberSaveable { mutableStateOf("") }
+        Row(Modifier.horizontalScroll(rememberScrollState()).testTag("ins_cat")) {
+            InsightCategory.entries.forEach { c -> LifeChip(c.label, c == type, "ins_cat_${c.ordinal}") { type = c } }
+        }
+        OutlinedTextField(title, { title = it.take(70) }, Modifier.fillMaxWidth().testTag("ins_title"), label = { Text("Judul") })
+        OutlinedTextField(body, { body = it.take(400) }, Modifier.fillMaxWidth().testTag("ins_body"), minLines = 4, label = { Text("Isi") })
+        OutlinedTextField(action, { action = it.take(30) }, Modifier.fillMaxWidth().testTag("ins_action"), label = { Text("Coba hari ini (opsional)") })
+        LifeCta("Simpan insight", "bank_create", enabled = title.isNotBlank() && body.isNotBlank() && !state.busy) {
+            model.create(type, title, body, action)
+            adding = false
+            category = null
+            query = ""
+            favorites = false
+            savedOnly = false
+        }
+    }
+    removing?.let { id ->
+        FormSheet("Hapus insight pribadi?", { removing = null }) {
+            Text("Salinan di Jurnal tetap disimpan.")
+            LifeCta("Hapus insight", "bank_confirm_delete") { model.deletePersonal(id); removing = null }
+        }
+    }
+    val visible = state.library.sortedByDescending { it.id >= 40 }.filter { insight ->
         val row = state.states[insight.id]
         (category == null || insight.category == category) && (!favorites || row?.favorite == true) &&
             (!savedOnly || row?.savedNoteId != null) && (insight.title + " " + insight.body).contains(query.trim(), ignoreCase = true)
@@ -100,6 +140,7 @@ fun BankInsightScreen(model: HomeViewModel, back: () -> Unit) {
             InsightCategory.entries.forEachIndexed { index, item -> LifeChip(item.label, category == item, "bankcat_${index + 1}") { category = item } }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
+            LifeChip("+ Insight", false, "bank_new") { adding = true }
             LifeChip("Favorit", favorites, TestTags.BANK_FAVORITES) { favorites = !favorites }
             LifeChip("Tersimpan", savedOnly, TestTags.BANK_SAVED) { savedOnly = !savedOnly }
         }
@@ -118,6 +159,9 @@ fun BankInsightScreen(model: HomeViewModel, back: () -> Unit) {
                     Text(insight.title, style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(Spacing.unit))
                     Text(insight.body, style = MaterialTheme.typography.bodyMedium)
+                    if (insight.id >= 40) TextButton({ removing = insight.id }, Modifier.testTag("bank_delete_${insight.id}")) {
+                        Text("Hapus insight pribadi")
+                    }
                     TextButton({ model.saveNote(insight.id) }, Modifier.testTag(TestTags.bankSave(insight.id)), enabled = !state.busy) {
                         if (saved?.savedNoteId != null) SymbolIcon(Symbol.CHECK, size = Spacing.iconSmall)
                         else Icon(painterResource(R.drawable.ic_insight_bookmark), contentDescription = null, modifier = Modifier.size(Spacing.iconSmall))

@@ -72,10 +72,28 @@ private val tagNames = com.personallife.app.core.data.journal.initialJournalTags
 @Composable
 fun EditorScreen(
     id: Long,
+    pillars: com.personallife.app.feature.focus.PillarViewModel,
+    showTask: (Long) -> Unit,
     back: () -> Unit,
     model: EditorViewModel = hiltViewModel(),
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    var editing by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(id <= 0) }
+    val progress by pillars.state.collectAsStateWithLifecycle()
+    val links by pillars.links.collectAsStateWithLifecycle()
+    val linked = links.find { it.noteId == state.note.id }
+    LaunchedEffect(id, state.tags) {
+        if (id in -3L..-1L && state.note.body.isEmpty() && state.tags.isNotEmpty()) {
+            val kind = -id.toInt()
+            val book = progress.books.find { it.active }
+            val first = if (kind == 3 && book != null) "${book.title} · hal. ${book.page} · Bab " else ""
+            val tag = listOf("", "Coding", "Akademik", "Baca")[kind]
+            model.onEvent(EditorEvent.Change(state.note.copy(
+                title = "${templateTitles[kind]} · ${com.personallife.app.feature.focus.shortDate(progress.today)}",
+                tagId = state.tags.find { it.name.equals(tag, true) }?.id,
+                body = Template(kind, listOf(first, "", "")).encode())))
+        }
+    }
     val picker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
         if (uri != null) model.onEvent(EditorEvent.Attach(uri.toString()))
     }
@@ -107,6 +125,8 @@ fun EditorScreen(
         title = Destination.NOTE.title,
         testTag = TestTags.link(Destination.NOTE) + "_screen",
         action = {
+            TextButton({ scope.launch { model.flush(); editing = !editing } },
+                Modifier.testTag(if (editing) "journal_finish" else "journal_edit")) { Text(if (editing) "Selesai" else "Edit") }
             TextButton(leave, Modifier.testTag(TestTags.EDITOR_BACK)) { Text("Jurnal") }
         },
     ) {
@@ -130,14 +150,16 @@ fun EditorScreen(
                     label = if (state.note.pinned) "Disematkan" else "Sematkan",
                     testTag = TestTags.EDITOR_PIN,
                 )
-                OutlinedButton(
+                if (editing) OutlinedButton(
                     onClick = { showTags = true },
                     modifier = Modifier.testTag(TestTags.EDITOR_TAG),
                 ) {
                     Text(state.tags.firstOrNull { it.id == state.note.tagId }?.name ?: "Tanpa tag")
                 }
             }
-            OutlinedTextField(
+            val template = remember(state.note.body) { Template.parse(state.note.body) }
+            if (!editing) Text(state.note.title.ifBlank { "Tanpa judul" }, style = MaterialTheme.typography.titleLarge)
+            else OutlinedTextField(
                 value = state.note.title,
                 onValueChange = { model.onEvent(EditorEvent.Change(state.note.copy(title = it))) },
                 modifier = Modifier.fillMaxWidth().testTag(TestTags.EDITOR_TITLE),
@@ -145,7 +167,47 @@ fun EditorScreen(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
-            BodyEditor(
+            if (!editing || template != null) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+                    if (!editing) {
+                        Text(listOfNotNull(state.tags.find { it.id == state.note.tagId }?.name,
+                            dateLabel(state.note.updatedAt)).joinToString(" · "), style = MaterialTheme.typography.labelSmall)
+                    }
+                    if (template != null) {
+                        TemplateBlocks(template, editing, linked != null, { next ->
+                            model.onEvent(EditorEvent.Change(state.note.copy(body = next.encode())))
+                        }) {
+                            if (linked != null) showTask(linked.taskId)
+                            else scope.launch {
+                                model.flush()
+                                val saved = model.state.value
+                                if (saved.note.id > 0 && saved.error == null) pillars.follow(saved.note, template.fields[2])
+                            }
+                        }
+                    } else {
+                        val doc = remember(state.note.body) { RichText.decode(state.note.body) }
+                        Text(buildAnnotatedString {
+                            var at = 0
+                            doc.text.split('\n').forEachIndexed { index, line ->
+                                val block = doc.blocks[index]
+                                if (block.checklist) append(if (block == Block.DONE) "☑ " else "☐ ")
+                                val base = length
+                                append(line)
+                                if (block == Block.HEADING) addStyle(SpanStyle(fontSize = 22.sp, fontWeight = FontWeight.SemiBold), base, length)
+                                doc.bold.filter { it.first in at until at+line.length }.forEach {
+                                    addStyle(SpanStyle(fontWeight = FontWeight.Bold), base+it.first-at, minOf(length, base+it.last-at+1))
+                                }
+                                append("\n")
+                                at += line.length+1
+                            }
+                        })
+                    }
+                    if (state.attachments.isNotEmpty()) PhotoStrip(state.attachments, model.photos, editable = editing) { model.detach(it) }
+                    if (editing) TextButton({ picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
+                        Modifier.testTag("journal_format_photo")) { Text("Lampirkan gambar") }
+                }
+            } else BodyEditor(
                 body = state.note.body,
                 onChange = { model.onEvent(EditorEvent.Change(state.note.copy(body = it))) },
                 pickPhoto = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
@@ -155,7 +217,7 @@ fun EditorScreen(
                     }
                 },
             )
-            if (state.note.id != 0L && WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
+            if (editing && state.note.id != 0L && WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
                 TextButton(
                     { model.onEvent(EditorEvent.Delete) },
                     Modifier.fillMaxWidth().testTag(TestTags.EDITOR_DELETE),
@@ -222,7 +284,7 @@ fun EditorScreen(
 }
 
 @Composable
-private fun PhotoStrip(items: List<Attachment>, store: PhotoStore, remove: (Attachment) -> Unit) {
+private fun PhotoStrip(items: List<Attachment>, store: PhotoStore, editable: Boolean = true, remove: (Attachment) -> Unit) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
         items(items, key = { it.id }) { item ->
             val bitmap by produceState<android.graphics.Bitmap?>(null, item.relativePath) {
@@ -231,7 +293,7 @@ private fun PhotoStrip(items: List<Attachment>, store: PhotoStore, remove: (Atta
             Box(Modifier.size(144.dp, 96.dp).testTag(TestTags.editorAttachment(item.id))) {
                 bitmap?.let { Image(it.asImageBitmap(), "Foto catatan", Modifier.fillMaxSize()) }
                     ?: Text("Foto", Modifier.align(Alignment.Center))
-                androidx.compose.material3.FilledTonalIconButton(
+                if (editable) androidx.compose.material3.FilledTonalIconButton(
                     onClick = { remove(item) },
                     modifier = Modifier.align(Alignment.TopEnd).testTag(TestTags.editorRemovePhoto(item.id))
                         .semantics { contentDescription = "Lepas foto" },

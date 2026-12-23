@@ -40,14 +40,19 @@ fun HomeShortcuts(state: DashboardState, model: HomeViewModel, busy: Boolean) {
     var pending by remember { mutableStateOf<QuickApp?>(null) }
     var picker by rememberSaveable { mutableStateOf(false) }
     fun launch(app: QuickApp) {
-        if ((context as? Activity)?.launchShortcut(app) != true) Toast.makeText(context, "Aplikasi tidak dapat dibuka.", Toast.LENGTH_SHORT).show()
+        if ((context as? Activity)?.launchShortcut(app) != true) Toast.makeText(context, "Aplikasi tidak tersedia. Periksa pintasan di You.", Toast.LENGTH_SHORT).show()
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Pintasan", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             Text("Mode Fokus", style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.width(Spacing.unit))
-            Switch(state.focusMode, model::setFocusMode, Modifier.testTag(TestTags.HOME_FOCUS_TOGGLE), enabled = !busy)
+            Switch(state.focusMode, model::setFocusMode, Modifier.testTag(TestTags.HOME_FOCUS_TOGGLE), enabled = !busy,
+                thumbContent = {}, colors = SwitchDefaults.colors(
+                    uncheckedTrackColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    uncheckedThumbColor = MaterialTheme.colorScheme.surface,
+                    uncheckedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                ))
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
             LifeChip("Semua", selected == null, TestTags.homeCategory(0)) { selected = null }
@@ -97,7 +102,7 @@ private fun AddShortcutSheet(
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf(initialCategory) }
-    val installed by produceState<List<InstalledApp>?>(null, context) {
+    val installed by produceState<List<InstalledApp>?>(null, context, com.personallife.app.core.ui.packageRevision()) {
         value = withContext(Dispatchers.IO) {
             val pm = context.packageManager
             pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)

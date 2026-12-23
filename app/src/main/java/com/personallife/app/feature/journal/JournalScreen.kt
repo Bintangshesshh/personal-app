@@ -83,19 +83,8 @@ private fun NoteCard(note: Note, tagName: String?, attachment: Attachment?, stor
 
 @Composable
 private fun SearchField(query: String, onQuery: (String) -> Unit, onFilter: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val focus = LocalFocusManager.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
-        Surface(Modifier.weight(1f).heightIn(min = Spacing.touch), color = colors.surface, shape = MaterialTheme.shapes.medium, shadowElevation = 1.dp) {
-            Row(Modifier.padding(horizontal = Spacing.unit), verticalAlignment = Alignment.CenterVertically) {
-                SymbolIcon(Symbol.SEARCH, tint = colors.onSurfaceVariant)
-                BasicTextField(query, onQuery, Modifier.weight(1f).padding(Spacing.gap).testTag(TestTags.JOURNAL_SEARCH), singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface), cursorBrush = SolidColor(colors.primary),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-                    decorationBox = { inner -> Box(contentAlignment = Alignment.CenterStart) { if (query.isEmpty()) Text("Cari catatan", color = colors.onSurfaceVariant); inner() } })
-                if (query.isNotEmpty()) IconButton({ onQuery("") }, Modifier.testTag(TestTags.JOURNAL_SEARCH_CLEAR)) { SymbolIcon(Symbol.CANCEL, description = "Bersihkan pencarian") }
-            }
-        }
+        SearchPill(query, "Cari catatan", TestTags.JOURNAL_SEARCH, TestTags.JOURNAL_SEARCH_CLEAR, Modifier.weight(1f), onQuery)
         RoundIconButton(Symbol.TUNE, "Filter tag", TestTags.JOURNAL_FILTER, onClick = onFilter)
     }
 }
@@ -113,32 +102,44 @@ private fun TagChips(tags: List<Tag>, selected: Long?, onTag: (Long?) -> Unit) {
 }
 
 @Composable
-fun JournalScreen(model: JournalViewModel = hiltViewModel(), openNote: (Long) -> Unit) {
+fun JournalScreen(pillars: com.personallife.app.feature.focus.PillarViewModel, timer: () -> Unit, model: JournalViewModel = hiltViewModel(), openNote: (Long) -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
+    var templates by remember { mutableStateOf(false) }
+    if (templates) FormSheet("Template Cepat", { templates = false }) {
+        templateTitles.forEachIndexed { index, name ->
+            AppCard(testTag = "journal_template_$index", onClick = { templates = false; openNote(-index.toLong()) },
+                padding = PaddingValues(Spacing.margin)) {
+                Text(if (index == 1) "TIL · Today I Learned" else name, style = MaterialTheme.typography.titleMedium)
+                Text(listOf("Tulis dengan caramu sendiri", "Topik, solusi, dan tindak lanjut",
+                    "Ilmu baru, distraksi, dan prioritas", "Bab, ide utama, dan penerapan")[index])
+            }
+        }
+    }
     val names = state.tags.associate { it.id to it.name }
     var showFilter by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Long?>(null) }
     val (pinned, recent) = state.notes.partition { it.pinned }
-    LargeTitleScaffold(Tab.JOURNAL.label, TestTags.screen(Tab.JOURNAL)) {
+    LargeTitleScaffold(Tab.JOURNAL.label, TestTags.screen(Tab.JOURNAL), action = {
+        RoundIconButton(Symbol.EDIT_SQUARE, "Catatan baru", TestTags.JOURNAL_NEW, primary = true) { templates = true }
+    }) {
         SearchField(state.query, { model.onEvent(JournalEvent.Search(it)) }) { selected = state.filter; showFilter = true }
         TagChips(state.tags, state.filter) { model.onEvent(JournalEvent.Filter(it)) }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(Modifier.fillMaxSize().testTag(TestTags.JOURNAL_LIST), verticalArrangement = Arrangement.spacedBy(Spacing.gap),
                 contentPadding = PaddingValues(bottom = Spacing.action + Spacing.margin)) {
+                if (state.query.isBlank() && state.filter == null) item { ReadingTracker(pillars, timer) }
                 if (state.notes.isEmpty()) item {
                     AppCard { EmptyState(if (state.query.isBlank() && state.filter == null) "Belum ada catatan" else "Catatan tidak ditemukan", TestTags.JOURNAL_EMPTY) }
                 }
                 if (pinned.isNotEmpty()) {
-                    item { Text("Disematkan", Modifier.testTag(TestTags.JOURNAL_PINNED), style = MaterialTheme.typography.titleSmall) }
+                    item { Text("Disematkan", Modifier.testTag(TestTags.JOURNAL_PINNED), style = MaterialTheme.typography.titleLarge) }
                     items(pinned, key = { it.id }) { note -> NoteCard(note, names[note.tagId], state.previews[note.id], model.photos) { openNote(note.id) } }
                 }
                 if (recent.isNotEmpty()) {
-                    item { Text("Terbaru", style = MaterialTheme.typography.titleSmall) }
+                    item { Text("Terbaru", style = MaterialTheme.typography.titleLarge) }
                     items(recent, key = { it.id }) { note -> NoteCard(note, names[note.tagId], state.previews[note.id], model.photos) { openNote(note.id) } }
                 }
             }
-            FloatingActionButton({ openNote(0L) }, Modifier.align(Alignment.BottomEnd).testTag(TestTags.JOURNAL_NEW)
-                .semantics { contentDescription = "Catatan baru" }) { SymbolIcon(Symbol.EDIT_SQUARE) }
         }
     }
     if (showFilter) AlertDialog(modifier = Modifier.semantics { testTagsAsResourceId = true }, onDismissRequest = { showFilter = false },

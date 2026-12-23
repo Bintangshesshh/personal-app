@@ -24,7 +24,7 @@ import com.personallife.app.core.ui.TestTags
 import java.util.Locale
 
 @Composable
-fun FocusScreen(back: () -> Unit, model: FocusViewModel = hiltViewModel()) {
+fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewModel = hiltViewModel()) {
     val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var resetDialog by rememberSaveable { mutableStateOf(false) }
@@ -122,6 +122,12 @@ fun FocusScreen(back: () -> Unit, model: FocusViewModel = hiltViewModel()) {
                     FocusViewModel.focusPillars.indexOf(draft.pillar).coerceAtLeast(0), TestTags.FOCUS_PILLARS,
                 ) { model.pillar(FocusViewModel.focusPillars[it]) }
                 if (draft.pillar == Pillar.BACA) {
+                    val progress by pillars.state.collectAsStateWithLifecycle()
+                    progress.books.find { it.active }?.let { book ->
+                        val pages = state.pages.toIntOrNull() ?: 0
+                        Text("${book.title} · ${book.page} / ${book.total} hal", style = MaterialTheme.typography.titleMedium)
+                        Text(if (book.page+pages <= book.total) "Sampai hal. ${book.page+pages}" else "Sisa ${book.total-book.page} halaman")
+                    }
                     OutlinedTextField(
                         state.pages, model::pages,
                         Modifier.fillMaxWidth().testTag(TestTags.FOCUS_PAGES),

@@ -54,6 +54,8 @@ class YouViewModel @Inject constructor(
     private val backup: BackupJson,
     private val tasks: TaskRepository,
     private val reminders: ReminderScheduler,
+    private val live: com.personallife.app.core.data.fitness.LiveRepository,
+    private val rest: com.personallife.app.core.data.fitness.RestAlarm,
     private val phoneSteps: PhoneStepsSource,
 ) : ViewModel() {
     private val busy = kotlinx.coroutines.flow.MutableStateFlow(false)
@@ -151,7 +153,10 @@ class YouViewModel @Inject constructor(
         val snapshot = root.optJSONObject("settings")?.let(::parseSettings)
         withContext(NonCancellable) {
             val oldTasks = tasks.tasks.first()
+            val previous = live.load()
             backup.restore(json)
+            previous?.let { rest.cancel(it.start) }
+            rest.restore(live.load())
             phoneSteps.resetBaseline()
             snapshot?.let {
                 settings.setProfile(it.profile)

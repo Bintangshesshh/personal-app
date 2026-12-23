@@ -1,6 +1,7 @@
 package com.personallife.app.feature.home
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
@@ -39,7 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 fun HomeScreen(
     state: TaskUiState, send: (TaskEvent) -> Unit,
     onFocus: (com.personallife.app.core.data.task.Task) -> Unit,
-    onPillar: (Pillar) -> Unit,
+    onPillar: (Pillar) -> Unit, read: () -> Unit,
     pillarModel: PillarViewModel = hiltViewModel(),
     homeModel: HomeViewModel,
     openBank: () -> Unit,
@@ -58,23 +59,24 @@ fun HomeScreen(
         if (!state.expanded) input = ""
     }
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxSize().padding(horizontal = Spacing.margin).padding(top = Spacing.half),
+    Column(Modifier.fillMaxSize().padding(horizontal = Spacing.margin).padding(top = 24.dp),
         verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(bottom = Spacing.half), verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
                 Text("Halo, ${dashboard.profile.name}", Modifier.testTag(TestTags.screen(Tab.HOME)),
-                    style = MaterialTheme.typography.headlineMedium, maxLines = 2)
+                    style = MaterialTheme.typography.headlineLarge, maxLines = 2)
                 Text(LocalDate.ofEpochDay(state.today).format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag("id-ID"))),
-                    style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                    style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
             StreakBadge(pillars.streak) { streakOpen = true }
-            RoundIconButton(Symbol.PERSON, "Buka You", TestTags.HOME_AVATAR, onClick = openYou)
+            Spacer(Modifier.width(Spacing.half))
+            ProfileAvatar(Modifier.testTag(TestTags.HOME_AVATAR).clickable(onClick = openYou))
         }
         Column(Modifier.imePadding().verticalScroll(rememberScrollState())) {
             DailyInsight(insight, homeModel, openBank)
             Spacer(Modifier.height(Spacing.gap))
-            PillarOverview(pillars, onPillar)
-            Spacer(Modifier.height(Spacing.gap))
+            PillarOverview(pillars, onPillar, read)
+            Spacer(Modifier.height(Spacing.half))
             HomeShortcuts(dashboard, homeModel, insight.busy)
             Spacer(Modifier.height(Spacing.gap))
             AppCard {
@@ -142,5 +144,5 @@ fun HomeScreen(
             }
         }
     }
-    if (streakOpen) StreakDetail(pillars.streak) { streakOpen = false }
+    if (streakOpen) StreakDetail(pillars) { streakOpen = false }
 }

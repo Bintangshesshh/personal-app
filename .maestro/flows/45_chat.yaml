@@ -4,6 +4,11 @@ name: Simpan dan hapus kontak chat
 - runFlow: _common/launch_clean.yaml
 - tapOn:
     id: tab_you
+- scrollUntilVisible:
+    element:
+      id: you_chat
+    direction: DOWN
+    centerElement: true
 - tapOn:
     id: you_chat
 - assertVisible:

@@ -12,7 +12,8 @@ import com.personallife.app.feature.focus.PillarViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
-fun FitnessScreen(open: (Destination) -> Unit, requested: Section? = null, pillarModel: PillarViewModel, consumed: () -> Unit = {}) {
+fun FitnessScreen(open: (Destination) -> Unit, requested: Section? = null, pillarModel: PillarViewModel,
+    launchPlan: Boolean = false, planConsumed: () -> Unit = {}, consumed: () -> Unit = {}) {
     val tab = Tab.FITNESS
     val pillars by pillarModel.state.collectAsStateWithLifecycle()
     var section by rememberSaveable { mutableStateOf(Section.WORKOUT) }
@@ -27,9 +28,9 @@ fun FitnessScreen(open: (Destination) -> Unit, requested: Section? = null, pilla
         SegmentedControl(Section.entries.map { Segment(labels[it.ordinal], TestTags.section(if (it == Section.ACTIVITY) "steps" else it.name.lowercase())) },
             section.ordinal, TestTags.section("tabs")) { section = Section.entries[it] }
         when (section) {
-            Section.ACTIVITY -> StepsScreen()
+            Section.ACTIVITY -> StepsScreen(pillarModel)
             Section.NUTRITION -> NutritionScreen()
-            Section.WORKOUT -> WorkoutScreen(pillars)
+            Section.WORKOUT -> WorkoutScreen(pillars, launchPlan = launchPlan, consumed = planConsumed)
         }
     }
 }
