@@ -24,6 +24,17 @@ internal fun clockLabel(sec: Long) = "%02d:%02d".format(sec / 60, sec % 60)
 internal fun TrainingSheet(w: Training, model: TrainingViewModel, close: () -> Unit) {
     val saved by model.saved.collectAsStateWithLifecycle()
     val error by model.error.collectAsStateWithLifecycle()
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) model.saveOnStop()
+        }
+        owner.lifecycle.addObserver(observer)
+        onDispose { owner.lifecycle.removeObserver(observer) }
+    }
+    val permission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
+    val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(w.start, w.finished) {
         if (!w.finished) {
             model.resume()
@@ -109,7 +120,10 @@ internal fun TrainingSheet(w: Training, model: TrainingViewModel, close: () -> U
                 val reps = value.toIntOrNull() ?: 0
                 val kg = load.replace(',', '.').toDoubleOrNull() ?: -1.0
                 LifeCta("Selesai set & istirahat", "workout_set", enabled = !w.paused && reps in 1..999 && kg in 0.0..999.0) {
-                    model.change { if (it.pending == null && it.count(it.index) < it.move.sets) it.complete(reps, kg) else it }
+                    model.complete(w.index, done, reps, kg)
+                    if (android.os.Build.VERSION.SDK_INT >= 33 && w.actual.isEmpty() &&
+                        context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                        permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                 }
             } else LifeCta("Ke set yang belum selesai", "next_open") { model.change { it.copy(index = it.nextOpen()) } }
             TextButton({ model.change { it.copy(paused = !it.paused) } }, Modifier.testTag("workout_pause")) {

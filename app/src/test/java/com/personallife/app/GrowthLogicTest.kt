@@ -28,6 +28,18 @@ class GrowthLogicTest {
         assertTrue(habitDays(habits, emptyList(), emptyMap())[1L]!!.isEmpty())
     }
 
+    @Test fun checkpointRecoveryAndRepeatedSet() {
+        val base = Training("X", workoutPlans[0].second, 1, stamp = PhaseTime(100, 1000, 1))
+        assertEquals(2300L, base.recover(PhaseTime(2400, 1200, 1)).activeMs)
+        assertTrue(base.recover(PhaseTime(10, 5000, 2)).paused)
+        val rest = base.complete(5, 2.0)
+        assertEquals(rest, rest.complete(5, 2.0))
+        assertEquals(59000L, rest.recover(PhaseTime(1100, 2000, 1)).remainingMs)
+        val expired = rest.recover(PhaseTime(30, 81000, 2))
+        assertEquals(1, expired.actual.size)
+        assertEquals(0L, expired.activeMs)
+    }
+
     @Test fun setConfirmedOnlyAfterRestAndActiveClockIgnoresPause() {
         val start = Training("Tes", workoutPlans[0].second, 1).tick(3000)
         assertEquals(start.activeMs, start.copy(paused = true).tick(9000).activeMs)

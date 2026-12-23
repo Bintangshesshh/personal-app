@@ -12,7 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 @HiltViewModel
-class TrainingViewModel @Inject constructor(private val repository: LiveRepository) : ViewModel() {
+class TrainingViewModel @Inject constructor(private val repository: LiveRepository, private val rest: RestAlarm) : ViewModel() {
     val session = MutableStateFlow<Training?>(null)
     val loaded = MutableStateFlow(false)
     val error = MutableStateFlow<String?>(null)
@@ -24,7 +24,12 @@ class TrainingViewModel @Inject constructor(private val repository: LiveReposito
 
     init {
         write {
-            session.value = repository.load()
+            val draft = repository.load()
+            session.value = draft?.recover(rest.now())
+            if (draft != null) {
+                rest.restore(draft)
+                if (session.value?.finished == true) checkpoint()
+            }
             loaded.value = true
         }
     }
@@ -54,6 +59,7 @@ class TrainingViewModel @Inject constructor(private val repository: LiveReposito
 
     fun discard() {
         if (saving) return
+        session.value?.let { rest.cancel(it.start) }
         session.value = null
         saved.value = false
         error.value = null
@@ -61,14 +67,21 @@ class TrainingViewModel @Inject constructor(private val repository: LiveReposito
     }
 
     private fun checkpoint() {
-        val snapshot = session.value ?: return
-        checkpointAt = SystemClock.elapsedRealtime()
-        if (!snapshot.finished) write { repository.checkpoint(snapshot) }
+        val state = session.value ?: return
+        val now = rest.now()
+        val snapshot = state.copy(stamp = if (since != 0L || state.pending != null) now else null)
+        checkpointAt = now.elapsed
+        if (since == 0L) session.value = snapshot
+        if (!snapshot.finished) write {
+            repository.checkpoint(snapshot)
+            rest.sync(snapshot)
+        }
         else if (!saving && !saved.value && error.value == null) {
             saving = true
             write {
                 try {
                     repository.finish(snapshot)
+                    rest.cancel(snapshot.start)
                     saved.value = true
                 } finally { saving = false }
             }
@@ -76,7 +89,9 @@ class TrainingViewModel @Inject constructor(private val repository: LiveReposito
     }
 
     fun resume() {
+        session.value = session.value?.recover(rest.now())
         since = SystemClock.elapsedRealtime()
+        checkpoint()
         checkpointAt = since
     }
 
@@ -95,6 +110,14 @@ class TrainingViewModel @Inject constructor(private val repository: LiveReposito
         session.value = next
         if (old.pending != next.pending || now-checkpointAt >= 5000) checkpoint()
     }
+
+    fun complete(index: Int, count: Int, reps: Int, kg: Double) {
+        val current = session.value ?: return
+        if (current.pending != null || current.index != index || current.count(index) != count) return
+        change { it.complete(reps, kg) }
+    }
+
+    fun saveOnStop() { tick(); checkpoint() }
 
     fun change(action: (Training) -> Training) {
         val old = session.value ?: return

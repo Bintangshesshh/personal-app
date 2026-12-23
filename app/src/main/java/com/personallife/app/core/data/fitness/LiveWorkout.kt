@@ -23,6 +23,7 @@ data class Training(
     val actual: List<LiveSet> = emptyList(),
     val pending: LiveSet? = null,
     val paused: Boolean = false,
+    val stamp: PhaseTime? = null,
 ) {
     val total get() = moves.sumOf { it.sets }
     val finished get() = actual.size == total
@@ -30,7 +31,7 @@ data class Training(
     fun count(i: Int) = actual.count { it.move == i }
     fun nextOpen() = moves.indices.firstOrNull { count(it) < moves[it].sets } ?: index
     fun complete(amount: Int, kg: Double): Training {
-        require(!paused && pending == null && count(index) < move.sets)
+        if (paused || pending != null || count(index) >= move.sets) return this
         require(amount in 1..999 && kg in 0.0..999.0)
         return copy(pending = LiveSet(index, amount, kg), remainingMs = rest * 1000L)
     }
@@ -52,6 +53,20 @@ data class Training(
     }
 }
 
+data class PhaseTime(val elapsed: Long, val wall: Long, val boot: Int)
+
+// Explicit exit pauses active work. Rest still expires while the sheet is closed.
+fun Training.recover(now: PhaseTime): Training {
+    val old = stamp ?: return this
+    val sameBoot = old.boot == now.boot && now.elapsed >= old.elapsed
+    val delta = if (sameBoot) now.elapsed-old.elapsed else (now.wall-old.wall).coerceAtLeast(0)
+    return when {
+        pending != null -> tick(minOf(delta, remainingMs))
+        sameBoot -> tick(delta.coerceAtMost(86400000))
+        else -> copy(paused = true)
+    }.copy(stamp = null)
+}
+
 private fun plan(name: String, sets: Int, amount: Int, timed: Boolean = false) =
     WorkoutExercise(sessionId = 0, name = name, sets = sets, reps = if (timed) 0 else amount,
         type = if (timed) ExerciseType.DURASI else ExerciseType.REPETISI, durationSec = if (timed) amount else 0)
@@ -66,6 +81,7 @@ private fun LiveSet.json() = JSONArray().put(move).put(amount).put(kg)
 private fun JSONArray.asSet() = LiveSet(getInt(0), getInt(1), getDouble(2))
 
 private fun Training.encode(): String = JSONObject().apply {
+    stamp?.let { put("elapsed", it.elapsed).put("wall", it.wall).put("boot", it.boot) }
     put("title", title).put("start", start).put("index", index).put("rest", rest)
     put("active", activeMs).put("remaining", remainingMs).put("paused", paused)
     put("moves", JSONArray().also { list -> moves.forEach { m ->
@@ -84,7 +100,10 @@ internal fun decodeTraining(payload: String): Training = with(JSONObject(payload
         plan(m.getString(0), m.getInt(1), if (seconds > 0) seconds else m.getInt(2), seconds > 0)
             .copy(weightKg = m.getDouble(4))
     }, getLong("start"), getInt("index"), getInt("rest"), getLong("active"), getLong("remaining"),
-        List(sets.length()) { sets.getJSONArray(it).asSet() }, optJSONArray("pending")?.asSet(), getBoolean("paused")).also { w ->
+        List(sets.length()) { sets.getJSONArray(it).asSet() }, optJSONArray("pending")?.asSet(), getBoolean("paused"),
+        if (has("wall")) PhaseTime(getLong("elapsed"),getLong("wall"),getInt("boot")) else null).also { w ->
+        w.stamp?.let { require(it.elapsed >= 0 && it.wall >= 0) }
+        require(!w.finished && (w.pending == null || !w.paused))
         require(w.title.isNotBlank() && w.start > 0 && w.index in w.moves.indices)
         require(w.moves.all { validExercise(it) && it.sets <= 999 })
         require(w.activeMs in 0..86400000 && w.rest in listOf(30,60,90))
