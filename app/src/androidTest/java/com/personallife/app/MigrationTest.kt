@@ -222,6 +222,30 @@ class MigrationTest {
         }
     }
 
+    @Test fun preserveDataFromThreeThroughTwelve() {
+        val file = "full-chain.db"
+        helper.createDatabase(file, 3).apply {
+            execSQL("INSERT INTO tags (id,name) VALUES (7,'Kelas')")
+            execSQL("INSERT INTO notes (id,title,body,updatedAt,pinned,tagId) VALUES (9,'Catatan','Isi',100,1,7)")
+            execSQL("INSERT INTO attachments (id,noteId,relativePath) VALUES (11,9,'journal/photo.img')")
+            execSQL("INSERT INTO tasks (title,dueDay,minute,category,priority,notes,recurrence,completed) VALUES ('Belajar',20000,870,'STUDY','MEDIUM','','NONE',0)")
+            close()
+        }
+        helper.runMigrationsAndValidate(file, 12, true).use { db ->
+            db.query("SELECT n.body,t.name,a.relativePath FROM notes n JOIN tags t ON t.id=n.tagId JOIN attachments a ON n.id=a.noteId WHERE n.id=9").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("Isi", it.getString(0))
+                assertEquals("Kelas", it.getString(1))
+                assertEquals("journal/photo.img", it.getString(2))
+            }
+            db.query("SELECT pillar FROM tasks WHERE title='Belajar' AND minute=870").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("NONE", it.getString(0))
+            }
+            db.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
+        }
+    }
+
     @Test fun growthPreservesV11WorkoutAndAddsEmptyTables() {
         val file = "growth-v12-migration.db"
         helper.createDatabase(file, 11).apply {
@@ -233,7 +257,7 @@ class MigrationTest {
                 assertTrue(it.moveToFirst())
                 assertEquals(123L, it.getLong(0))
             }
-            for (table in listOf("books","reading_logs","habits","habit_logs","movement_breaks","follow_ups","live_workout")) {
+            for (table in listOf("personal_insights","books","reading_logs","habits","habit_logs","movement_breaks","follow_ups","live_workout")) {
                 db.query("SELECT * FROM $table").use { assertFalse(it.moveToFirst()) }
             }
             db.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }

@@ -231,6 +231,13 @@ class BackupJson private constructor(private val database: LifeDatabase, private
                     for (index in 0 until source.length()) copy.put(JSONObject(source.getJSONObject(index).toString()))
                     insertRows(db, table, copy, schema)
                 }
+                db.query("""SELECT 1 FROM follow_ups l LEFT JOIN notes n ON l.noteId=n.id
+                    LEFT JOIN tasks t ON l.taskId=t.id WHERE n.id IS NULL OR t.id IS NULL""").use {
+                    require(!it.moveToFirst()) { "Tindak lanjut tanpa catatan atau tugas." }
+                }
+                db.query("SELECT sessionId FROM reading_logs WHERE sessionId IS NOT NULL GROUP BY sessionId HAVING COUNT(*)>1").use {
+                    require(!it.moveToFirst()) { "Sesi baca ganda." }
+                }
                 db.query("""SELECT 1 FROM reading_logs l LEFT JOIN books b ON l.bookId=b.id
                     LEFT JOIN focus_sessions f ON l.sessionId=f.id WHERE b.id IS NULL
                     OR (l.sessionId IS NOT NULL AND (f.id IS NULL OR f.pillar!='BACA'
