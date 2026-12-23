@@ -8,6 +8,7 @@ import com.personallife.app.core.data.focus.PillarDayTarget
 import com.personallife.app.core.data.focus.PillarTargets
 import com.personallife.app.core.data.task.Pillar
 import com.personallife.app.core.data.focus.MAX_FOCUS_SECONDS
+import com.personallife.app.core.data.growth.*
 import java.time.Instant
 import java.time.ZoneId
 
@@ -72,6 +73,7 @@ data class PillarValues(
 fun dailyPillarValues(
     sessions: List<FocusSession>,
     workouts: List<WorkoutWithExercises>,
+    logs: List<ReadingLog> = emptyList(),
 ): Map<Long, PillarValues> {
     val days = mutableMapOf<Long, PillarValues>()
     for (session in sessions) {
@@ -83,6 +85,12 @@ fun dailyPillarValues(
             else -> old
         }
     }
+    // Linked logs mirror an existing focus session. Only manual entries add to the totals.
+    for (entry in logs) {
+        if (entry.sessionId != null) continue
+        val old = days[entry.day] ?: PillarValues()
+        days[entry.day] = old.copy(readingSeconds = old.readingSeconds + entry.seconds, pages = old.pages + entry.pages)
+    }
     for (workout in workouts) {
         val day = workout.session.day
         val old = days[day] ?: PillarValues()
@@ -90,6 +98,15 @@ fun dailyPillarValues(
     }
     return days
 }
+
+fun habitDays(habits: List<Habit>, logs: List<HabitLog>, values: Map<Long, PillarValues>) =
+    habits.associate { habit ->
+        habit.id to if (habit.pillar == Pillar.NONE) {
+            logs.filter { it.habitId == habit.id }.map { it.day }.toSet()
+        } else {
+            values.filter { (day, totals) -> day >= habit.since && totals.value(habit.pillar) >= habit.target }.keys
+        }
+    }
 
 data class Streak(val current: Int, val longest: Int)
 

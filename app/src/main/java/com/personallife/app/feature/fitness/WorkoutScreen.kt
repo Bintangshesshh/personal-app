@@ -35,10 +35,29 @@ import java.util.Locale
 private val weekday = DateTimeFormatter.ofPattern("EEE", Locale.forLanguageTag("id-ID"))
 private val dayLabel = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("id-ID"))
 private fun formatMinute(minute: Int) = String.format(Locale.ROOT, "%02d:%02d", minute / 60, minute % 60)
-private fun formatKg(value: Double) = if (value % 1 == 0.0) value.toLong().toString() else String.format(Locale.ROOT, "%.2f", value).trimEnd('0')
+internal fun formatKg(value: Double) = if (value % 1 == 0.0) value.toLong().toString() else String.format(Locale.ROOT, "%.2f", value).trimEnd('0')
 
 @Composable
-fun ColumnScope.WorkoutScreen(pillars: PillarUiState, model: WorkoutViewModel = hiltViewModel()) {
+fun ColumnScope.WorkoutScreen(pillars: PillarUiState, model: WorkoutViewModel = hiltViewModel(),
+    live: TrainingViewModel = hiltViewModel(), launchPlan: Boolean = false, consumed: () -> Unit = {}) {
+    val session by live.session.collectAsStateWithLifecycle()
+    val loaded by live.loaded.collectAsStateWithLifecycle()
+    val error by live.error.collectAsStateWithLifecycle()
+    var training by rememberSaveable { mutableStateOf(false) }
+    var custom by rememberSaveable { mutableStateOf(false) }
+    var replace by rememberSaveable { mutableStateOf<Int?>(null) }
+    fun begin(i: Int) {
+        if (live.session.value != null) replace = i
+        else if (i < 0) custom = true
+        else {
+            val (name, moves) = workoutPlans[i]
+            live.start(name, moves)
+            training = true
+        }
+    }
+    LaunchedEffect(launchPlan, loaded) {
+        if (launchPlan && loaded) { begin(0); consumed() }
+    }
     val state by model.state.collectAsStateWithLifecycle()
     var editor by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<WorkoutWithExercises?>(null) }
@@ -47,6 +66,19 @@ fun ColumnScope.WorkoutScreen(pillars: PillarUiState, model: WorkoutViewModel = 
     LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.gap), contentPadding = PaddingValues(bottom = Spacing.margin)) {
         item { WorkoutSummary(state, pillars.targets.workout) }
         item { LifeCta("Catat latihan yang sudah selesai", TestTags.WORKOUT_MANUAL, enabled = !state.busy) { editing = null; editor = true } }
+        item { Text("Template latihan", style = MaterialTheme.typography.titleLarge) }
+        items(workoutPlans.size) { i ->
+            val (name, moves) = workoutPlans[i]
+            AppCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f).padding(vertical = Spacing.gap)) {
+                        Text(name.removeSuffix(" 15 Menit"), style = MaterialTheme.typography.titleMedium)
+                        Text("±${if (i == 0) 15 else 12} menit · ${moves.size} gerakan", style = MaterialTheme.typography.bodySmall)
+                    }
+                    FilledTonalButton({ begin(i) }, Modifier.testTag("workout_preset_$i"), enabled = loaded) { Text("Mulai") }
+                }
+            }
+        }
         item { Text("Riwayat sesi", style = MaterialTheme.typography.titleLarge) }
         if (state.history.isEmpty()) item { EmptyState("Belum ada sesi", TestTags.WORKOUT_EMPTY) }
         items(state.history, key = { it.session.id }) { session ->
@@ -54,6 +86,25 @@ fun ColumnScope.WorkoutScreen(pillars: PillarUiState, model: WorkoutViewModel = 
         }
         state.error?.let { message -> item { Text(message, color = MaterialTheme.colorScheme.error) } }
     }
+    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    if (session != null) {
+        LifeCta(if (session?.finished == true) "Lihat hasil" else "Lanjutkan sesi", "workout_resume") { training = true }
+    } else LifeCta("Mulai latihan", "workout_new", enabled = loaded) { begin(-1) }
+    if (training) session?.let { TrainingSheet(it, live) { training = false } }
+    replace?.let { i ->
+        FormSheet("Sesi belum selesai", { replace = null }) {
+            Text("${session?.title} · ${session?.actual?.size} set")
+            LifeCta("Lanjutkan sesi", "resume_previous") { replace = null; training = true }
+            TextButton({ live.discard(); replace = null; begin(i) }, Modifier.testTag("replace_previous")) {
+                Text("Buang sesi lama dan mulai baru", color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+    if (custom) WorkoutEditor(null, state.history.firstOrNull(), false, null, { custom = false }, { _, moves ->
+        custom = false
+        live.start("Latihan sendiri", moves)
+        training = true
+    }, custom = true)
     if (editor) WorkoutEditor(editing, state.history.firstOrNull(), state.busy, state.error, { editor = false }, model::save)
     removing?.let { session -> AlertDialog(modifier = Modifier.semantics { testTagsAsResourceId = true },
         onDismissRequest = { removing = null }, title = { Text("Hapus latihan?") }, text = { Text("${session.totalSets} set akan dihapus dari riwayat.") },
@@ -97,7 +148,7 @@ private fun WorkoutHistoryCard(workout: WorkoutWithExercises, edit: () -> Unit, 
             Column(Modifier.weight(1f)) {
                 Text("Latihan", style = MaterialTheme.typography.titleMedium)
                 Text("${LocalDate.ofEpochDay(session.day).format(dayLabel)} · ${formatMinute(local.hour * 60 + local.minute)}", style = MaterialTheme.typography.bodySmall)
-                Text("${workout.exercises.size} gerakan · ${workout.totalSets} set" + (session.durationSec?.let { " · ${it / 60} mnt" } ?: ""), style = MaterialTheme.typography.bodySmall)
+                Text("${workout.exercises.distinctBy { it.name }.size} gerakan · ${workout.totalSets} set" + (session.durationSec?.let { " · ${it / 60} mnt" } ?: ""), style = MaterialTheme.typography.bodySmall)
             }
             SymbolIcon(if (open) Symbol.EXPAND_LESS else Symbol.EXPAND_MORE, description = "Detail latihan")
         }
@@ -134,7 +185,7 @@ private data class ExerciseDraft(val name: String = "", val type: ExerciseType =
 private fun WorkoutExercise.draft() = ExerciseDraft(name, type, sets.toString(), (if (type == ExerciseType.DURASI) durationSec else reps).toString(), weightKg?.let(::formatKg).orEmpty())
 
 @Composable
-private fun WorkoutEditor(existing: WorkoutWithExercises?, latest: WorkoutWithExercises?, busy: Boolean, error: String?, close: () -> Unit, save: (WorkoutSession, List<WorkoutExercise>) -> Unit) {
+private fun WorkoutEditor(existing: WorkoutWithExercises?, latest: WorkoutWithExercises?, busy: Boolean, error: String?, close: () -> Unit, save: (WorkoutSession, List<WorkoutExercise>) -> Unit, custom: Boolean = false) {
     val now = LocalDateTime.now()
     val original = existing?.session
     val localStart = original?.let { Instant.ofEpochMilli(it.startedAt).atZone(ZoneId.systemDefault()).toLocalDateTime() } ?: now
@@ -155,8 +206,9 @@ private fun WorkoutEditor(existing: WorkoutWithExercises?, latest: WorkoutWithEx
     LifeSheet(close) {
         Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.margin).verticalScroll(rememberScrollState()).semantics { testTagsAsResourceId = true },
             verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-            Text(if (existing == null) "Catat latihan" else "Ubah latihan", style = MaterialTheme.typography.titleLarge)
+            Text(if (custom) "Mulai latihan" else if (existing == null) "Catat latihan" else "Ubah latihan", style = MaterialTheme.typography.titleLarge)
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            if (!custom) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
                 LifeChip("Hari ini", day == today, TestTags.workoutDate(0)) { day = today }
                 LifeChip("Kemarin", day == today - 1, TestTags.workoutDate(1)) { day = today - 1 }
@@ -169,6 +221,7 @@ private fun WorkoutEditor(existing: WorkoutWithExercises?, latest: WorkoutWithEx
             OutlinedButton({ TimePickerDialog(context, { _, hour, min -> minute = hour * 60 + min }, minute / 60, minute % 60, true).show() }, Modifier.testTag(TestTags.WORKOUT_SESSION_TIME)) { Text("Jam ${formatMinute(minute)}") }
             OutlinedTextField(duration, { duration = it.filter(Char::isDigit).take(4) }, Modifier.fillMaxWidth().testTag(TestTags.WORKOUT_SESSION_DURATION),
                 label = { Text("Durasi (menit), opsional") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+            }
             if (existing == null && latest != null) TextButton({ moves = latest.exercises.map { it.draft() } }, Modifier.testTag(TestTags.WORKOUT_COPY)) { Text("Salin dari sesi terakhir") }
             moves.forEachIndexed { index, draft ->
                 AppCard(padding = PaddingValues(Spacing.gap)) {
@@ -189,7 +242,7 @@ private fun WorkoutEditor(existing: WorkoutWithExercises?, latest: WorkoutWithEx
                 }
             }
             TextButton({ moves = moves + ExerciseDraft() }, Modifier.testTag(TestTags.WORKOUT_ADD_MOVE)) { Text("Tambah gerakan") }
-            LifeCta("Simpan latihan", TestTags.WORKOUT_SAVE, enabled = valid && !busy) {
+            LifeCta(if (custom) "Mulai latihan" else "Simpan latihan", TestTags.WORKOUT_SAVE, enabled = valid && !busy) {
                 val started = if (originalTime) requireNotNull(original).startedAt else dateTime.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
                 val savedDuration = if (original != null && duration == original.durationSec?.div(60)?.toString().orEmpty()) original.durationSec else duration.toLongOrNull()?.times(60)
                 save(WorkoutSession(original?.id ?: 0, started, day, savedDuration), converted)

@@ -26,14 +26,15 @@ class BackupJson private constructor(private val database: LifeDatabase, private
     @Inject constructor(database: LifeDatabase, @ApplicationContext context: Context) : this(database, context.filesDir)
     constructor(database: LifeDatabase) : this(database, null)
     // Parent tables first. No identifiers or SQL are accepted from the file.
+    private val growthTables = listOf("habits", "habit_logs", "books", "reading_logs", "movement_breaks", "follow_ups", "personal_insights")
     private val tables = listOf(
         "tasks", "tags", "notes", "attachments", "meals", "foods",
         "workouts", "exercises", "steps_daily", "location_points", "quick_apps", "favorite_contacts",
         "focus_sessions", "pillar_day_targets", "insight_states", "water_logs", "food_favorites",
-    )
+    ) + growthTables
 
     suspend fun export(settings: JSONObject? = null): String = withContext(Dispatchers.IO) {
-        val root = JSONObject().put("format", 1).put("schema", 11).put("schemaVersion", 11)
+        val root = JSONObject().put("format", 1).put("schema", 12).put("schemaVersion", 12)
         settings?.let { root.put("settings", it) }
         database.runInTransaction {
             val db = database.openHelper.writableDatabase
@@ -77,7 +78,7 @@ class BackupJson private constructor(private val database: LifeDatabase, private
         require(!root.has("settings") || root.isNull("settings") || root.optJSONObject("settings") != null)
         require(!root.has("attachmentFiles") || root.isNull("attachmentFiles") || root.optJSONObject("attachmentFiles") != null)
         val schema = root.getInt("schema")
-        require(root.getInt("format") == 1 && schema in 3..11)
+        require(root.getInt("format") == 1 && schema in 3..12)
         require(root.has("schemaVersion") && root.getInt("schemaVersion") == schema)
         if (schema < 6) {
             root.put("focus_sessions", JSONArray())
@@ -99,7 +100,23 @@ class BackupJson private constructor(private val database: LifeDatabase, private
                     .put("portion", JSONObject.NULL)
             }
         }
+        if (schema < 12) growthTables.forEach { root.put(it, JSONArray()) }
         require(tables.all { root.optJSONArray(it) != null })
+        require(root.getJSONArray("habits").length() <= 5)
+        val personal = root.getJSONArray("personal_insights")
+        val ids = (0 until personal.length()).map { personal.getJSONObject(it).getInt("id") }.toSet()
+        for (table in listOf("notes", "tasks", "insight_states")) {
+            val rows = root.getJSONArray(table)
+            for (index in 0 until rows.length()) {
+                val row = rows.getJSONObject(index)
+                if (!row.isNull("insightId")) {
+                    val id = row.getInt("insightId")
+                    require(id in 0..39 || id in ids)
+                }
+            }
+        }
+        val books = root.getJSONArray("books")
+        require((0 until books.length()).count { books.getJSONObject(it).getInt("active") == 1 } <= 1)
         val attachments = root.getJSONArray("attachments")
         val staged = mutableListOf<Pair<File, File>>()
         val files = root.optJSONObject("attachmentFiles")
@@ -133,6 +150,7 @@ class BackupJson private constructor(private val database: LifeDatabase, private
             database.runInTransaction {
             val db = database.openHelper.writableDatabase
             db.execSQL("DELETE FROM active_focus")
+            db.execSQL("DELETE FROM live_workout")
             tables.asReversed().forEach { db.execSQL("DELETE FROM $it") }
             tables.forEach { insertRows(db, it, root.getJSONArray(it), schema) }
             backfillPillarTargets(db)
@@ -209,6 +227,14 @@ class BackupJson private constructor(private val database: LifeDatabase, private
                     for (index in 0 until source.length()) copy.put(JSONObject(source.getJSONObject(index).toString()))
                     insertRows(db, table, copy, schema)
                 }
+                db.query("""SELECT 1 FROM reading_logs l LEFT JOIN books b ON l.bookId=b.id
+                    LEFT JOIN focus_sessions f ON l.sessionId=f.id WHERE b.id IS NULL
+                    OR (l.sessionId IS NOT NULL AND (f.id IS NULL OR f.pillar!='BACA'
+                    OR f.durationSec!=l.seconds OR f.pages!=l.pages OR f.day!=l.day))""").use { require(!it.moveToFirst()) }
+                db.query("""SELECT 1 FROM books b JOIN reading_logs l ON b.id=l.bookId
+                    GROUP BY b.id HAVING SUM(l.pages)>b.page""").use { require(!it.moveToFirst()) }
+                db.query("""SELECT 1 FROM habit_logs l LEFT JOIN habits h ON h.id=l.habitId
+                    WHERE h.id IS NULL OR h.pillar!='NONE' OR l.day<h.since""").use { require(!it.moveToFirst()) }
             } finally {
                 tables.asReversed().forEach { table -> db.execSQL("DROP TABLE IF EXISTS temp.`$table`") }
             }
@@ -246,9 +272,14 @@ class BackupJson private constructor(private val database: LifeDatabase, private
                 require(!row.has("insightId"))
                 row.put("insightId", JSONObject.NULL)
             }
-            if ((table == "notes" || table == "tasks") && !row.isNull("insightId")) require(row.getInt("insightId") in 0..39)
+            if (table == "personal_insights") {
+                require(row.getInt("id") in 40 until Int.MAX_VALUE && row.getInt("deleted") in 0..1)
+                com.personallife.app.core.data.insight.InsightCategory.valueOf(row.getString("category"))
+                require(row.getString("title").length <= 70 && row.getString("body").length <= 400 && row.getString("action").length <= 30)
+                if (row.getInt("deleted") == 0) require(row.getString("title").isNotBlank() && row.getString("body").isNotBlank())
+            }
             if (table == "insight_states") {
-                require(row.getInt("insightId") in 0..39 && row.getInt("favorite") in 0..1)
+                require(!row.isNull("insightId") && row.getInt("favorite") in 0..1)
                 if (!row.isNull("lastShownDate")) LocalDate.ofEpochDay(row.getLong("lastShownDate"))
             }
             if (table == "quick_apps") {
@@ -304,6 +335,31 @@ class BackupJson private constructor(private val database: LifeDatabase, private
                 require(row.isNull("portion") || row.getString("portion").length <= 80)
                 if (table == "foods") require(row.getInt("minute") in 0..1439)
                 else require(row.getString("nameKey") == row.getString("description").trim().lowercase(java.util.Locale.ROOT))
+            }
+            when (table) {
+                "habits" -> {
+                    require(row.getString("name").isNotBlank() && row.getInt("target") in 1..9999)
+                    Pillar.valueOf(row.getString("pillar"))
+                    LocalDate.ofEpochDay(row.getLong("since"))
+                }
+                "books" -> {
+                    val total = row.getInt("total")
+                    val page = row.getInt("page")
+                    require(row.getString("title").isNotBlank() && total in 1..99999 && page in 0..total)
+                    require(row.getInt("done") == (if (page == total) 1 else 0))
+                    require(row.getInt("active") in 0..(if (page == total) 0 else 1))
+                }
+                "reading_logs" -> {
+                    LocalDate.ofEpochDay(row.getLong("day"))
+                    val seconds = row.getLong("seconds")
+                    val pages = row.getInt("pages")
+                    require(pages in 0..99999 && seconds in 0..86400 && (pages > 0 || seconds > 0))
+                }
+                "habit_logs" -> LocalDate.ofEpochDay(row.getLong("day"))
+                "movement_breaks" -> {
+                    LocalDate.ofEpochDay(row.getLong("day"))
+                    require(row.getInt("minutes") in listOf(3, 5))
+                }
             }
             if (table == "water_logs") {
                 LocalDate.ofEpochDay(row.getLong("day"))

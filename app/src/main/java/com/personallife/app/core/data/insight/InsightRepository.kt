@@ -21,6 +21,12 @@ enum class InsightCategory(val label: String, val taskCategory: Category, val pi
     MINDSET("Mindset", Category.PERSONAL, Pillar.NONE),
 }
 
+@Entity(tableName = "personal_insights")
+data class PersonalInsight(@PrimaryKey val id: Int, val category: InsightCategory, val title: String,
+    val body: String, val action: String, val deleted: Boolean = false) {
+    fun asInsight() = Insight(id, category, title, body, title, action.ifBlank { title })
+}
+
 data class Insight(val id: Int, val category: InsightCategory, val title: String, val body: String, val headline: String, val action: String)
 
 @Entity(tableName = "insight_states", indices = [Index("savedNoteId", unique = true)],
@@ -34,6 +40,18 @@ data class InsightState(
 
 @Dao
 interface InsightDao {
+    @Query("SELECT * FROM personal_insights WHERE deleted=0 ORDER BY id DESC")
+    fun personal(): Flow<List<PersonalInsight>>
+    @Query("SELECT * FROM personal_insights WHERE id=:id AND deleted=0")
+    suspend fun find(id: Int): PersonalInsight?
+    @Query("SELECT COALESCE(MAX(id),39)+1 FROM personal_insights")
+    suspend fun nextId(): Int
+    @Insert suspend fun add(row: PersonalInsight)
+    // Keep the source identifier reserved for saved journal and task copies.
+    @Query("UPDATE personal_insights SET deleted=1,title='',body='',action='' WHERE id=:id")
+    suspend fun remove(id: Int)
+    @Query("UPDATE insight_states SET favorite=0 WHERE insightId=:id")
+    suspend fun unfavorite(id: Int)
     @Query("SELECT * FROM insight_states")
     fun observe(): Flow<List<InsightState>>
 
@@ -52,6 +70,9 @@ interface InsightDao {
 
 interface InsightRepository {
     val library: List<Insight>
+    fun personal(): Flow<List<PersonalInsight>>
+    suspend fun addPersonal(item: PersonalInsight)
+    suspend fun deletePersonal(id: Int)
     fun states(): Flow<List<InsightState>>
     suspend fun toggleFavorite(id: Int)
     suspend fun markShown(id: Int, day: Long)
@@ -72,22 +93,33 @@ class RoomInsights @Inject constructor(
         }.also { require(it.map(Insight::id) == (0..39).toList()) }
     }
     private val dao = database.insights()
+    override fun personal() = dao.personal()
+    override suspend fun addPersonal(item: PersonalInsight) = database.withTransaction {
+        require(item.title.isNotBlank() && item.body.isNotBlank())
+        dao.add(item.copy(id = dao.nextId()))
+    }
+    override suspend fun deletePersonal(id: Int) = database.withTransaction {
+        require(id >= 40)
+        dao.unfavorite(id)
+        dao.remove(id)
+    }
+    private suspend fun lookup(id: Int) = library.getOrNull(id) ?: requireNotNull(dao.find(id)).asInsight()
     override fun states() = dao.observe()
 
     override suspend fun toggleFavorite(id: Int) = database.withTransaction {
-        require(id in library.indices)
+        lookup(id)
         dao.ensure(InsightState(id))
         dao.toggle(id)
     }
 
     override suspend fun markShown(id: Int, day: Long) = database.withTransaction {
-        require(id in library.indices)
+        lookup(id)
         dao.ensure(InsightState(id))
         dao.shown(id, day)
     }
 
     override suspend fun saveNote(id: Int): Long = database.withTransaction {
-        val insight = library[id]
+        val insight = lookup(id)
         val notes = database.notes()
         val existing = notes.byInsight(id)
         val noteId = existing?.id ?: run {
@@ -100,7 +132,7 @@ class RoomInsights @Inject constructor(
     }
 
     override suspend fun makeTask(id: Int, now: LocalDateTime): Long = database.withTransaction {
-        val insight = library[id]
+        val insight = lookup(id)
         val tasks = database.tasks()
         val day = now.toLocalDate().toEpochDay()
         tasks.byInsight(id, day)?.id ?: tasks.save(Task(title = insight.action, dueDay = day,

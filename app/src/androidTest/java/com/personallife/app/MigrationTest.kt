@@ -222,6 +222,24 @@ class MigrationTest {
         }
     }
 
+    @Test fun growthPreservesV11WorkoutAndAddsEmptyTables() {
+        val file = "growth-v12-migration.db"
+        helper.createDatabase(file, 11).apply {
+            execSQL("INSERT INTO workouts (id,startedAt,day,durationSec) VALUES (4,1728000000000,20000,123)")
+            close()
+        }
+        helper.runMigrationsAndValidate(file, 12, true).use { db ->
+            db.query("SELECT durationSec FROM workouts WHERE id=4").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(123L, it.getLong(0))
+            }
+            for (table in listOf("books","reading_logs","habits","habit_logs","movement_breaks","follow_ups","live_workout")) {
+                db.query("SELECT * FROM $table").use { assertFalse(it.moveToFirst()) }
+            }
+            db.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
+        }
+    }
+
     @Test fun workoutMigrationPreservesRepetitionsAndLoad() {
         val file = "workout-v3-migration.db"
         helper.createDatabase(file, 10).apply {

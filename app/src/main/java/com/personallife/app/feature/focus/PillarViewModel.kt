@@ -1,5 +1,9 @@
 package com.personallife.app.feature.focus
 
+import com.personallife.app.core.data.growth.*
+import com.personallife.app.core.data.task.Pillar
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.personallife.app.core.data.fitness.WorkoutRepository
@@ -24,7 +28,16 @@ data class PillarUiState(
     val values: PillarValues = PillarValues(),
     val targets: PillarTargets = PillarTargets(),
     val streak: Streak = Streak(0, 0),
-    val todaySessions: List<FocusSession> = emptyList(),
+    val today: Long = java.time.LocalDate.now().toEpochDay(),
+    val history: Map<Long, PillarValues> = emptyMap(),
+    val earned: Set<Long> = emptySet(),
+    val sessions: List<FocusSession> = emptyList(),
+    val weekWorkouts: Int = 0,
+    val habits: List<Habit> = emptyList(),
+    val checked: Map<Long, Set<Long>> = emptyMap(),
+    val books: List<Book> = emptyList(),
+    val reading: List<ReadingLog> = emptyList(),
+    val breaks: Int = 0,
 )
 
 @HiltViewModel
@@ -32,6 +45,7 @@ class PillarViewModel @Inject constructor(
     focus: FocusRepository,
     workouts: WorkoutRepository,
     settings: SettingsRepository,
+    private val growth: GrowthRepository,
 ) : ViewModel() {
     private val days = flow {
         while (true) {
@@ -45,18 +59,61 @@ class PillarViewModel @Inject constructor(
         day
     }
 
+    private val activity = combine(growth.habits(), growth.checks(), growth.books(), growth.reading(), growth.breaks()) {
+        habits, checks, books, logs, breaks -> ActivityData(habits, checks, books, logs, breaks)
+    }
+
     val state = combine(
-        focus.sessions(), workouts.history(), focus.dayTargets(), days,
-    ) { sessions, workoutHistory, pastTargets, day ->
-        val values = dailyPillarValues(sessions, workoutHistory)
+        focus.sessions(), workouts.history(), focus.dayTargets(), days, activity,
+    ) { sessions, workoutHistory, pastTargets, day, data ->
+        val values = dailyPillarValues(sessions, workoutHistory, data.logs)
         val snapshot = pastTargets.find { it.day == day } ?: run {
             focus.saveDayTarget(PillarDayTarget(day, settings.pillarTargets.first()))
             requireNotNull(focus.dayTarget(day))
         }
+        val checked = habitDays(data.habits, data.checks, values)
+        val earned = earnedDays(values, pastTargets + snapshot) + checked.values.flatten()
         PillarUiState(
-            values[day] ?: PillarValues(), snapshot.targets(),
-            streak(earnedDays(values, pastTargets + snapshot), day),
-            sessions.filter { it.day == day },
+            values[day] ?: PillarValues(), snapshot.targets(), streak(earned, day), day,
+            values, earned, sessions, workoutHistory.count { it.session.day in day-6..day },
+            data.habits, checked, data.books, data.logs, data.breaks.count { it.day == day },
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, PillarUiState())
+
+    val links = growth.links().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    fun follow(note: com.personallife.app.core.data.journal.Note, action: String) = write {
+        val task = com.personallife.app.core.data.task.Task(
+            title = action.trim().take(150), notes = note.title + "\n" + action,
+            category = com.personallife.app.core.data.task.Category.CODING,
+            pillar = Pillar.CODING, dueDay = state.value.today, minute = 18 * 60)
+        follow(note.id, task)
+    }
+    val error = MutableStateFlow<String?>(null)
+    private fun write(operation: suspend GrowthRepository.() -> Unit) {
+        viewModelScope.launch {
+            try { growth.operation() }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) { error.value = "Perubahan gagal disimpan. Periksa data dan coba lagi." }
+        }
+    }
+
+    fun save(habit: Habit) = write { saveHabit(habit) }
+    fun delete(habit: Habit) = write { removeHabit(habit.id) }
+    fun check(habit: Habit, done: Boolean) = write {
+        if (habit.pillar == Pillar.NONE) checkHabit(HabitLog(habit.id, state.value.today), done)
+    }
+    fun add(book: Book) = write { addBook(book) }
+    fun select(book: Book) = write { selectBook(book.id) }
+    fun read(book: Book, pages: Int, minutes: Int = 0, note: String = "") = write {
+        log(book, ReadingLog(bookId = book.id, day = state.value.today, time = System.currentTimeMillis(),
+            pages = pages, seconds = minutes * 60L), note.trim())
+    }
+    fun movement(start: Long, minutes: Int) = write {
+        completeBreak(MovementBreak(start, state.value.today, minutes))
+    }
 }
+
+private data class ActivityData(
+    val habits: List<Habit>, val checks: List<HabitLog>, val books: List<Book>,
+    val logs: List<ReadingLog>, val breaks: List<MovementBreak>,
+)

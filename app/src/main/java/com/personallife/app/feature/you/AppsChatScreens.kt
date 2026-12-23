@@ -37,9 +37,32 @@ fun AppsScreen(model: YouViewModel, back: () -> Unit) {
     var showPicker by rememberSaveable { mutableStateOf(false) }
     var pending by remember { mutableStateOf<QuickApp?>(null) }
     var deleting by remember { mutableStateOf<QuickApp?>(null) }
-    val visible = state.apps.filter { category == null || it.category == category }
+    var search by rememberSaveable { mutableStateOf("") }
+    val installed by produceState<List<QuickApp>>(emptyList(), context) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val pm = context.packageManager
+            pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+                .filter { it.activityInfo.packageName != context.packageName }
+                .distinctBy { it.activityInfo.packageName }
+                .map { info ->
+                    val kind = when (info.activityInfo.applicationInfo.category) {
+                        android.content.pm.ApplicationInfo.CATEGORY_GAME,
+                        android.content.pm.ApplicationInfo.CATEGORY_VIDEO,
+                        android.content.pm.ApplicationInfo.CATEGORY_AUDIO -> QuickAppCategory.HIBURAN
+                        android.content.pm.ApplicationInfo.CATEGORY_SOCIAL -> QuickAppCategory.KOMUNIKASI
+                        else -> QuickAppCategory.UTILITAS
+                    }
+                    QuickApp(name = info.loadLabel(pm).toString(), packageName = info.activityInfo.packageName, position = 0, category = kind)
+                }.sortedBy { it.name.lowercase() }
+        }
+    }
+    val other = installed.filter { app -> state.apps.none { it.packageName == app.packageName } &&
+        (category == null || app.category == category) && app.name.contains(search.trim(), true) }
+    val visible = state.apps.filter { (category == null || it.category == category) && it.name.contains(search.trim(), true) }
     LargeTitleScaffold("Semua Aplikasi", TestTags.YOU_APPS_SCREEN, action = { BackButton(back) }) {
         Column(Modifier.fillMaxSize().padding(horizontal = Spacing.margin), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+            OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth().testTag("drawer_search"),
+                label = { Text("Cari aplikasi") }, singleLine = true)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
                 LifeChip("Semua", category == null, TestTags.youAppCategory(0)) { category = null }
                 QuickAppCategory.entries.forEachIndexed { index, item ->
@@ -51,8 +74,24 @@ fun AppsScreen(model: YouViewModel, back: () -> Unit) {
                     SymbolIcon(Symbol.ADD); Spacer(Modifier.width(Spacing.half)); Text("Tambah aplikasi")
                 }
             }
-            if (visible.isEmpty()) EmptyState("Belum ada aplikasi", TestTags.YOU_APPS_EMPTY)
+            if (visible.isEmpty() && other.isEmpty()) EmptyState("Belum ada aplikasi", TestTags.YOU_APPS_EMPTY)
             else LazyColumn(Modifier.fillMaxSize().testTag(TestTags.YOU_APPS_LIST), verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
+                items(other.chunked(4)) { row ->
+                    Row(Modifier.fillMaxWidth()) {
+                        row.forEach { app ->
+                            Column(Modifier.weight(1f).testTag("drawer_app_${app.packageName}").clickable {
+                                if (needsFocusConfirmation(state.focusMode, app.category)) pending = app
+                                else if ((context as? Activity)?.launchShortcut(app) != true)
+                                    Toast.makeText(context, "Aplikasi tidak dapat dibuka.", Toast.LENGTH_SHORT).show()
+                            }.padding(vertical = Spacing.unit), horizontalAlignment = Alignment.CenterHorizontally) {
+                                AppIcon(app.packageName)
+                                Text(app.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        repeat(4-row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+                if (visible.isNotEmpty()) item { Text("Pintasan", style = MaterialTheme.typography.titleMedium) }
                 items(visible, key = { it.id }) { app ->
                     AppManagementRow(app, moveUp = { model.moveApp(app.id, -1) }, moveDown = { model.moveApp(app.id, 1) },
                         delete = { deleting = app }, open = {
@@ -66,9 +105,12 @@ fun AppsScreen(model: YouViewModel, back: () -> Unit) {
     if (showPicker) InstalledAppPicker(state.apps, { showPicker = false }) { appName, packageName, selected ->
         model.addApp(appName, packageName, selected); showPicker = false
     }
-    pending?.let { app -> AlertDialog(modifier = Modifier.semantics { testTagsAsResourceId = true }, onDismissRequest = { pending = null }, title = { Text("Mode Fokus aktif") },
+    pending?.let { app ->
+        var remaining by remember(app.id) { mutableIntStateOf(5) }
+        LaunchedEffect(app.id) { while (remaining > 0) { kotlinx.coroutines.delay(1000); remaining-- } }
+        AlertDialog(modifier = Modifier.semantics { testTagsAsResourceId = true }, onDismissRequest = { pending = null }, title = { Text("Mode Fokus aktif") },
         text = { Text("Buka ${app.name} untuk hiburan?") },
-        confirmButton = { TextButton({ pending = null; (context as? Activity)?.launchShortcut(app) }, Modifier.testTag(TestTags.HOME_APPS_CONFIRM)) { Text("Tetap Buka") } },
+        confirmButton = { TextButton({ pending = null; (context as? Activity)?.launchShortcut(app) }, Modifier.testTag(TestTags.HOME_APPS_CONFIRM), enabled = remaining == 0) { Text(if (remaining > 0) "Tunggu $remaining dtk" else "Tetap Buka") } },
         dismissButton = { TextButton({ pending = null }, Modifier.testTag(TestTags.HOME_APPS_CANCEL)) { Text("Batal") } }) }
     deleting?.let { app -> AlertDialog(modifier = Modifier.semantics { testTagsAsResourceId = true }, onDismissRequest = { deleting = null }, title = { Text("Hapus pintasan?") },
         text = { Text("${app.name} akan dihapus dari daftar pintasan.") },

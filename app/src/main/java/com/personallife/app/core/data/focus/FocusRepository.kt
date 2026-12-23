@@ -1,5 +1,8 @@
 package com.personallife.app.core.data.focus
 
+import com.personallife.app.core.data.growth.BookWriter
+import com.personallife.app.core.data.growth.ReadingLog
+import com.personallife.app.core.data.task.Pillar
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -21,7 +24,7 @@ interface FocusRepository {
 }
 
 @Dao
-interface FocusDao : FocusRepository {
+interface FocusDao : FocusRepository, BookWriter {
     @Query("SELECT * FROM focus_sessions ORDER BY startedAt DESC, id DESC")
     override fun sessions(): Flow<List<FocusSession>>
 
@@ -55,6 +58,11 @@ interface FocusDao : FocusRepository {
         require(session.day == target.day && validFocusSession(session.pillar, session.source, session.durationSec, session.pages))
         val inserted = insert(session) != -1L
         if (inserted) {
+            if (session.pillar == Pillar.BACA) currentBook()?.let { book ->
+                require(session.pages <= book.total - book.page) { "Sisa buku hanya ${book.total - book.page} halaman." }
+                advance(book, ReadingLog(bookId = book.id, day = session.day, time = session.startedAt,
+                    pages = session.pages, seconds = session.durationSec, sessionId = session.id))
+            }
             saveDayTarget(target)
             clearDraft(session.id)
         }

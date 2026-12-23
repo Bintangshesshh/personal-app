@@ -189,19 +189,23 @@ private fun ContextProgress(state: TaskUiState) {
 }
 
 @Composable
-fun TaskScreen(state: TaskUiState, send: (TaskEvent) -> Unit, onFocus: (Task) -> Unit) {
+fun TaskScreen(state: TaskUiState, send: (TaskEvent) -> Unit,
+    pillars: com.personallife.app.feature.focus.PillarViewModel,
+    start: (com.personallife.app.core.data.task.Pillar) -> Unit, onFocus: (Task) -> Unit) {
+    var editing by rememberSaveable { mutableStateOf<Long?>(null) }
     var habit by rememberSaveable { mutableStateOf(false) }
     var filters by rememberSaveable { mutableStateOf(false) }
     val add = { send(TaskEvent.Edit(null)) }
     LargeTitleScaffold("Task", TestTags.screen(Tab.TASK), action = {
-        if (!habit) RoundIconButton(Symbol.ADD, "Tambah tugas", TestTags.TASK_ADD, primary = true, onClick = add)
+        if (habit) RoundIconButton(Symbol.ADD, "Tambah habit", "habit_add", primary = true) { editing = 0L }
+        else RoundIconButton(Symbol.ADD, "Tambah tugas", TestTags.TASK_ADD, primary = true, onClick = add)
     }) {
         SegmentedControl(
             listOf(Segment("Tugas", TestTags.TASK_LIST), Segment("Habit", TestTags.TASK_HABITS)),
             if (habit) 1 else 0, TestTags.task("mode"),
         ) { habit = it == 1 }
         if (habit) {
-            AppCard { EmptyState("Habit tersedia di v1.1", TestTags.task("habit_empty")) }
+            HabitList(pillars, start, editing) { editing = it }
         } else {
             ContextProgress(state)
             SegmentedControl(

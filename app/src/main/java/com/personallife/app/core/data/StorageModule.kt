@@ -65,6 +65,12 @@ object StorageModule {
     fun contacts(database: LifeDatabase): com.personallife.app.core.data.you.FavoriteContactRepository = database.contacts()
 
     @Provides
+    fun live(repository: com.personallife.app.core.data.fitness.RoomLive): com.personallife.app.core.data.fitness.LiveRepository = repository
+
+    @Provides
+    fun growth(database: LifeDatabase): com.personallife.app.core.data.growth.GrowthRepository = database.growth()
+
+    @Provides
     fun tasks(database: LifeDatabase): TaskDao = database.tasks()
 
     @Provides

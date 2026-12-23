@@ -32,7 +32,7 @@ class BackupRoomTest {
             val backup = BackupJson(db, context)
             val settings = JSONObject().put("profileName", "Nara").put("material", "TINTED")
             val exported = JSONObject(backup.export(settings))
-            assertEquals(11, exported.getInt("schemaVersion"))
+            assertEquals(12, exported.getInt("schemaVersion"))
             assertEquals("Nara", exported.getJSONObject("settings").getString("profileName"))
             assertTrue(exported.getJSONObject("attachmentFiles").has(path))
 

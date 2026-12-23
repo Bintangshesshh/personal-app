@@ -47,9 +47,12 @@ class HomeViewModel @Inject constructor(
     private val selected = MutableStateFlow(selection(LocalDate.now().toEpochDay()))
     private val busy = MutableStateFlow(false)
     private val message = MutableStateFlow<String?>(null)
-    val state = combine(selected, insights.states(), tasks.tasks, busy, message) { selection, states, allTasks, writing, notice ->
+    private val library = insights.personal().map { rows -> insights.library + rows.map { it.asInsight() } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, insights.library)
+    private val content = combine(library, insights.states()) { items, states -> items to states }
+    val state = combine(selected, content, tasks.tasks, busy, message) { selection, (items, states), allTasks, writing, notice ->
         val assigned = allTasks.filter { it.dueDay == selection.day }.mapNotNull { it.insightId }.toSet()
-        HomeInsightState(insights.library, selection.index, states.associateBy(InsightState::insightId), assigned, writing, notice)
+        HomeInsightState(items, selection.index.coerceAtMost(items.lastIndex), states.associateBy(InsightState::insightId), assigned, writing, notice)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeInsightState(insights.library, selected.value.index))
 
     val dashboard = combine(settings.profile, apps.observe(), settings.focusMode, ::DashboardState)
@@ -75,7 +78,7 @@ class HomeViewModel @Inject constructor(
         }
         viewModelScope.launch {
             selected.collect { selection ->
-                try { insights.markShown(selection.index, selection.day) } catch (cancelled: CancellationException) { throw cancelled }
+                try { library.value.getOrNull(selection.index)?.let { insights.markShown(it.id, selection.day) } } catch (cancelled: CancellationException) { throw cancelled }
                 catch (_: Exception) { message.value = "Insight gagal diperbarui." }
             }
         }
@@ -85,8 +88,17 @@ class HomeViewModel @Inject constructor(
         val day = LocalDate.now().toEpochDay()
         selected.update {
             val current = if (it.day == day) it else selection(day)
-            current.copy(index = Math.floorMod(current.index + step, insights.library.size))
+            current.copy(index = Math.floorMod(current.index + step, library.value.size))
         }
+    }
+    fun create(category: InsightCategory, title: String, body: String, action: String) = write {
+        insights.addPersonal(PersonalInsight(0, category, title.trim(), body.trim(), action.trim()))
+        "Insight pribadi ditambahkan."
+    }
+    fun deletePersonal(id: Int) = write {
+        insights.deletePersonal(id)
+        selected.value = selection(LocalDate.now().toEpochDay())
+        "Insight pribadi dihapus."
     }
     fun toggleFavorite(id: Int) = write { insights.toggleFavorite(id); null }
     fun saveNote(id: Int) = write { insights.saveNote(id); "Insight tersimpan di Jurnal." }

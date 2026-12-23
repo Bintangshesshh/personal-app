@@ -1,0 +1,51 @@
+package com.personallife.app
+
+import com.personallife.app.core.data.fitness.*
+import com.personallife.app.core.data.focus.*
+import com.personallife.app.core.data.growth.*
+import com.personallife.app.core.data.task.Pillar
+import com.personallife.app.feature.focus.*
+import org.junit.Assert.*
+import org.junit.Test
+
+class GrowthLogicTest {
+    @Test fun journalTemplatesPreserveFormattingAndDelimiters() {
+        val original = com.personallife.app.feature.journal.Template(2, listOf("a:b", "a\n🙂", ""), 3)
+        assertEquals(original, com.personallife.app.feature.journal.Template.parse(original.encode()))
+        assertNull(com.personallife.app.feature.journal.Template.parse(original.encode().dropLast(1)))
+    }
+
+    @Test fun readingIsCountedOnceAndHabitCanQualifyIndependently() {
+        val logs = listOf(ReadingLog(1, 1, 12, 1, 4, 60, "focus"), ReadingLog(2, 1, 12, 2, 2, 180))
+        val focus = FocusSession("focus", Pillar.BACA, null, 1, 12, 60, FocusSource.TIMER, 4)
+        val totals = dailyPillarValues(listOf(focus), emptyList(), logs)
+        assertEquals(6L, totals[12L]?.pages)
+        assertEquals(240L, totals[12L]?.readingSeconds)
+        assertTrue(earnedDays(totals, emptyList()).isEmpty())
+        val habits = listOf(Habit(1, "Baca", Pillar.BACA, 6, 12), Habit(2, "Manual", since = 10))
+        val completed = habitDays(habits, listOf(HabitLog(2, 11)), totals)
+        assertEquals(Streak(2, 2), streak(completed.values.flatten().toSet(), 13))
+        assertTrue(habitDays(habits, emptyList(), emptyMap())[1L]!!.isEmpty())
+    }
+
+    @Test fun setConfirmedOnlyAfterRestAndActiveClockIgnoresPause() {
+        val start = Training("Tes", workoutPlans[0].second, 1).tick(3000)
+        assertEquals(start.activeMs, start.copy(paused = true).tick(9000).activeMs)
+        val rest = start.complete(8, 2.5).tick(59000)
+        assertTrue(rest.actual.isEmpty())
+        assertEquals(3000L, rest.activeMs)
+        val next = rest.tick(1500)
+        assertEquals(3500L, next.activeMs)
+        assertEquals(20.0, next.exercises().single().volumeKg(), 0.0)
+        assertEquals(1, rest.tick(0, true).actual.size)
+    }
+
+    @Test fun lastTimedSetCompletesWithoutCountingRestOrExtraTicks() {
+        val move = workoutPlans.first().second.last().copy(sets = 1)
+        val result = Training("Tes", listOf(move), 1).tick(25000).complete(19, 0.0).tick(65000)
+        assertTrue(result.finished)
+        assertEquals(19, result.exercises().single().durationSec)
+        assertEquals(25000L, result.activeMs)
+        assertEquals(result, result.tick(1000))
+    }
+}

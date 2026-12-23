@@ -1,6 +1,7 @@
 package com.personallife.app.core.data
 
 import androidx.room.AutoMigration
+import com.personallife.app.core.data.growth.*
 import androidx.room.Database
 import androidx.room.DeleteTable
 import androidx.room.migration.AutoMigrationSpec
@@ -30,13 +31,16 @@ import com.personallife.app.core.data.you.QuickApp
 
 @Database(
     entities = [
+        com.personallife.app.core.data.insight.PersonalInsight::class,
+        Habit::class, HabitLog::class, Book::class, ReadingLog::class, MovementBreak::class,
+        FollowUp::class, LiveDraft::class,
         Task::class, Note::class, Tag::class, Attachment::class,
         MealEntry::class, Food::class, WorkoutSession::class, WorkoutExercise::class,
         WaterLog::class, FoodFavorite::class,
         StepsDaily::class, LocationPoint::class, QuickApp::class, FavoriteContact::class,
         FocusSession::class, FocusDraft::class, PillarDayTarget::class, InsightState::class,
     ],
-    version = 11,
+    version = 12,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4, spec = RemoveMoodMigration::class),
@@ -46,11 +50,12 @@ import com.personallife.app.core.data.you.QuickApp
         AutoMigration(from = 7, to = 8),
         AutoMigration(from = 8, to = 9),
         AutoMigration(from = 9, to = 10, spec = NutritionMigration::class),
-        AutoMigration(from = 10, to = 11),
+        AutoMigration(from = 10, to = 11), AutoMigration(from = 11, to = 12),
     ],
     exportSchema = true,
 )
 abstract class LifeDatabase : RoomDatabase() {
+    abstract fun growth(): GrowthDao
     abstract fun tasks(): TaskDao
     abstract fun focus(): FocusDao
     abstract fun insights(): InsightDao
@@ -86,7 +91,7 @@ class NutritionMigration : AutoMigrationSpec {
         db.execSQL("UPDATE foods SET minute = (SELECT minute FROM meals WHERE meals.id=foods.mealId)")
         db.query("SELECT id, description FROM foods").use { cursor ->
             while (cursor.moveToNext()) {
-                db.execSQL("UPDATE foods SET tags=? WHERE id=?", arrayOf(suggestFoodTags(cursor.getString(1)), cursor.getLong(0)))
+                db.execSQL("UPDATE foods SET tags=? WHERE id=?", arrayOf<Any>(suggestFoodTags(cursor.getString(1)), cursor.getLong(0)))
             }
         }
     }

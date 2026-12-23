@@ -85,7 +85,35 @@ fun BankInsightScreen(model: HomeViewModel, back: () -> Unit) {
     var category by rememberSaveable { mutableStateOf<InsightCategory?>(null) }
     var favorites by rememberSaveable { mutableStateOf(false) }
     var savedOnly by rememberSaveable { mutableStateOf(false) }
-    val visible = state.library.filter { insight ->
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var removing by rememberSaveable { mutableStateOf<Int?>(null) }
+    if (adding) FormSheet("Insight pribadi", { adding = false }) {
+        var type by rememberSaveable { mutableStateOf(category ?: InsightCategory.CODING) }
+        var title by rememberSaveable { mutableStateOf("") }
+        var body by rememberSaveable { mutableStateOf("") }
+        var action by rememberSaveable { mutableStateOf("") }
+        Row(Modifier.horizontalScroll(rememberScrollState()).testTag("ins_cat")) {
+            InsightCategory.entries.forEach { c -> LifeChip(c.label, c == type, "ins_cat_${c.ordinal}") { type = c } }
+        }
+        OutlinedTextField(title, { title = it.take(70) }, Modifier.fillMaxWidth().testTag("ins_title"), label = { Text("Judul") })
+        OutlinedTextField(body, { body = it.take(400) }, Modifier.fillMaxWidth().testTag("ins_body"), minLines = 4, label = { Text("Isi") })
+        OutlinedTextField(action, { action = it.take(30) }, Modifier.fillMaxWidth().testTag("ins_action"), label = { Text("Coba hari ini (opsional)") })
+        LifeCta("Simpan insight", "bank_create", enabled = title.isNotBlank() && body.isNotBlank() && !state.busy) {
+            model.create(type, title, body, action)
+            adding = false
+            category = null
+            query = ""
+            favorites = false
+            savedOnly = false
+        }
+    }
+    removing?.let { id ->
+        FormSheet("Hapus insight pribadi?", { removing = null }) {
+            Text("Salinan di Jurnal tetap disimpan.")
+            LifeCta("Hapus insight", "bank_confirm_delete") { model.deletePersonal(id); removing = null }
+        }
+    }
+    val visible = state.library.sortedByDescending { it.id >= 40 }.filter { insight ->
         val row = state.states[insight.id]
         (category == null || insight.category == category) && (!favorites || row?.favorite == true) &&
             (!savedOnly || row?.savedNoteId != null) && (insight.title + " " + insight.body).contains(query.trim(), ignoreCase = true)
@@ -100,6 +128,7 @@ fun BankInsightScreen(model: HomeViewModel, back: () -> Unit) {
             InsightCategory.entries.forEachIndexed { index, item -> LifeChip(item.label, category == item, "bankcat_${index + 1}") { category = item } }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
+            LifeChip("+ Insight", false, "bank_new") { adding = true }
             LifeChip("Favorit", favorites, TestTags.BANK_FAVORITES) { favorites = !favorites }
             LifeChip("Tersimpan", savedOnly, TestTags.BANK_SAVED) { savedOnly = !savedOnly }
         }
@@ -118,6 +147,9 @@ fun BankInsightScreen(model: HomeViewModel, back: () -> Unit) {
                     Text(insight.title, style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(Spacing.unit))
                     Text(insight.body, style = MaterialTheme.typography.bodyMedium)
+                    if (insight.id >= 40) TextButton({ removing = insight.id }, Modifier.testTag("bank_delete_${insight.id}")) {
+                        Text("Hapus insight pribadi")
+                    }
                     TextButton({ model.saveNote(insight.id) }, Modifier.testTag(TestTags.bankSave(insight.id)), enabled = !state.busy) {
                         if (saved?.savedNoteId != null) SymbolIcon(Symbol.CHECK, size = Spacing.iconSmall)
                         else Icon(painterResource(R.drawable.ic_insight_bookmark), contentDescription = null, modifier = Modifier.size(Spacing.iconSmall))

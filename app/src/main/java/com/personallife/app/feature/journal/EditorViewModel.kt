@@ -30,7 +30,7 @@ class EditorViewModel @Inject constructor(
     private val notes: NoteRepository,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
-    private val noteId: Long = savedStateHandle.get<Long>("id") ?: 0L
+    private val noteId: Long = (savedStateHandle.get<Long>("id") ?: 0L).coerceAtLeast(0)
     private val ui = MutableStateFlow(
         EditorUiState(note = Note(title = "", body = "", updatedAt = System.currentTimeMillis()), loading = noteId != 0L),
     )

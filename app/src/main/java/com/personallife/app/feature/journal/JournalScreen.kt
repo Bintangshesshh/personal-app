@@ -113,8 +113,19 @@ private fun TagChips(tags: List<Tag>, selected: Long?, onTag: (Long?) -> Unit) {
 }
 
 @Composable
-fun JournalScreen(model: JournalViewModel = hiltViewModel(), openNote: (Long) -> Unit) {
+fun JournalScreen(pillars: com.personallife.app.feature.focus.PillarViewModel, timer: () -> Unit, model: JournalViewModel = hiltViewModel(), openNote: (Long) -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
+    var templates by remember { mutableStateOf(false) }
+    if (templates) FormSheet("Template Cepat", { templates = false }) {
+        templateTitles.forEachIndexed { index, name ->
+            AppCard(testTag = "journal_template_$index", onClick = { templates = false; openNote(-index.toLong()) },
+                padding = PaddingValues(Spacing.margin)) {
+                Text(if (index == 1) "TIL · Today I Learned" else name, style = MaterialTheme.typography.titleMedium)
+                Text(listOf("Tulis dengan caramu sendiri", "Topik, solusi, dan tindak lanjut",
+                    "Ilmu baru, distraksi, dan prioritas", "Bab, ide utama, dan penerapan")[index])
+            }
+        }
+    }
     val names = state.tags.associate { it.id to it.name }
     var showFilter by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Long?>(null) }
@@ -125,6 +136,7 @@ fun JournalScreen(model: JournalViewModel = hiltViewModel(), openNote: (Long) ->
         Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(Modifier.fillMaxSize().testTag(TestTags.JOURNAL_LIST), verticalArrangement = Arrangement.spacedBy(Spacing.gap),
                 contentPadding = PaddingValues(bottom = Spacing.action + Spacing.margin)) {
+                if (state.query.isBlank() && state.filter == null) item { ReadingTracker(pillars, timer) }
                 if (state.notes.isEmpty()) item {
                     AppCard { EmptyState(if (state.query.isBlank() && state.filter == null) "Belum ada catatan" else "Catatan tidak ditemukan", TestTags.JOURNAL_EMPTY) }
                 }
@@ -137,7 +149,7 @@ fun JournalScreen(model: JournalViewModel = hiltViewModel(), openNote: (Long) ->
                     items(recent, key = { it.id }) { note -> NoteCard(note, names[note.tagId], state.previews[note.id], model.photos) { openNote(note.id) } }
                 }
             }
-            FloatingActionButton({ openNote(0L) }, Modifier.align(Alignment.BottomEnd).testTag(TestTags.JOURNAL_NEW)
+            FloatingActionButton({ templates = true }, Modifier.align(Alignment.BottomEnd).testTag(TestTags.JOURNAL_NEW)
                 .semantics { contentDescription = "Catatan baru" }) { SymbolIcon(Symbol.EDIT_SQUARE) }
         }
     }

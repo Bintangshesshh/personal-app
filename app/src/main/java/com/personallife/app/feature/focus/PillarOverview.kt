@@ -16,7 +16,7 @@ import com.personallife.app.core.designsystem.*
 import com.personallife.app.core.ui.TestTags
 
 @Composable
-fun PillarOverview(state: PillarUiState, onPillar: (Pillar) -> Unit) {
+fun PillarOverview(state: PillarUiState, onPillar: (Pillar) -> Unit, read: () -> Unit) {
     var history by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.unit)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -53,30 +53,13 @@ fun PillarOverview(state: PillarUiState, onPillar: (Pillar) -> Unit) {
             }
         }
     }
-    if (history) LifeSheet(onDismissRequest = { history = false }) {
-        Column(
-            Modifier.fillMaxWidth().padding(Spacing.margin)
-                .semantics { testTagsAsResourceId = true },
-            verticalArrangement = Arrangement.spacedBy(Spacing.gap),
-        ) {
-            Text("Ringkasan hari ini", style = MaterialTheme.typography.titleLarge)
-            Text("${state.values.focusMinutes} menit fokus")
-            Pillar.entries.filter { it != Pillar.NONE }.forEach { pillar ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(pillar.label, Modifier.weight(1f))
-                    Text("${state.values.value(pillar)} / ${state.targets.forPillar(pillar)} ${pillarUnit(pillar)}")
-                }
-            }
-            if (state.todaySessions.isEmpty()) Text("Belum ada sesi fokus hari ini", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            LifeCta("Tutup", "focus_history_close") { history = false }
-        }
-    }
+    if (history) FocusHistory(state, { history = false }) { history = false; read() }
 }
 
 @Composable
-fun StreakBadge(streak: Streak, onClick: () -> Unit) {
+fun StreakBadge(streak: Streak, tag: String = TestTags.DAILY_STREAK, onClick: () -> Unit) {
     Surface(
-        modifier = Modifier.testTag(TestTags.DAILY_STREAK).clickable(onClick = onClick),
+        modifier = Modifier.testTag(tag).clickable(onClick = onClick),
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         shape = MaterialTheme.shapes.extraLarge,
@@ -93,17 +76,7 @@ fun StreakBadge(streak: Streak, onClick: () -> Unit) {
 }
 
 @Composable
-fun StreakDetail(streak: Streak, close: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = close,
-        title = { Text("Streak") },
-        text = { Text("Saat ini ${streak.current} hari. Rekor ${streak.longest} hari.") },
-        confirmButton = { TextButton(close) { Text("Tutup") } },
-    )
-}
-
-@Composable
-private fun pillarVisual(pillar: Pillar): Pair<Color, Symbol> = when (pillar) {
+internal fun pillarVisual(pillar: Pillar): Pair<Color, Symbol> = when (pillar) {
     Pillar.AKADEMIK -> lifeColors.academic to Symbol.AUTO_STORIES
     Pillar.CODING -> lifeColors.coding to Symbol.EDIT_SQUARE
     Pillar.BACA -> lifeColors.reading to Symbol.AUTO_STORIES

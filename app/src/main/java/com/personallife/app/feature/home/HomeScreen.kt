@@ -39,7 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 fun HomeScreen(
     state: TaskUiState, send: (TaskEvent) -> Unit,
     onFocus: (com.personallife.app.core.data.task.Task) -> Unit,
-    onPillar: (Pillar) -> Unit,
+    onPillar: (Pillar) -> Unit, read: () -> Unit,
     pillarModel: PillarViewModel = hiltViewModel(),
     homeModel: HomeViewModel,
     openBank: () -> Unit,
@@ -73,7 +73,7 @@ fun HomeScreen(
         Column(Modifier.imePadding().verticalScroll(rememberScrollState())) {
             DailyInsight(insight, homeModel, openBank)
             Spacer(Modifier.height(Spacing.gap))
-            PillarOverview(pillars, onPillar)
+            PillarOverview(pillars, onPillar, read)
             Spacer(Modifier.height(Spacing.gap))
             HomeShortcuts(dashboard, homeModel, insight.busy)
             Spacer(Modifier.height(Spacing.gap))
@@ -142,5 +142,5 @@ fun HomeScreen(
             }
         }
     }
-    if (streakOpen) StreakDetail(pillars.streak) { streakOpen = false }
+    if (streakOpen) StreakDetail(pillars) { streakOpen = false }
 }

@@ -48,7 +48,7 @@ private val stepWeekday = DateTimeFormatter.ofPattern("EEE", Locale.forLanguageT
 private val stepDate = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.forLanguageTag("id-ID"))
 
 @Composable
-fun ColumnScope.StepsScreen(model: StepsViewModel = hiltViewModel()) {
+fun ColumnScope.StepsScreen(pillars: com.personallife.app.feature.focus.PillarViewModel, model: StepsViewModel = hiltViewModel()) {
     val state by model.state.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableIntStateOf(6) }
     val healthLauncher = rememberLauncherForActivityResult(
@@ -73,6 +73,8 @@ fun ColumnScope.StepsScreen(model: StepsViewModel = hiltViewModel()) {
     ) {
         StepsHero(state)
         StepsChart(state, selected) { selected = it }
+        RouteCard(model, state.day)
+        MovementCard(pillars)
         StepsSource(state, act)
     }
 }
