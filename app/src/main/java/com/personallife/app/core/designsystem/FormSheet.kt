@@ -10,6 +10,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.Alignment
 
 @Composable
 fun FormSheet(title: String, close: () -> Unit, body: @Composable ColumnScope.() -> Unit) {
@@ -17,7 +18,12 @@ fun FormSheet(title: String, close: () -> Unit, body: @Composable ColumnScope.()
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState())
             .padding(Spacing.margin).semantics { testTagsAsResourceId = true },
             verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-            Text(title, style = MaterialTheme.typography.titleLarge)
+            Row(Modifier.fillMaxWidth().heightIn(min = Spacing.action), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                IconButton(onClick = close, modifier = Modifier.size(Spacing.action).testTag("form_close")) {
+                    SymbolIcon(Symbol.CLOSE, description = "Tutup form")
+                }
+            }
             body()
         }
     }

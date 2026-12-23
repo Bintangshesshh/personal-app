@@ -1,6 +1,7 @@
 package com.personallife.app.feature.fitness
 
 import android.app.TimePickerDialog
+import android.widget.Toast
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
@@ -43,6 +44,7 @@ private data class FoodEditor(val slot: MealSlot, val food: Food? = null)
 @Composable
 fun ColumnScope.NutritionScreen(model: NutritionViewModel = hiltViewModel()) {
     val state by model.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     var editor by remember { mutableStateOf<FoodEditor?>(null) }
     var pillar by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -51,7 +53,12 @@ fun ColumnScope.NutritionScreen(model: NutritionViewModel = hiltViewModel()) {
     var editTarget by rememberSaveable { mutableStateOf(false) }
     val send = model::onEvent
 
-    LaunchedEffect(state.savedVersion) { if (state.savedVersion > 0) editor = null }
+    LaunchedEffect(state.savedVersion) {
+        if (state.savedVersion > 0) {
+            Toast.makeText(context, "Makanan tersimpan", Toast.LENGTH_SHORT).show()
+            editor = null
+        }
+    }
     LaunchedEffect(state.undoId) {
         if (state.undoId != null) {
             val result = snackbar.showSnackbar("Makanan tercatat", actionLabel = "Urungkan", duration = SnackbarDuration.Long)
@@ -225,10 +232,9 @@ private fun FoodComposer(editor: FoodEditor, state: NutritionUiState, close: () 
     var calories by rememberSaveable(existing?.id) { mutableStateOf(existing?.calories) }
     var favorite by rememberSaveable(existing?.id) { mutableStateOf(false) }
     var detail by rememberSaveable(existing?.id) { mutableStateOf(portion != null || calories != null) }
-    LifeSheet(close) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.margin).verticalScroll(rememberScrollState())
+    FormSheet(if (existing == null) slot.label else "Ubah ${slot.label.lowercase()}", close) {
+        Column(Modifier.fillMaxWidth()
             .semantics { testTagsAsResourceId = true }, verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-            Text(if (existing == null) slot.label else "Ubah ${slot.label.lowercase()}", style = MaterialTheme.typography.titleLarge)
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (existing == null && (state.favorites.isNotEmpty() || state.yesterdayFoods.isNotEmpty())) {
                 Text("Cepat tambah", style = MaterialTheme.typography.titleMedium)
@@ -240,7 +246,11 @@ private fun FoodComposer(editor: FoodEditor, state: NutritionUiState, close: () 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(name, { value -> name = value.take(80); tags = (suggestFoodTags(name) and overrides.inv()) or (tags and overrides) },
                     Modifier.weight(1f).testTag(TestTags.FOOD_NAME), label = { Text("Nama") }, singleLine = true)
-                IconToggleButton(favorite, { favorite = it }, Modifier.testTag(TestTags.FOOD_FAVORITE)) { SymbolIcon(Symbol.STAR, description = "Simpan ke favorit", filled = favorite) }
+                Box(Modifier.size(Spacing.touch), contentAlignment = Alignment.Center) {
+                    IconToggleButton(favorite, { favorite = it }, Modifier.testTag(TestTags.FOOD_FAVORITE)) {
+                        SymbolIcon(Symbol.STAR, description = "Simpan ke favorit", filled = favorite)
+                    }
+                }
             }
             OutlinedButton({ TimePickerDialog(context, { _, hour, min -> minute = hour * 60 + min }, minute / 60, minute % 60, true).show() }, Modifier.testTag(TestTags.FOOD_TIME)) { Text("Jam ${foodTime(minute)}") }
             Text("Saran dari nama makanan. Ketuk untuk mengubah.", style = MaterialTheme.typography.labelSmall)
