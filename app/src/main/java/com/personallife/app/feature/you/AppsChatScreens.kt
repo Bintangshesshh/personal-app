@@ -38,7 +38,7 @@ fun AppsScreen(model: YouViewModel, back: () -> Unit) {
     var pending by remember { mutableStateOf<QuickApp?>(null) }
     var deleting by remember { mutableStateOf<QuickApp?>(null) }
     var search by rememberSaveable { mutableStateOf("") }
-    val installed by produceState<List<QuickApp>>(emptyList(), context) {
+    val installed by produceState<List<QuickApp>>(emptyList(), context, com.personallife.app.core.ui.packageRevision()) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             val pm = context.packageManager
             pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
@@ -82,7 +82,7 @@ fun AppsScreen(model: YouViewModel, back: () -> Unit) {
                             Column(Modifier.weight(1f).testTag("drawer_app_${app.packageName}").clickable {
                                 if (needsFocusConfirmation(state.focusMode, app.category)) pending = app
                                 else if ((context as? Activity)?.launchShortcut(app) != true)
-                                    Toast.makeText(context, "Aplikasi tidak dapat dibuka.", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "Aplikasi tidak tersedia. Periksa instalasi atau hapus pintasannya.", Toast.LENGTH_SHORT).show()
                             }.padding(vertical = Spacing.unit), horizontalAlignment = Alignment.CenterHorizontally) {
                                 AppIcon(app.packageName)
                                 Text(app.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -93,10 +93,11 @@ fun AppsScreen(model: YouViewModel, back: () -> Unit) {
                 }
                 if (visible.isNotEmpty()) item { Text("Pintasan", style = MaterialTheme.typography.titleMedium) }
                 items(visible, key = { it.id }) { app ->
-                    AppManagementRow(app, moveUp = { model.moveApp(app.id, -1) }, moveDown = { model.moveApp(app.id, 1) },
+                    AppManagementRow(if (installed.none { it.packageName == app.packageName })
+                            app.copy(name = "Tidak terpasang · ${app.name}") else app, moveUp = { model.moveApp(app.id, -1) }, moveDown = { model.moveApp(app.id, 1) },
                         delete = { deleting = app }, open = {
                             if (needsFocusConfirmation(state.focusMode, app.category)) pending = app
-                            else if ((context as? Activity)?.launchShortcut(app) != true) Toast.makeText(context, "Aplikasi tidak dapat dibuka.", Toast.LENGTH_SHORT).show()
+                            else if ((context as? Activity)?.launchShortcut(app) != true) Toast.makeText(context, "Aplikasi tidak tersedia. Periksa instalasi atau hapus pintasannya.", Toast.LENGTH_SHORT).show()
                         })
                 }
             }
@@ -141,7 +142,7 @@ private fun InstalledAppPicker(current: List<QuickApp>, close: () -> Unit, add: 
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf(QuickAppCategory.UTILITAS) }
-    val installed = remember(context) {
+    val installed = remember(context, com.personallife.app.core.ui.packageRevision()) {
         context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
             .map { it.loadLabel(context.packageManager).toString() to it.activityInfo.packageName }
             .filter { it.second != context.packageName }.distinctBy { it.second }.sortedBy { it.first.lowercase() }
@@ -178,7 +179,7 @@ fun ChatScreen(model: YouViewModel, back: () -> Unit) {
             Text("Buka aplikasi pesan", style = MaterialTheme.typography.titleLarge)
             state.apps.filter { it.category == QuickAppCategory.KOMUNIKASI }.forEach { app ->
                 AppCard(Modifier.fillMaxWidth().clickable {
-                    if ((context as? Activity)?.launchShortcut(app) != true) Toast.makeText(context, "Aplikasi tidak dapat dibuka.", Toast.LENGTH_SHORT).show()
+                    if ((context as? Activity)?.launchShortcut(app) != true) Toast.makeText(context, "Aplikasi tidak tersedia. Periksa instalasi atau hapus pintasannya.", Toast.LENGTH_SHORT).show()
                 }) { Row(Modifier.padding(Spacing.gap), verticalAlignment = Alignment.CenterVertically) { AppIcon(app.packageName); Spacer(Modifier.width(Spacing.gap)); Text(app.name, Modifier.weight(1f)); SymbolIcon(Symbol.CHEVRON_RIGHT) } }
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

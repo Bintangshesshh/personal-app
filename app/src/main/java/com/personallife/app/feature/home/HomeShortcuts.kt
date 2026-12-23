@@ -40,7 +40,7 @@ fun HomeShortcuts(state: DashboardState, model: HomeViewModel, busy: Boolean) {
     var pending by remember { mutableStateOf<QuickApp?>(null) }
     var picker by rememberSaveable { mutableStateOf(false) }
     fun launch(app: QuickApp) {
-        if ((context as? Activity)?.launchShortcut(app) != true) Toast.makeText(context, "Aplikasi tidak dapat dibuka.", Toast.LENGTH_SHORT).show()
+        if ((context as? Activity)?.launchShortcut(app) != true) Toast.makeText(context, "Aplikasi tidak tersedia. Periksa pintasan di You.", Toast.LENGTH_SHORT).show()
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -97,7 +97,7 @@ private fun AddShortcutSheet(
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf(initialCategory) }
-    val installed by produceState<List<InstalledApp>?>(null, context) {
+    val installed by produceState<List<InstalledApp>?>(null, context, com.personallife.app.core.ui.packageRevision()) {
         value = withContext(Dispatchers.IO) {
             val pm = context.packageManager
             pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
