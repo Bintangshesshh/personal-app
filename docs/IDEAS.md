@@ -1,5 +1,15 @@
 # Ide untuk Personal Life
 
+## Hasil sprint
+
+| Status | Desain | Fitur |
+| --- | --- | --- |
+| Selesai | D1, D2, D3, D4 | F1, F2 |
+| Ditunda | D5–D10 | F3, F4, F5, F8 |
+| Butuh keputusan | — | [F6 dan F7](DECISIONS.md) |
+
+Putaran visual juga mencakup Fokus Baca, form makanan, Home, dan Update halaman. Daftar di bawah memprioritaskan peningkatan di luar penyesuaian HTML.
+
 Urutan mempertimbangkan seberapa sering pemilik menemui masalah, manfaat untuk rutinitas harian, dan kemudahan membatalkan perubahan. Usaha kecil berarti satu komponen, sedang melintasi layar, besar membutuhkan integrasi Android.
 
 ## Desain

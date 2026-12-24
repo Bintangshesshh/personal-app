@@ -44,8 +44,7 @@ fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewMode
         return
     }
     val reading = draft?.pillar == Pillar.BACA
-    LifeTheme(lifeDarkMode, if (reading) Tab.JOURNAL else Tab.TASK, lifeMaterialMode) {
-    LifeSheet(onDismissRequest = back) {
+    FocusSheet(reading, back) {
         Column(
             Modifier.fillMaxWidth().semantics { testTagsAsResourceId = true }
                 .padding(horizontal = Spacing.margin).verticalScroll(rememberScrollState()),
@@ -177,7 +176,6 @@ fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewMode
             }
         }
     }
-    }
     state.pendingChoice?.let { message ->
         AlertDialog(
             onDismissRequest = back,
@@ -194,4 +192,11 @@ fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewMode
         confirmButton = { TextButton({ resetDialog = false; model.reset() }) { Text("Reset") } },
         dismissButton = { TextButton({ resetDialog = false }) { Text("Batal") } },
     )
+}
+
+@Composable
+private fun FocusSheet(reading: Boolean, back: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    LifeTheme(lifeDarkMode, if (reading) Tab.JOURNAL else Tab.TASK, lifeMaterialMode) {
+        LifeSheet(onDismissRequest = back, content = content)
+    }
 }

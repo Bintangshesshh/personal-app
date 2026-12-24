@@ -106,21 +106,21 @@ fun WeeklyReport(s: PillarUiState, read: () -> Unit) {
                 repeat(4) { HorizontalDivider() }
             }
             Row(Modifier.fillMaxWidth().selectableGroup(), verticalAlignment = Alignment.Bottom) {
-            week.forEachIndexed { i, day ->
-                val spokenDay = LocalDate.ofEpochDay(day).format(fullDate)
-                val amount = numbers[i]
-                val unit = spokenUnit(pillar)
-                Column(Modifier.weight(1f).testTag("reportday_column_$i")
-                    .selectable(selected = i == index, role = Role.RadioButton) { index = i }
-                    .semantics { contentDescription = "$spokenDay, ${pillar.label}, $amount $unit" }
-                    .height(148.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-                    Box(Modifier.width(21.dp).height((2f+102f*numbers[i]/peak).dp)
-                        .background(color.copy(alpha = if (i == index) 1f else .36f), MaterialTheme.shapes.small))
-                    Text(dayName(day), Modifier.padding(vertical = Spacing.half).clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall,
-                        textDecoration = if (index == i) androidx.compose.ui.text.style.TextDecoration.Underline else null)
+                week.forEachIndexed { i, day ->
+                    val spokenDay = LocalDate.ofEpochDay(day).format(fullDate)
+                    val amount = numbers[i]
+                    val unit = spokenUnit(pillar)
+                    Column(Modifier.weight(1f).testTag("reportday_column_$i")
+                        .selectable(selected = i == index, role = Role.RadioButton) { index = i }
+                        .semantics { contentDescription = "$spokenDay, ${pillar.label}, $amount $unit" }
+                        .height(148.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                        Box(Modifier.width(21.dp).height((2f+102f*numbers[i]/peak).dp)
+                            .background(color.copy(alpha = if (i == index) 1f else .36f), MaterialTheme.shapes.small))
+                        Text(dayName(day), Modifier.padding(vertical = Spacing.half).clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall,
+                            textDecoration = if (index == i) androidx.compose.ui.text.style.TextDecoration.Underline else null)
+                    }
                 }
             }
-        }
         }
         Text(weeklyComparison(s.history, s.today, pillar),
             Modifier.fillMaxWidth().padding(top = Spacing.unit).testTag("weekly_comparison"),

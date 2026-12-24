@@ -86,8 +86,9 @@ class DemoSeeder : BroadcastReceiver() {
             add("attachments", i+1, noteId, path)
         }
         listOf("Coding 30 mnt", "Baca 15 hal", "Active recall 20 mnt", "Olahraga ringan").forEachIndexed { i, name ->
-            add("habits", i + 1, name, "NONE", 1, day - 6)
-            repeat(listOf(4,2,3,1)[i]) { add("habit_logs", i + 1, day - it - 1) }
+            // upgrade(studentExamples()) links these to activity, discarding stale manual checks.
+            val pillar = listOf("CODING", "BACA", "AKADEMIK", "OLAHRAGA")[i]
+            add("habits", i + 1, name, pillar, listOf(30,15,20,10)[i], day - 6)
         }
         add("books", 1, "Atomic Habits", 320, 85, 1, 0)
         listOf(5,12,18,6,9,3,7).forEachIndexed { i, pages ->

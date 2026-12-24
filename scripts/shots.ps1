@@ -5,8 +5,8 @@ $out = (New-Item -Force -ItemType Directory "$root/build/shots").FullName
 $serial = 'emulator-5554'
 $pkg = 'com.personallife.app.debug.shots'
 $log = "$out/shots.log"
-$env:ANDROID_SERIAL = $serial
-$env:MAESTRO_CLI_NO_ANALYTICS = '1'
+$priorSerial = $env:ANDROID_SERIAL
+$priorAnalytics = $env:MAESTRO_CLI_NO_ANALYTICS
 function Invoke-ShotDevice {
     $result = adb -s $serial @args 2>&1
     $result | Out-File $log -Append
@@ -23,6 +23,8 @@ $original = if ($size -match 'Override size: (\d+x\d+)') { $Matches[1] } else { 
 $width = [Math]::Round(393*$density/160)
 $height = [Math]::Round(852*$density/160)
 try {
+    $env:ANDROID_SERIAL = $serial
+    $env:MAESTRO_CLI_NO_ANALYTICS = '1'
     # Assemble with -Pshots. Refuse an APK built for the normal package.
     $apk = "$root/app/build/outputs/apk/debug/app-debug.apk"
     $meta = Get-Content "$root/app/build/outputs/apk/debug/output-metadata.json" -Raw | ConvertFrom-Json
@@ -63,6 +65,8 @@ try {
         "$mode complete" | Out-File $log -Append
     }
 } finally {
+    $env:ANDROID_SERIAL = $priorSerial
+    $env:MAESTRO_CLI_NO_ANALYTICS = $priorAnalytics
     try { $null = Invoke-ShotDevice shell settings put system font_scale 1.0 }
     finally { $null = Invoke-ShotDevice shell wm size $original }
 }
@@ -71,7 +75,7 @@ try {
     $ErrorActionPreference = 'Continue'
     if (Get-Command node -ErrorAction SilentlyContinue) {
         $key = (Get-FileHash "$root/docs/design/personal-life-v3.html","$root/scripts/render-v3.mjs").Hash -join '-'
-        $stamp = "$out/reference-$key.txt"
+        $stamp = "$out/reference-$key-$(Get-Date -Format yyyyMMdd).txt"
         $cached = if (Test-Path $stamp) { Get-Content $stamp } else { @() }
         $missing = @($Modes | Where-Object { $_ -notin $cached -or !(Test-Path "$out/ref-$_/settings.png") })
         if ($missing.Count) {

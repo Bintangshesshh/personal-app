@@ -82,11 +82,10 @@ fun ColumnScope.NutritionScreen(model: NutritionViewModel = hiltViewModel()) {
             }
             NutritionWeek(state) { historyDay = it }
         }
-
     }
-    if (state.undoId != null) {
+    if (state.undoId != null && state.currentMeals.any { meal -> meal.foods.any { it.id == state.undoId } }) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            TextButton({ send(NutritionEvent.Undo) }, enabled = !state.busy) { Text("Urungkan") }
+            TextButton({ send(NutritionEvent.Undo) }, enabled = !state.busy, modifier = Modifier.testTag("nutrition_quick_undo")) { Text("Urungkan") }
             IconButton({ send(NutritionEvent.DismissUndo) }) { SymbolIcon(Symbol.CLOSE, description = "Tutup aksi urungkan") }
         }
     }
