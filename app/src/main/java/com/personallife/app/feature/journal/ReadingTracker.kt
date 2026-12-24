@@ -94,20 +94,30 @@ fun ReadingSheet(model: PillarViewModel, initial: String, close: () -> Unit, tim
                     pages = value
                     end = value.toIntOrNull()?.takeIf { it <= left }?.let { (it+b.page).toString() }.orEmpty()
                 }
-                Text(b.title, style = MaterialTheme.typography.titleMedium)
-                Text("Mulai di hal. ${b.page} · ${end.ifBlank { b.page.toString() }} / ${b.total} hal")
-                LinearProgressIndicator({ (end.toIntOrNull() ?: b.page).coerceAtMost(b.total).toFloat()/b.total }, Modifier.fillMaxWidth())
-                NumberInput("Sampai halaman berapa?", "read_end", end) { value ->
+                AppCard(tinted = true, padding = PaddingValues(Spacing.margin)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+                        SymbolIcon(Symbol.AUTO_STORIES, size = Spacing.iconSmall)
+                        Text(b.title, style = MaterialTheme.typography.titleLarge)
+                    }
+                    Text("Mulai di hal. ${b.page}", style = MaterialTheme.typography.bodyMedium)
+                    val preview = end.toIntOrNull()?.takeIf { it in b.page..b.total } ?: b.page
+                    Spacer(Modifier.height(Spacing.unit))
+                    LinearProgressIndicator({ preview.toFloat() / b.total }, Modifier.fillMaxWidth().height(8.dp),
+                        color = lifePalette.action, trackColor = LocalContentColor.current.copy(alpha = .14f), drawStopIndicator = {})
+                    Text("$preview / ${b.total} hal", style = MaterialTheme.typography.labelMedium)
+                }
+                NumberInput("Sampai halaman berapa?", "read_end", end, hint = b.page.toString()) { value ->
                     end = value
                     pages = value.toIntOrNull()?.takeIf { it in b.page..b.total }?.let { (it-b.page).toString() }.orEmpty()
                 }
-                NumberInput("Jumlah halaman", "read_pages", pages, change = ::update)
+                NumberInput("Jumlah halaman", "read_pages", pages, hint = "+ halaman", change = ::update)
                 Row { listOf(5,10).forEach { n ->
                     LifeChip("+$n hal", false, "log_$n") { update(minOf(left, (pages.toIntOrNull() ?: 0)+n).toString()) }
                 } }
                 NumberInput("Perkiraan menit baca (opsional)", "read_minutes", minutes, 4) { minutes = it }
-                OutlinedTextField(note, { note = it.take(400) }, Modifier.fillMaxWidth().testTag("read_note"),
-                    label = { Text("Catatan cepat ke Jurnal (opsional)") })
+                FormInput("Catatan cepat ke Jurnal (opsional)", "read_note", note, "Apa yang kamu temukan?", multiline = true) {
+                    note = it.take(400)
+                }
                 val amount = pages.toIntOrNull() ?: 0
                 val duration = minutes.toIntOrNull() ?: 0
                 val valid = amount in 0..left && (end.isBlank() || end.toIntOrNull() == amount+b.page)
@@ -116,7 +126,10 @@ fun ReadingSheet(model: PillarViewModel, initial: String, close: () -> Unit, tim
                     model.read(b, amount, duration, note, eventId)
                     close()
                 }
-                TextButton(timer, Modifier.testTag("read_timer")) { Text("Mulai Fokus Baca") }
+                TextButton(timer, Modifier.align(Alignment.CenterHorizontally).testTag("read_timer")) {
+                    SymbolIcon(Symbol.TIMER, size = Spacing.iconSmall)
+                    Text(" Mulai Fokus Baca", style = MaterialTheme.typography.titleSmall)
+                }
             }
         }
         else -> FormSheet("Kelola buku", close) {

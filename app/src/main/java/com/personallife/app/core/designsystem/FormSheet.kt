@@ -11,12 +11,17 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun FormSheet(title: String, close: () -> Unit, body: @Composable ColumnScope.() -> Unit) {
     LifeSheet(close) {
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState())
-            .padding(Spacing.margin).semantics { testTagsAsResourceId = true },
+            .padding(horizontal = Spacing.margin).padding(bottom = Spacing.unit).semantics { testTagsAsResourceId = true },
             verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
             Row(Modifier.fillMaxWidth().heightIn(min = Spacing.action), verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
@@ -30,8 +35,36 @@ fun FormSheet(title: String, close: () -> Unit, body: @Composable ColumnScope.()
 }
 
 @Composable
-fun NumberInput(label: String, tag: String, value: String, digits: Int = 5, change: (String) -> Unit) {
-    OutlinedTextField(value, { change(it.filter(Char::isDigit).take(digits)) },
-        Modifier.fillMaxWidth().testTag(tag), singleLine = true, label = { Text(label) },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+fun NumberInput(label: String, tag: String, value: String, digits: Int = 5, hint: String = "", change: (String) -> Unit) {
+    FormInput(label, tag, value, hint, numeric = true) { change(it.filter(Char::isDigit).take(digits)) }
+}
+
+@Composable
+fun FormInput(
+    label: String, tag: String, value: String, hint: String, numeric: Boolean = false,
+    multiline: Boolean = false, change: (String) -> Unit,
+) {
+    val palette = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.medium
+    var focused by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = palette.onSurfaceVariant)
+        BasicTextField(
+            value, change,
+            Modifier.fillMaxWidth().testTag(tag).semantics { contentDescription = label }
+                .onFocusChanged { focused = it.isFocused },
+            textStyle = MaterialTheme.typography.bodyMedium.copy(color = palette.onSurface),
+            singleLine = !multiline, cursorBrush = SolidColor(palette.primary),
+            keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.Number else KeyboardType.Text),
+            decorationBox = { field ->
+                Box(Modifier.fillMaxWidth().heightIn(min = Spacing.action)
+                    .background(palette.surface, shape)
+                    .border(if (focused) 2.dp else 1.dp, if (focused) palette.primary else palette.outlineVariant, shape)
+                    .padding(Spacing.gap), contentAlignment = Alignment.CenterStart) {
+                    if (value.isEmpty()) Text(hint, style = MaterialTheme.typography.bodyMedium, color = palette.onSurfaceVariant)
+                    field()
+                }
+            },
+        )
+    }
 }

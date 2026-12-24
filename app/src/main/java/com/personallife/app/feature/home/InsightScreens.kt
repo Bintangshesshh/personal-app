@@ -40,7 +40,7 @@ fun DailyInsight(state: HomeInsightState, model: HomeViewModel, openBank: () -> 
     val insight = state.insight ?: return
     val saved = state.states[insight.id]
     AppCard(hero = true, tinted = true, testTag = TestTags.HOME_INSIGHT,
-        padding = PaddingValues(horizontal = Spacing.margin, vertical = Spacing.unit), modifier = Modifier.pointerInput(insight.id) {
+        padding = PaddingValues(horizontal = Spacing.margin, vertical = Spacing.half), modifier = Modifier.pointerInput(insight.id) {
             var distance = 0f
             detectHorizontalDragGestures(onDragStart = { distance = 0f }, onDragEnd = {
                 if (abs(distance) > 40.dp.toPx()) model.turn(if (distance > 0) -1 else 1)

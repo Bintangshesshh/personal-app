@@ -265,12 +265,10 @@ private fun FoodComposer(editor: FoodEditor, state: NutritionUiState, close: () 
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
                 Column(Modifier.weight(1f)) {
-                    Text("Nama", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-                    OutlinedTextField(name, { value ->
+                    FormInput("Nama", TestTags.FOOD_NAME, name, "Misalnya soto") { value ->
                         name = value.take(80)
                         tags = (suggestFoodTags(name) and overrides.inv()) or (tags and overrides)
-                    }, Modifier.fillMaxWidth().testTag(TestTags.FOOD_NAME), placeholder = { Text("Misalnya soto", style = MaterialTheme.typography.bodyMedium) },
-                        shape = MaterialTheme.shapes.medium, singleLine = true, colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = colors.outlineVariant))
+                    }
                 }
                 IconToggleButton(favorite, { favorite = it }, Modifier.size(Spacing.action).testTag(TestTags.FOOD_FAVORITE)
                     .background(if (favorite) tint else colors.surfaceVariant, MaterialTheme.shapes.medium)) {
@@ -280,7 +278,7 @@ private fun FoodComposer(editor: FoodEditor, state: NutritionUiState, close: () 
                     Text("Jam", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                     OutlinedButton({
                         TimePickerDialog(context, { _, hour, min -> minute = hour * 60 + min }, minute / 60, minute % 60, true).show()
-                    }, Modifier.heightIn(min = 56.dp).testTag(TestTags.FOOD_TIME), shape = MaterialTheme.shapes.medium,
+                    }, Modifier.heightIn(min = Spacing.action).testTag(TestTags.FOOD_TIME), shape = MaterialTheme.shapes.medium,
                         contentPadding = PaddingValues(horizontal = Spacing.gap),
                         border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant)) {
                         Text(foodTime(minute), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
@@ -333,7 +331,6 @@ private fun FoodComposer(editor: FoodEditor, state: NutritionUiState, close: () 
                 val skipped = state.currentMeals.any { it.meal.slot == slot && it.meal.skipped }
                 TextButton({ skip(!skipped) }, Modifier.align(Alignment.CenterHorizontally).testTag(TestTags.FOOD_SKIP_ACTION)) { Text(if (skipped) "Urungkan tidak makan" else "Tidak makan") }
             }
-            Spacer(Modifier.height(Spacing.margin))
         }
     }
 }
