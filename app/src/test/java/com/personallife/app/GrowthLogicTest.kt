@@ -9,6 +9,23 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class GrowthLogicTest {
+    @Test fun weeklyComparisonUsesAdjacentWeeksAndRoundsAfterAddingSeconds() {
+        val history = mapOf(
+            86L to PillarValues(pages = 500),
+            87L to PillarValues(pages = 8, workoutSets = 4),
+            93L to PillarValues(pages = 4),
+            94L to PillarValues(pages = 5, codingSeconds = 35),
+            100L to PillarValues(pages = 9, codingSeconds = 30, workoutSets = 4),
+            101L to PillarValues(pages = 200),
+        )
+        assertTrue(weeklyComparison(history, 100, Pillar.BACA).contains("2 hal lebih banyak"))
+        assertTrue(weeklyComparison(history, 100, Pillar.CODING).contains("1 mnt"))
+        assertTrue(weeklyComparison(history, 100, Pillar.OLAHRAGA).contains("tetap 4 set"))
+        assertTrue(weeklyComparison(history, 100, Pillar.AKADEMIK).contains("Belum ada"))
+        assertTrue(weeklyComparison(history, 107, Pillar.BACA).contains("186 hal lebih banyak"))
+        assertTrue(weeklyComparison(history, 107, Pillar.CODING).contains("1 mnt lebih sedikit"))
+    }
+
     @Test fun journalTemplatesPreserveFormattingAndDelimiters() {
         val original = com.personallife.app.feature.journal.Template(2, listOf("a:b", "a\n🙂", ""), 3)
         assertEquals(original, com.personallife.app.feature.journal.Template.parse(original.encode()))

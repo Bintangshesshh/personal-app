@@ -126,6 +126,9 @@ fun WeeklyReport(s: PillarUiState, read: () -> Unit) {
             }
         }
         }
+        Text(weeklyComparison(s.history, s.today, pillar),
+            Modifier.fillMaxWidth().padding(top = Spacing.unit).testTag("weekly_comparison"),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         TextButton({ history = true }, Modifier.fillMaxWidth().testTag("you_focus_history")) {
             SymbolIcon(Symbol.SCHEDULE)
             Text(" Riwayat fokus", style = MaterialTheme.typography.titleSmall)
