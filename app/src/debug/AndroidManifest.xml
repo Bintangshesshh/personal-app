@@ -4,6 +4,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <application>
+        <!-- Only shell/system can call this explicit receiver. -->
+        <receiver android:name="com.personallife.app.DemoSeeder"
+            android:permission="android.permission.DUMP" android:exported="true" />
         <activity android:name=".probe.ProbeActivity" android:exported="false" />
         <service android:name=".probe.LocationProbeService"
             android:foregroundServiceType="location" android:exported="false" />

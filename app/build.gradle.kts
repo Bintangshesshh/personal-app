@@ -34,7 +34,7 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
+            applicationIdSuffix = if (providers.gradleProperty("shots").isPresent) ".debug.shots" else ".debug"
             resValue("string", "app_name", "Personal Life (debug)")
         }
         release { signingConfig = signingConfigs.findByName("release") }
