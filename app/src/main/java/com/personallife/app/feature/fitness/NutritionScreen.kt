@@ -45,7 +45,6 @@ private data class FoodEditor(val slot: MealSlot, val food: Food? = null)
 fun ColumnScope.NutritionScreen(model: NutritionViewModel = hiltViewModel()) {
     val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val snackbar = remember { SnackbarHostState() }
     var editor by remember { mutableStateOf<FoodEditor?>(null) }
     var pillar by rememberSaveable { mutableStateOf<Int?>(null) }
     var historyDay by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -53,22 +52,15 @@ fun ColumnScope.NutritionScreen(model: NutritionViewModel = hiltViewModel()) {
     var editTarget by rememberSaveable { mutableStateOf(false) }
     val send = model::onEvent
 
-    LaunchedEffect(state.savedVersion) {
-        if (state.savedVersion > 0) {
-            Toast.makeText(context, "Makanan tersimpan", Toast.LENGTH_SHORT).show()
-            editor = null
-        }
-    }
-    LaunchedEffect(state.undoId) {
-        if (state.undoId != null) {
-            val result = snackbar.showSnackbar("Makanan tercatat", actionLabel = "Urungkan", duration = SnackbarDuration.Long)
-            send(if (result == SnackbarResult.ActionPerformed) NutritionEvent.Undo else NutritionEvent.DismissUndo)
+    LaunchedEffect(model) {
+        model.feedback.collect { feedback ->
+            if (feedback.closeEditor) editor = null
+            Toast.makeText(context, feedback.message, Toast.LENGTH_SHORT).show()
         }
     }
     Box(Modifier.weight(1f).fillMaxWidth()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = Spacing.unit),
             verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-            state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             NutritionHero(state) { pillar = it }
             WaterCard(state, send) { editTarget = true }
             AppCard(padding = PaddingValues(Spacing.margin)) {
@@ -90,7 +82,13 @@ fun ColumnScope.NutritionScreen(model: NutritionViewModel = hiltViewModel()) {
             }
             NutritionWeek(state) { historyDay = it }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+
+    }
+    if (state.undoId != null) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            TextButton({ send(NutritionEvent.Undo) }, enabled = !state.busy) { Text("Urungkan") }
+            IconButton({ send(NutritionEvent.DismissUndo) }) { SymbolIcon(Symbol.CLOSE, description = "Tutup aksi urungkan") }
+        }
     }
     Button({ editor = FoodEditor(state.nextSlot) }, Modifier.fillMaxWidth().padding(bottom = Spacing.unit).heightIn(min = Spacing.action).testTag(TestTags.NUTRITION_MAIN_ACTION),
         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFBE440D), contentColor = Color.White), enabled = !state.busy) {

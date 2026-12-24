@@ -12,6 +12,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.channels.Channel
 
 data class NutritionUiState(
     val day: Long = LocalDateTime.now().toLocalDate().toEpochDay(),
@@ -21,9 +22,7 @@ data class NutritionUiState(
     val favorites: List<FoodFavorite> = emptyList(),
     val target: Int = 8,
     val busy: Boolean = false,
-    val error: String? = null,
     val undoId: Long? = null,
-    val savedVersion: Long = 0L,
 ) {
     fun mealsOn(date: Long) = meals.filter { it.meal.day == date }
     fun summary(date: Long) = nutritionSummary(mealsOn(date), water[date] ?: 0, target)
@@ -59,11 +58,14 @@ class NutritionViewModel @Inject constructor(
             NutritionUiState(day = day, meals = history, water = water.associate { it.day to it.glasses }, favorites = favorites, target = target)
         }
     }
-    private data class WriteState(val busy: Boolean = false, val error: String? = null, val undoId: Long? = null, val savedVersion: Long = 0L)
+    data class Feedback(val message: String, val closeEditor: Boolean = false)
+    private val notices = Channel<Feedback>(Channel.BUFFERED)
+    val feedback = notices.receiveAsFlow()
+
+    private data class WriteState(val busy: Boolean = false, val undoId: Long? = null)
     private val writes = MutableStateFlow(WriteState())
     val state = combine(data, time, writes) { daily, time, write ->
-        daily.copy(minute = time.hour * 60 + time.minute, busy = write.busy, error = write.error,
-            undoId = write.undoId, savedVersion = write.savedVersion)
+        daily.copy(minute = time.hour * 60 + time.minute, busy = write.busy, undoId = write.undoId)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NutritionUiState())
 
     fun onEvent(event: NutritionEvent) {
@@ -71,24 +73,40 @@ class NutritionViewModel @Inject constructor(
         when (event) {
             is NutritionEvent.Record -> write {
                 val id = meals.record(day, event.slot, event.food, event.favorite)
-                writes.update { it.copy(undoId = if (event.quick) id else it.undoId, savedVersion = it.savedVersion + 1) }
+                writes.update { it.copy(undoId = id.takeIf { event.quick }) }
+                notices.send(Feedback(if (event.quick) "Makanan tercatat" else "Makanan tersimpan", true))
             }
-            is NutritionEvent.Skip -> write { meals.setSkipped(day, event.slot, event.skipped); writes.update { it.copy(savedVersion = it.savedVersion + 1) } }
-            is NutritionEvent.Remove -> write { meals.deleteFood(event.id) }
+            is NutritionEvent.Skip -> write {
+                meals.setSkipped(day, event.slot, event.skipped)
+                writes.update { it.copy(undoId = null) }
+                notices.send(Feedback(if (event.skipped) "Ditandai tidak makan" else "Slot makan dipulihkan", true))
+            }
+            is NutritionEvent.Remove -> write {
+                meals.deleteFood(event.id)
+                writes.update { it.copy(undoId = null) }
+                notices.send(Feedback("Makanan dihapus"))
+            }
             is NutritionEvent.WaterSet -> write { meals.setWater(day, event.glasses) }
             is NutritionEvent.WaterDelta -> write { meals.adjustWater(day, event.delta) }
-            is NutritionEvent.Target -> write { settings.setWaterTarget(event.glasses) }
-            NutritionEvent.Undo -> writes.value.undoId?.let { id -> write { meals.deleteFood(id); writes.update { it.copy(undoId = null) } } }
+            is NutritionEvent.Target -> write {
+                settings.setWaterTarget(event.glasses)
+                notices.send(Feedback("Target air tersimpan"))
+            }
+            NutritionEvent.Undo -> writes.value.undoId?.let { id -> write {
+                meals.deleteFood(id)
+                writes.update { it.copy(undoId = null) }
+                notices.send(Feedback("Pencatatan dibatalkan"))
+            } }
             NutritionEvent.DismissUndo -> writes.update { it.copy(undoId = null) }
         }
     }
 
     private fun write(operation: suspend () -> Unit) {
         val before = writes.value
-        if (before.busy || !writes.compareAndSet(before, before.copy(busy = true, error = null))) return
+        if (before.busy || !writes.compareAndSet(before, before.copy(busy = true))) return
         viewModelScope.launch {
             try { operation() } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { writes.update { it.copy(error = "Catatan nutrisi gagal disimpan. Coba lagi.") } }
+            catch (_: Exception) { notices.send(Feedback("Catatan nutrisi gagal disimpan. Coba lagi.")) }
             finally { writes.update { it.copy(busy = false) } }
         }
     }

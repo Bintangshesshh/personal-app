@@ -1,5 +1,14 @@
 ﻿# Handoff Builder V3
 
+## Sprint polish · titik pemeriksaan 5 commit
+
+Branch `feat/personal-life-polish` berangkat dari `37c4fe0` setelah PR #19 digabung. Data tetap Room 12 dan JSON 13. Tidak ada izin aplikasi atau dependensi baru.
+
+- Jalankan `./gradlew.bat assembleDebug -Pshots` lalu `./scripts/shots.ps1`. APK sementara memakai ID `com.personallife.app.debug.shots`. Skrip membersihkan hanya paket tersebut dan memanggil receiver debug lewat adb, dibatasi izin shell DUMP. Data contoh meniru studentExamples, termasuk ilustrasi catatan. Ikon pintasan bergantung pada aplikasi yang tersedia. Pengingat dari data contoh tidak diaktifkan.
+- Gunakan Chrome lokal, Node, Python dengan Pillow yang sudah tersedia. Skrip menangkap 15 layar pada empat konfigurasi, mengembalikan ukuran awal serta font 1,0, dan menulis peringkat ke `build/shots/ranking.txt`. Selisih absolut RGB lebih kecil berarti lebih dekat. Frame sistem dipotong. Skala teks web 1,3 hanya pendekatan terhadap skala Android.
+- Tiga prioritas pertama ialah Fokus Baca, form makanan, dan Home. Lihat `docs/polish/before`. Area sentuh kontrol, deskripsi grafik, dan toast nutrisi masuk dalam commit terpisah. Lihat daftar ide di IDEAS.md.
+- Build biasa tanpa `-Pshots` diperlukan untuk instrumentation dan flow 00_smoke serta 47_backup. Hanya gunakan emulator-5554. Verifikasi ini menunggu Maestro selesai mengambil gambar. File REVIEW_PROMPT.md tidak ditemukan di working tree maupun riwayat Git lokal.
+
 ## Penutupan sprint v1.0 · 24 Desember 2026
 
 Branch `feat/full-design-v3` ditujukan ke `main`. Perubahan penutupan memperbaiki fitur yang sudah ada di branch. Tidak ada perubahan launcher sistem, material kaca, atau pengesahan perangkat.
