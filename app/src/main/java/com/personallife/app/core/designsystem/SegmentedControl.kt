@@ -38,7 +38,7 @@ fun SegmentedControl(
     val colors = MaterialTheme.colorScheme
     Row(
         modifier.fillMaxWidth().testTag(testTag).selectableGroup()
-            .background(colors.surfaceVariant, CircleShape).padding(Spacing.half)
+            .background(colors.surfaceVariant, CircleShape).padding(horizontal = Spacing.half)
             .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -50,10 +50,11 @@ fun SegmentedControl(
             )
             val shape = CircleShape
             Box(
-                Modifier.weight(1f).fillMaxHeight().heightIn(min = 36.dp)
+                Modifier.weight(1f).fillMaxHeight().heightIn(min = Spacing.circle)
                     .testTag(option.testTag).alpha(if (option.enabled) 1f else .5f)
-                    .shadow(if (selected && !lifeDarkMode) 1.dp else 0.dp, shape).clip(shape).background(fill)
                     .selectable(selected, option.enabled, role = Role.Tab) { onSelect(index) }
+                    .padding(vertical = Spacing.half)
+                    .shadow(if (selected && !lifeDarkMode) 1.dp else 0.dp, shape).clip(shape).background(fill)
                     .padding(horizontal = 1.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {

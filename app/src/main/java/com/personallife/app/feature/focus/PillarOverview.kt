@@ -23,7 +23,7 @@ fun PillarOverview(state: PillarUiState, onPillar: (Pillar) -> Unit, read: () ->
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Progres hari ini", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = { history = true }, modifier = Modifier.height(36.dp).testTag("home_history"), contentPadding = PaddingValues(0.dp)) {
+            TextButton(onClick = { history = true }, modifier = Modifier.heightIn(min = Spacing.circle).testTag("home_history"), contentPadding = PaddingValues(0.dp)) {
                 SymbolIcon(Symbol.SCHEDULE, size = Spacing.iconSmall)
                 Spacer(Modifier.width(Spacing.half))
                 Text("Riwayat", style = MaterialTheme.typography.labelMedium)
@@ -67,7 +67,7 @@ fun PillarOverview(state: PillarUiState, onPillar: (Pillar) -> Unit, read: () ->
 @Composable
 fun StreakBadge(streak: Streak, tag: String = TestTags.DAILY_STREAK, onClick: () -> Unit) {
     Surface(
-        modifier = Modifier.testTag(tag).clickable(onClick = onClick),
+        modifier = Modifier.testTag(tag).clickable(onClick = onClick).padding(vertical = 6.dp),
         color = if (lifeDarkMode) Color(0xFF492D16) else Color(0xFFFFECCE),
         contentColor = if (lifeDarkMode) Color(0xFFFFCE8F) else Color(0xFF984809),
         shape = MaterialTheme.shapes.extraLarge,

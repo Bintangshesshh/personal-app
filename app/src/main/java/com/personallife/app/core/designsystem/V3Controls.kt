@@ -39,7 +39,7 @@ fun LifeChip(
     val palette = lifePalette
     val colors = MaterialTheme.colorScheme
     Box(
-        modifier.heightIn(min = 36.dp).testTag(testTag).alpha(if (enabled) 1f else .48f)
+        modifier.sizeIn(minWidth = Spacing.circle, minHeight = Spacing.circle).testTag(testTag).alpha(if (enabled) 1f else .48f)
             .toggleable(selected, enabled, role = Role.Checkbox) { onClick() },
         contentAlignment = Alignment.Center,
     ) {
