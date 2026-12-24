@@ -9,6 +9,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class GrowthLogicTest {
+    @Test fun remainingUsesTodaysTargetsAndRespectsPillarUnits() {
+        val state = PillarUiState(values = PillarValues(119, 1800, 3600, 4, 8),
+            targets = PillarTargets(2, 30, 15, 6), today = 10)
+        assertEquals(1L, state.remaining(Pillar.AKADEMIK))
+        assertEquals(0L, state.remaining(Pillar.CODING))
+        assertEquals(11L, state.remaining(Pillar.BACA))
+        assertEquals(0L, state.remaining(Pillar.OLAHRAGA))
+    }
+
     @Test fun weeklyComparisonUsesAdjacentWeeksAndRoundsAfterAddingSeconds() {
         val history = mapOf(
             86L to PillarValues(pages = 500),

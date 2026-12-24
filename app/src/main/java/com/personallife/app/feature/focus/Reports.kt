@@ -152,6 +152,21 @@ fun FocusHistory(s: PillarUiState, close: () -> Unit, read: () -> Unit) {
     FormSheet("Riwayat fokus", close) {
         Text("Hari ini", style = MaterialTheme.typography.titleMedium)
         Text("Akademik ${s.values.academicSeconds/60} mnt · Coding ${s.values.codingSeconds/60} mnt · Baca ${s.values.readingSeconds/60} mnt")
+        Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
+            .padding(Spacing.gap), verticalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+            Text("Target hari ini", style = MaterialTheme.typography.titleSmall)
+            Pillar.entries.filterNot { it == Pillar.NONE }.forEach { pillar ->
+                val left = s.remaining(pillar)
+                val (color, symbol) = pillarVisual(pillar)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+                    SymbolIcon(symbol, tint = color, size = Spacing.iconSmall)
+                    Text(pillar.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text(if (left == 0L) "Tercapai" else "$left ${pillarUnit(pillar)} lagi",
+                        style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
         TextButton(read, Modifier.testTag("history_read")) { Text("Mulai Fokus Baca") }
         if (rows.isEmpty()) Text("Belum ada sesi.")
         rows.sortedByDescending { it.first }.forEach { (_, label) -> Text(label); HorizontalDivider() }
