@@ -4,7 +4,7 @@ name: Personal Life V3
 - launchApp
 - extendedWaitUntil:
     visible:
-      id: home_app_1
+      id: home_insight_task
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: home

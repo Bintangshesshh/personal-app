@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -64,18 +65,19 @@ fun HomeShortcuts(state: DashboardState, model: HomeViewModel, busy: Boolean) {
             horizontalArrangement = Arrangement.spacedBy(Spacing.gap), verticalAlignment = Alignment.CenterVertically) {
             val visible = state.apps.filter { selected == null || it.category == selected }
             visible.forEach { app ->
-                Column(Modifier.width(Spacing.action).testTag(TestTags.homeApp(app.id)).clickable {
+                Column(Modifier.width(60.dp).testTag(TestTags.homeApp(app.id)).clickable {
                     if (needsFocusConfirmation(state.focusMode, app.category)) pending = app else launch(app)
                 }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    InstalledIcon(app.packageName)
+                    InstalledIcon(app.packageName, app.name)
+                    Spacer(Modifier.height(Spacing.half))
                     Text(app.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (visible.isEmpty()) Text("Belum ada pintasan", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Column(Modifier.width(Spacing.action), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.width(60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 RoundIconButton(Symbol.ADD, "Tambah aplikasi", TestTags.HOME_APPS_ADD, enabled = !busy) { picker = true }
-                Text("Tambah", style = MaterialTheme.typography.labelSmall)
+                Text("Tambah", style = MaterialTheme.typography.labelSmall, maxLines = 1)
             }
         }
     }
@@ -143,14 +145,18 @@ private fun AddShortcutSheet(
 }
 
 @Composable
-private fun InstalledIcon(packageName: String) {
+private fun InstalledIcon(packageName: String, name: String? = null) {
     val context = LocalContext.current
     val bitmap = remember(packageName, context) {
         try { context.packageManager.getApplicationIcon(packageName).toBitmap().asImageBitmap() }
         catch (_: PackageManager.NameNotFoundException) { null }
     }
-    if (bitmap != null) Image(bitmap, contentDescription = null, Modifier.size(Spacing.circle))
-    else Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(Spacing.circle)) {
-        Box(contentAlignment = Alignment.Center) { SymbolIcon(Symbol.SMARTPHONE) }
+    if (bitmap != null) Image(bitmap, contentDescription = null, Modifier.size(52.dp))
+    else Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(52.dp)) {
+        Box(contentAlignment = Alignment.Center) {
+            if (name.isNullOrBlank()) SymbolIcon(Symbol.SMARTPHONE)
+            else Text(name.take(1).uppercase(), style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
     }
 }

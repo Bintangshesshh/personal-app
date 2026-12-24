@@ -21,7 +21,9 @@ import com.personallife.app.core.data.focus.FocusSource
 import com.personallife.app.core.data.task.Pillar
 import com.personallife.app.core.designsystem.*
 import com.personallife.app.core.ui.TestTags
-import java.util.Locale
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.personallife.app.core.ui.Tab
 
 @Composable
 fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewModel = hiltViewModel()) {
@@ -41,6 +43,8 @@ fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewMode
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
+    val reading = draft?.pillar == Pillar.BACA
+    LifeTheme(lifeDarkMode, if (reading) Tab.JOURNAL else Tab.TASK, lifeMaterialMode) {
     LifeSheet(onDismissRequest = back) {
         Column(
             Modifier.fillMaxWidth().semantics { testTagsAsResourceId = true }
@@ -48,7 +52,7 @@ fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewMode
             verticalArrangement = Arrangement.spacedBy(Spacing.gap),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Focus Timer", Modifier.weight(1f).testTag(TestTags.FOCUS_SCREEN),
+                Text(if (reading) "Fokus Baca" else "Focus Timer", Modifier.weight(1f).testTag(TestTags.FOCUS_SCREEN),
                     style = MaterialTheme.typography.titleLarge)
                 RoundIconButton(Symbol.CLOSE, "Tutup", TestTags.FOCUS_CLOSE, onClick = back)
             }
@@ -62,21 +66,34 @@ fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewMode
                 val face = if (draft.source == FocusSource.TIMER) (draft.limitSec - elapsedSeconds).coerceAtLeast(0) else elapsedSeconds
                 val changed = draft.startedAt != 0L
                 val running = draft.running && !state.timerComplete
-                AppCard(hero = true, tinted = true, padding = PaddingValues(Spacing.margin)) {
+                if (reading) {
+                    val progress by pillars.state.collectAsStateWithLifecycle()
+                    progress.books.find { it.active }?.let { book ->
+                        val pages = state.pages.toIntOrNull() ?: 0
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+                            SymbolIcon(Symbol.AUTO_STORIES, size = Spacing.iconSmall, tint = MaterialTheme.colorScheme.secondary)
+                            Text("${book.title} · hal. ${book.page} / ${book.total}", style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.secondary)
+                        }
+                        if (pages > 0) Text(if (book.page+pages <= book.total) "Sampai hal. ${book.page+pages}" else "Sisa ${book.total-book.page} halaman")
+                    }
+                }
+                AppCard(tinted = true, padding = PaddingValues(Spacing.margin)) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            String.format(Locale.ROOT, "%02d:%02d", face / 60, face % 60),
-                            Modifier.testTag(TestTags.FOCUS_TIME), style = MaterialTheme.typography.headlineLarge,
-                        )
-                        Text(
-                            when {
-                                state.timerComplete -> "Waktu selesai"
-                                running -> "Waktu berjalan"
-                                changed -> "Dijeda"
-                                draft.source == FocusSource.MANUAL -> "Input manual"
-                                else -> "Siap mulai"
-                            }, style = MaterialTheme.typography.bodySmall,
-                        )
+                        Text(focusDisplay(face), Modifier.testTag(TestTags.FOCUS_TIME),
+                            style = MaterialTheme.typography.headlineLarge.copy(fontSize = 48.sp, lineHeight = 56.sp))
+                        if (draft.source == FocusSource.TIMER) {
+                            Spacer(Modifier.height(Spacing.unit))
+                            LinearProgressIndicator({ timerFraction(state.elapsedMillis, draft.limitSec) },
+                                Modifier.fillMaxWidth().height(6.dp), color = LocalContentColor.current,
+                                trackColor = LocalContentColor.current.copy(alpha = .14f), drawStopIndicator = {})
+                        }
+                        if (changed || draft.source == FocusSource.MANUAL) Text(when {
+                            state.timerComplete -> "Waktu selesai"
+                            running -> "Waktu berjalan"
+                            changed -> "Dijeda"
+                            else -> "Input manual"
+                        }, style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -121,13 +138,7 @@ fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewMode
                     },
                     FocusViewModel.focusPillars.indexOf(draft.pillar).coerceAtLeast(0), TestTags.FOCUS_PILLARS,
                 ) { model.pillar(FocusViewModel.focusPillars[it]) }
-                if (draft.pillar == Pillar.BACA) {
-                    val progress by pillars.state.collectAsStateWithLifecycle()
-                    progress.books.find { it.active }?.let { book ->
-                        val pages = state.pages.toIntOrNull() ?: 0
-                        Text("${book.title} · ${book.page} / ${book.total} hal", style = MaterialTheme.typography.titleMedium)
-                        Text(if (book.page+pages <= book.total) "Sampai hal. ${book.page+pages}" else "Sisa ${book.total-book.page} halaman")
-                    }
+                if (reading) {
                     OutlinedTextField(
                         state.pages, model::pages,
                         Modifier.fillMaxWidth().testTag(TestTags.FOCUS_PAGES),
@@ -165,6 +176,7 @@ fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewMode
                 Spacer(Modifier.height(Spacing.margin))
             }
         }
+    }
     }
     state.pendingChoice?.let { message ->
         AlertDialog(

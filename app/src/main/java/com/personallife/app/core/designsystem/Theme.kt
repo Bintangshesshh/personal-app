@@ -105,6 +105,7 @@ data class LifeColors(
 private val dayColors = LifeColors(Color(0xFF22B573), Color(0xFF00623C), Color(0xFF8B8990))
 private val nightColors = LifeColors(
     Color(0xFF22B573), Color(0xFF7CE1B1), Color(0xFF9D9DA5), warning = Color(0xFFFFD181),
+    academic = Color(0xFF7CA7FF), coding = Color(0xFFA799FF), reading = Color(0xFFFFC14B), workout = Color(0xFF48D895),
 )
 private val localColors = staticCompositionLocalOf { dayColors }
 private val localPalette = staticCompositionLocalOf { sectionPalette(Tab.HOME) }

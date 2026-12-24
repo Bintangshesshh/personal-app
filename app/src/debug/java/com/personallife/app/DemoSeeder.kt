@@ -105,6 +105,9 @@ class DemoSeeder : BroadcastReceiver() {
             add("exercises", i+1, i/2+1, name, if (i in 2..3) 3 else 2, listOf(10,6,0,10,8,8)[i],
                 0.0, if (i == 2) "DURASI" else "REPETISI", if (i == 2) 20 else 0)
         }
+        listOf("Bubur ayam","Nasi ayam","Telur","Kopi").forEachIndexed { i, name ->
+            add("food_favorites", name.lowercase(), name, suggestFoodTags(name), if (i < 3) "Normal" else null, null, at(0, 0)-i)
+        }
         add("water_logs", day, 3)
         add("water_logs", day-1, 6)
         var foodId = 0

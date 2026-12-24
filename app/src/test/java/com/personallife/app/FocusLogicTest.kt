@@ -12,6 +12,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class FocusLogicTest {
+    @Test fun timerFaceUsesSecondsAndClampsProgressAtTheDeadline() {
+        assertEquals("25:00", focusDisplay(1500))
+        assertEquals("00:01", focusDisplay(1))
+        assertEquals("00:00", focusDisplay(0))
+        assertEquals(0f, timerFraction(0L, 0), 0f)
+        assertEquals(.5f, timerFraction(750000L, 1500), 0f)
+        assertEquals(1f, timerFraction(1500999L, 1500), 0f)
+    }
+
     private val now = ClockReading(10_000, 100_000, 2)
     private val draft = FocusDraft(token = "test", taskId = null, pillar = Pillar.AKADEMIK, limitSec = 60)
 
