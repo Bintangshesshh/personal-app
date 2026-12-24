@@ -1,0 +1,73 @@
+appId: com.personallife.app.debug.shots
+name: Personal Life V3
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: home_insight_task
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: home
+- tapOn:
+    id: tab_journal
+- waitForAnimationToEnd
+- takeScreenshot: journal
+- tapOn:
+    id: reading_log
+- waitForAnimationToEnd
+- takeScreenshot: reading
+- back
+- tapOn:
+    id: reading_timer
+- waitForAnimationToEnd
+- takeScreenshot: focus
+- tapOn:
+    id: focus_close
+- tapOn:
+    id: tab_task
+- waitForAnimationToEnd
+- takeScreenshot: task
+- tapOn:
+    id: task_add
+- waitForAnimationToEnd
+- takeScreenshot: task-form
+- back
+- tapOn:
+    id: task_habits
+- waitForAnimationToEnd
+- takeScreenshot: habit
+- tapOn:
+    id: habit_edit_1
+- waitForAnimationToEnd
+- takeScreenshot: habit-form
+- back
+- tapOn:
+    id: tab_fitness
+- waitForAnimationToEnd
+- takeScreenshot: workout
+- tapOn:
+    id: workout_manual
+- waitForAnimationToEnd
+- takeScreenshot: workout-form
+- back
+- tapOn:
+    id: fitness_nutrition
+- waitForAnimationToEnd
+- takeScreenshot: nutrition
+- tapOn:
+    id: nutrition_main_action
+- waitForAnimationToEnd
+- takeScreenshot: food
+- back
+- tapOn:
+    id: fitness_steps
+- waitForAnimationToEnd
+- takeScreenshot: steps
+- tapOn:
+    id: tab_you
+- waitForAnimationToEnd
+- takeScreenshot: you
+- tapOn:
+    id: you_settings
+- waitForAnimationToEnd
+- takeScreenshot: settings

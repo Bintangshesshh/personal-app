@@ -74,9 +74,7 @@ fun HomeScreen(
         }
         Column(Modifier.imePadding().verticalScroll(rememberScrollState())) {
             DailyInsight(insight, homeModel, openBank)
-            Spacer(Modifier.height(Spacing.gap))
             PillarOverview(pillars, onPillar, read)
-            Spacer(Modifier.height(Spacing.half))
             HomeShortcuts(dashboard, homeModel, insight.busy)
             Spacer(Modifier.height(Spacing.gap))
             AppCard {

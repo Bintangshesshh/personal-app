@@ -45,7 +45,6 @@ private data class FoodEditor(val slot: MealSlot, val food: Food? = null)
 fun ColumnScope.NutritionScreen(model: NutritionViewModel = hiltViewModel()) {
     val state by model.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val snackbar = remember { SnackbarHostState() }
     var editor by remember { mutableStateOf<FoodEditor?>(null) }
     var pillar by rememberSaveable { mutableStateOf<Int?>(null) }
     var historyDay by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -53,22 +52,15 @@ fun ColumnScope.NutritionScreen(model: NutritionViewModel = hiltViewModel()) {
     var editTarget by rememberSaveable { mutableStateOf(false) }
     val send = model::onEvent
 
-    LaunchedEffect(state.savedVersion) {
-        if (state.savedVersion > 0) {
-            Toast.makeText(context, "Makanan tersimpan", Toast.LENGTH_SHORT).show()
-            editor = null
-        }
-    }
-    LaunchedEffect(state.undoId) {
-        if (state.undoId != null) {
-            val result = snackbar.showSnackbar("Makanan tercatat", actionLabel = "Urungkan", duration = SnackbarDuration.Long)
-            send(if (result == SnackbarResult.ActionPerformed) NutritionEvent.Undo else NutritionEvent.DismissUndo)
+    LaunchedEffect(model) {
+        model.feedback.collect { feedback ->
+            if (feedback.closeEditor) editor = null
+            Toast.makeText(context, feedback.message, Toast.LENGTH_SHORT).show()
         }
     }
     Box(Modifier.weight(1f).fillMaxWidth()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = Spacing.unit),
             verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-            state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             NutritionHero(state) { pillar = it }
             WaterCard(state, send) { editTarget = true }
             AppCard(padding = PaddingValues(Spacing.margin)) {
@@ -90,7 +82,12 @@ fun ColumnScope.NutritionScreen(model: NutritionViewModel = hiltViewModel()) {
             }
             NutritionWeek(state) { historyDay = it }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+    }
+    if (state.undoId != null && state.currentMeals.any { meal -> meal.foods.any { it.id == state.undoId } }) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            TextButton({ send(NutritionEvent.Undo) }, enabled = !state.busy, modifier = Modifier.testTag("nutrition_quick_undo")) { Text("Urungkan") }
+            IconButton({ send(NutritionEvent.DismissUndo) }) { SymbolIcon(Symbol.CLOSE, description = "Tutup aksi urungkan") }
+        }
     }
     Button({ editor = FoodEditor(state.nextSlot) }, Modifier.fillMaxWidth().padding(bottom = Spacing.unit).heightIn(min = Spacing.action).testTag(TestTags.NUTRITION_MAIN_ACTION),
         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFBE440D), contentColor = Color.White), enabled = !state.busy) {
@@ -232,32 +229,85 @@ private fun FoodComposer(editor: FoodEditor, state: NutritionUiState, close: () 
     var calories by rememberSaveable(existing?.id) { mutableStateOf(existing?.calories) }
     var favorite by rememberSaveable(existing?.id) { mutableStateOf(false) }
     var detail by rememberSaveable(existing?.id) { mutableStateOf(portion != null || calories != null) }
-    FormSheet(if (existing == null) slot.label else "Ubah ${slot.label.lowercase()}", close) {
-        Column(Modifier.fillMaxWidth()
-            .semantics { testTagsAsResourceId = true }, verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-            state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            if (existing == null && (state.favorites.isNotEmpty() || state.yesterdayFoods.isNotEmpty())) {
-                Text("Cepat tambah", style = MaterialTheme.typography.titleMedium)
-                if (state.favorites.isNotEmpty()) QuickFoodRow("Favorit", state.favorites.map { favorite ->
-                    Food(mealId = 0, description = favorite.description, calories = favorite.calories, minute = defaultMinute, tags = favorite.tags, portion = favorite.portion)
-                }, "favorite_menu") { save(it, false, true) }
-                if (state.yesterdayFoods.isNotEmpty()) QuickFoodRow("Kemarin", state.yesterdayFoods.map { it.copy(id = 0, mealId = 0, minute = defaultMinute) }, "yesterday_menu") { save(it, false, true) }
+    val colors = MaterialTheme.colorScheme
+    val accent = if (lifeDarkMode) Color(0xFFFFB48A) else Color(0xFFAD3E0A)
+    val tint = if (lifeDarkMode) Color(0xFF422619) else Color(0xFFFFEBD9)
+    LifeSheet(close) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            .padding(horizontal = Spacing.margin).semantics { testTagsAsResourceId = true },
+            verticalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+                val icon = when (slot) {
+                    MealSlot.MORNING -> Symbol.LIGHT_MODE
+                    MealSlot.MIDDAY -> Symbol.SUNNY
+                    MealSlot.EVENING -> Symbol.WB_TWILIGHT
+                    MealSlot.SNACK -> Symbol.LOCAL_CAFE
+                }
+                Box(Modifier.size(36.dp).background(tint, MaterialTheme.shapes.small), contentAlignment = Alignment.Center) {
+                    SymbolIcon(icon, tint = accent, size = 21.dp)
+                }
+                Text(if (existing == null) slot.label else "Ubah ${slot.label.lowercase()}", style = MaterialTheme.typography.headlineMedium)
+                Text("· ${foodTime(minute)}", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                RoundIconButton(Symbol.CLOSE, "Tutup form", "form_close", onClick = close)
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(name, { value -> name = value.take(80); tags = (suggestFoodTags(name) and overrides.inv()) or (tags and overrides) },
-                    Modifier.weight(1f).testTag(TestTags.FOOD_NAME), label = { Text("Nama") }, singleLine = true)
-                Box(Modifier.size(Spacing.touch), contentAlignment = Alignment.Center) {
-                    IconToggleButton(favorite, { favorite = it }, Modifier.testTag(TestTags.FOOD_FAVORITE)) {
-                        SymbolIcon(Symbol.STAR, description = "Simpan ke favorit", filled = favorite)
+            if (existing == null && (state.favorites.isNotEmpty() || state.yesterdayFoods.isNotEmpty())) {
+                Column(Modifier.fillMaxWidth().background(colors.surfaceVariant, MaterialTheme.shapes.medium)
+                    .padding(horizontal = Spacing.gap, vertical = Spacing.unit)) {
+                    Text("Cepat tambah", style = MaterialTheme.typography.titleMedium)
+                    if (state.favorites.isNotEmpty()) QuickFoodRow("Favorit", state.favorites.map { favorite ->
+                        Food(mealId = 0, description = favorite.description, calories = favorite.calories, minute = defaultMinute, tags = favorite.tags, portion = favorite.portion)
+                    }, "favorite_menu") { save(it, false, true) }
+                    if (state.yesterdayFoods.isNotEmpty()) QuickFoodRow("Kemarin", state.yesterdayFoods.map {
+                        it.copy(id = 0, mealId = 0, minute = defaultMinute)
+                    }, "yesterday_menu") { save(it, false, true) }
+                }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+                Column(Modifier.weight(1f)) {
+                    FormInput("Nama", TestTags.FOOD_NAME, name, "Misalnya soto") { value ->
+                        name = value.take(80)
+                        tags = (suggestFoodTags(name) and overrides.inv()) or (tags and overrides)
+                    }
+                }
+                IconToggleButton(favorite, { favorite = it }, Modifier.size(Spacing.action).testTag(TestTags.FOOD_FAVORITE)
+                    .background(if (favorite) tint else colors.surfaceVariant, MaterialTheme.shapes.medium)) {
+                    SymbolIcon(Symbol.STAR, description = "Simpan ke favorit", filled = favorite, tint = if (favorite) accent else colors.onSurface)
+                }
+                Column {
+                    Text("Jam", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                    OutlinedButton({
+                        TimePickerDialog(context, { _, hour, min -> minute = hour * 60 + min }, minute / 60, minute % 60, true).show()
+                    }, Modifier.heightIn(min = Spacing.action).testTag(TestTags.FOOD_TIME), shape = MaterialTheme.shapes.medium,
+                        contentPadding = PaddingValues(horizontal = Spacing.gap),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant)) {
+                        Text(foodTime(minute), style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
                     }
                 }
             }
-            OutlinedButton({ TimePickerDialog(context, { _, hour, min -> minute = hour * 60 + min }, minute / 60, minute % 60, true).show() }, Modifier.testTag(TestTags.FOOD_TIME)) { Text("Jam ${foodTime(minute)}") }
-            Text("Saran dari nama makanan. Ketuk untuk mengubah.", style = MaterialTheme.typography.labelSmall)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
-                FoodTag.entries.forEach { tag -> LifeChip(tag.label, tags and tag.bit != 0, TestTags.foodQuality(tag.testKey)) { overrides = overrides or tag.bit; tags = tags xor tag.bit } }
+            Text("Saran dari nama makanan. Ketuk untuk mengubah.", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
+                FoodTag.entries.forEach { tag ->
+                    val active = tags and tag.bit != 0
+                    val shape = MaterialTheme.shapes.small
+                    Surface(Modifier.weight(if (tag == FoodTag.SWEET) 1.38f else 1f).fillMaxHeight().heightIn(min = Spacing.circle)
+                        .testTag(TestTags.foodQuality(tag.testKey)).toggleable(active, role = Role.Checkbox) {
+                            overrides = overrides or tag.bit
+                            tags = tags xor tag.bit
+                        }, shape = shape, color = if (active) tint else colors.surface,
+                        contentColor = if (active) accent else colors.onSurfaceVariant,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, if (active) accent else colors.outlineVariant)) {
+                        Row(Modifier.padding(Spacing.half), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            if (active) SymbolIcon(Symbol.CHECK, size = 16.dp)
+                            Text(tag.label.replace("/", "/\u200B"), style = MaterialTheme.typography.labelSmall,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
+                }
             }
-            TextButton({ detail = !detail }, Modifier.testTag(TestTags.FOOD_DETAILS)) { Text(if (detail) "Tutup detail" else "Detail (opsional)") }
+            TextButton({ detail = !detail }, Modifier.testTag(TestTags.FOOD_DETAILS), contentPadding = PaddingValues(0.dp)) {
+                SymbolIcon(if (detail) Symbol.EXPAND_LESS else Symbol.CHEVRON_RIGHT, size = Spacing.iconSmall)
+                Text("Detail (opsional)", style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+            }
             if (detail) {
                 Text("Porsi", style = MaterialTheme.typography.titleSmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
@@ -268,23 +318,37 @@ private fun FoodComposer(editor: FoodEditor, state: NutritionUiState, close: () 
                     listOf(250, 500, 750).forEachIndexed { index, amount -> LifeChip("~$amount kkal", calories == amount, TestTags.foodEstimate(index)) { calories = if (calories == amount) null else amount } }
                 }
             }
-            LifeCta("Simpan makanan", TestTags.NUTRITION_FOOD_SAVE, enabled = name.isNotBlank() && !state.busy) {
+            Button(onClick = {
+                if (name.isBlank()) {
+                    Toast.makeText(context, "Isi nama makanan dulu.", Toast.LENGTH_SHORT).show()
+                    return@Button
+                }
                 save(Food(id = existing?.id ?: 0L, mealId = existing?.mealId ?: 0L, description = name.trim(), calories = calories, minute = minute, tags = tags, portion = portion), favorite, false)
-            }
+            }, Modifier.fillMaxWidth().heightIn(min = Spacing.action).testTag(TestTags.NUTRITION_FOOD_SAVE), enabled = !state.busy,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFBE440D), contentColor = Color.White)) { Text("Simpan makanan") }
             if (slot != MealSlot.SNACK) {
                 val skipped = state.currentMeals.any { it.meal.slot == slot && it.meal.skipped }
-                TextButton({ skip(!skipped) }, Modifier.testTag(TestTags.FOOD_SKIP_ACTION)) { Text(if (skipped) "Urungkan tidak makan" else "Tidak makan") }
+                TextButton({ skip(!skipped) }, Modifier.align(Alignment.CenterHorizontally).testTag(TestTags.FOOD_SKIP_ACTION)) { Text(if (skipped) "Urungkan tidak makan" else "Tidak makan") }
             }
-            Spacer(Modifier.height(Spacing.margin))
         }
     }
 }
 
 @Composable
 private fun QuickFoodRow(label: String, foods: List<Food>, tag: String, add: (Food) -> Unit) {
-    Text(label, style = MaterialTheme.typography.labelMedium)
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
-        foods.forEachIndexed { index, food -> OutlinedButton({ add(food) }, Modifier.testTag(TestTags.quickFood(tag, index))) { Text("+ ${food.description}") } }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+        Text(label, style = MaterialTheme.typography.labelMedium)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
+            foods.forEachIndexed { index, food ->
+                Surface(onClick = { add(food) }, modifier = Modifier.heightIn(min = Spacing.circle).testTag(TestTags.quickFood(tag, index)),
+                    shape = MaterialTheme.shapes.small) {
+                    Row(Modifier.padding(horizontal = Spacing.unit), verticalAlignment = Alignment.CenterVertically) {
+                        SymbolIcon(Symbol.ADD, size = 16.dp)
+                        Text(food.description, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+        }
     }
 }
 

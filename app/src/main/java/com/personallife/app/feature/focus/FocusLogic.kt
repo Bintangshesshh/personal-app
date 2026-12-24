@@ -107,6 +107,13 @@ fun habitDays(habits: List<Habit>, logs: List<HabitLog>, values: Map<Long, Pilla
         }
     }
 
+internal fun timerFraction(elapsedMillis: Long, limitSec: Long): Float =
+    if (limitSec <= 0) 0f else (elapsedMillis / 1000f / limitSec).coerceIn(0f, 1f)
+
+internal fun focusDisplay(seconds: Long): String = java.lang.String.format(
+    java.util.Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60,
+)
+
 fun weeklyMinutes(days: List<PillarValues>) =
     days.sumOf { it.academicSeconds + it.codingSeconds + it.readingSeconds } / 60
 

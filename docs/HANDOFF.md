@@ -1,5 +1,23 @@
 ﻿# Handoff Builder V3
 
+## Sprint polish · titik pemeriksaan 10 commit
+
+- Branch `feat/personal-life-polish` menuju `main`. Lihat [foto dan peringkat](polish/README.md), [18 ide dan status](IDEAS.md), serta [dua keputusan](DECISIONS.md). D1–D4 dan F1–F2 selesai. Rapor membandingkan dua periode tujuh hari. Riwayat fokus memakai target hari ini. Form makanan dan baca memakai input yang sama.
+- Tiga putaran, 15 layar per tema dan ukuran teks. Rata-rata selisih RGB 8,91% → 8,63% → 8,27%. Selisih akhir terbesar ada di Home, form latihan, dan Fokus Baca. Lihat khususnya Home gelap pada 1,3. Jangan bandingkan persentase lintas data contoh sebagai ukuran murni kualitas desain.
+- Review menemukan bahwa upgrade HTML menjadikan Habit otomatis. Seeder sudah mengikuti konversi ini. Pemeriksaan tambahan menunjukkan Nara 5 hari, satu dari empat Habit selesai, Coding 115 menit, sisa target dan tambah cepat lalu Urungkan berfungsi. Foto setelah perbaikan dipisahkan dari tiga pengukuran.
+- Build debug dan unit test setiap commit, hasil akhir 71 lulus. Pada titik 5 dan 10 masing-masing 25 tes instrumentasi dan 00_smoke serta 47_backup lulus. Log terakhir di build/polish-10final.log, build/verify-instrument.log dan build/verify-maestro.log. Emulator kembali ke ukuran fisik 1080 × 2400 dan skala font 1,0.
+- Kotlin release dikompilasi. Kelas, manifest dan aset release diperiksa tanpa seeder atau gambar contoh. Semua testTag lama dipertahankan. Tidak ada perubahan entitas, izin atau dependensi. REVIEW_PROMPT.md belum tersedia sehingga review memakai kontrak sprint, AGENTS.md dan template PR.
+- Pemilik perlu memeriksa timer saat layar mati, izin notifikasi dan alarm pada HyperOS, keyboard dan TalkBack. Widget menunggu keputusan Glance.
+
+## Sprint polish · titik pemeriksaan 5 commit
+
+Branch `feat/personal-life-polish` berangkat dari `37c4fe0` setelah PR #19 digabung. Data tetap Room 12 dan JSON 13. Tidak ada izin aplikasi atau dependensi baru.
+
+- Jalankan `./gradlew.bat assembleDebug -Pshots` lalu `./scripts/shots.ps1`. APK sementara memakai ID `com.personallife.app.debug.shots`. Skrip membersihkan hanya paket tersebut dan memanggil receiver debug lewat adb, dibatasi izin shell DUMP. Data contoh meniru studentExamples, termasuk ilustrasi catatan. Ikon pintasan bergantung pada aplikasi yang tersedia. Pengingat dari data contoh tidak diaktifkan.
+- Gunakan Chrome lokal, Node, Python dengan Pillow yang sudah tersedia. Skrip menangkap 15 layar pada empat konfigurasi, mengembalikan ukuran awal serta font 1,0, dan menulis peringkat ke `build/shots/ranking.txt`. Selisih absolut RGB lebih kecil berarti lebih dekat. Frame sistem dipotong. Skala teks web 1,3 hanya pendekatan terhadap skala Android.
+- Tiga prioritas pertama ialah Fokus Baca, form makanan, dan Home. Lihat `docs/polish/before`. Area sentuh kontrol, deskripsi grafik, dan toast nutrisi masuk dalam commit terpisah. Lihat daftar ide di IDEAS.md.
+- Build biasa tanpa `-Pshots` diperlukan untuk instrumentation dan flow 00_smoke serta 47_backup. Hanya gunakan emulator-5554. Verifikasi ini dijalankan setelah Maestro selesai mengambil gambar. File REVIEW_PROMPT.md tidak ditemukan di working tree maupun riwayat Git lokal.
+
 ## Penutupan sprint v1.0 · 24 Desember 2026
 
 Branch `feat/full-design-v3` ditujukan ke `main`. Perubahan penutupan memperbaiki fitur yang sudah ada di branch. Tidak ada perubahan launcher sistem, material kaca, atau pengesahan perangkat.

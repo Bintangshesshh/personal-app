@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import com.personallife.app.core.data.task.Pillar
 import com.personallife.app.core.designsystem.*
@@ -23,7 +24,7 @@ fun PillarOverview(state: PillarUiState, onPillar: (Pillar) -> Unit, read: () ->
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Progres hari ini", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            TextButton(onClick = { history = true }, modifier = Modifier.height(36.dp).testTag("home_history"), contentPadding = PaddingValues(0.dp)) {
+            TextButton(onClick = { history = true }, modifier = Modifier.heightIn(min = Spacing.circle).testTag("home_history"), contentPadding = PaddingValues(0.dp)) {
                 SymbolIcon(Symbol.SCHEDULE, size = Spacing.iconSmall)
                 Spacer(Modifier.width(Spacing.half))
                 Text("Riwayat", style = MaterialTheme.typography.labelMedium)
@@ -43,7 +44,7 @@ fun PillarOverview(state: PillarUiState, onPillar: (Pillar) -> Unit, read: () ->
                         verticalArrangement = Arrangement.Center,
                     ) {
                         ProgressRing(
-                            value, target.toLong(), pillarUnit(pillar), pillar.label, color,
+                            value, target.toLong(), spokenUnit(pillar), pillar.label, color,
                             TestTags.homePillar(pillar) + "_ring", diameter = 34.dp,
                             centerVector = when (pillar) {
                                 Pillar.AKADEMIK -> R.drawable.v3_study
@@ -53,8 +54,8 @@ fun PillarOverview(state: PillarUiState, onPillar: (Pillar) -> Unit, read: () ->
                             },
                             centerSymbol = icon,
                         )
-                        Text(pillar.label, style = MaterialTheme.typography.labelSmall)
-                        Text("$value/$target", style = MaterialTheme.typography.labelSmall,
+                        Text(pillar.label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall)
+                        Text("$value/$target", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
                 }
@@ -67,7 +68,7 @@ fun PillarOverview(state: PillarUiState, onPillar: (Pillar) -> Unit, read: () ->
 @Composable
 fun StreakBadge(streak: Streak, tag: String = TestTags.DAILY_STREAK, onClick: () -> Unit) {
     Surface(
-        modifier = Modifier.testTag(tag).clickable(onClick = onClick),
+        modifier = Modifier.testTag(tag).clickable(onClick = onClick).padding(vertical = 6.dp),
         color = if (lifeDarkMode) Color(0xFF492D16) else Color(0xFFFFECCE),
         contentColor = if (lifeDarkMode) Color(0xFFFFCE8F) else Color(0xFF984809),
         shape = MaterialTheme.shapes.extraLarge,
@@ -90,6 +91,12 @@ internal fun pillarVisual(pillar: Pillar): Pair<Color, Symbol> = when (pillar) {
     Pillar.BACA -> lifeColors.reading to Symbol.AUTO_STORIES
     Pillar.OLAHRAGA -> lifeColors.workout to Symbol.DIRECTIONS_WALK
     Pillar.NONE -> error("Tanpa pilar")
+}
+
+internal fun spokenUnit(pillar: Pillar) = when (pillar) {
+    Pillar.BACA -> "halaman"
+    Pillar.OLAHRAGA -> "set"
+    else -> "menit"
 }
 
 fun pillarUnit(pillar: Pillar): String = when (pillar) {

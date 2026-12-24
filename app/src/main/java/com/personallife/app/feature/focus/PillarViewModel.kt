@@ -122,6 +122,9 @@ class PillarViewModel @Inject constructor(
     }
 }
 
+internal fun PillarUiState.remaining(pillar: Pillar): Long =
+    (targets.forPillar(pillar) - values.value(pillar)).coerceAtLeast(0L)
+
 private data class ActivityData(
     val habits: List<Habit>, val checks: List<HabitLog>, val books: List<Book>,
     val logs: List<ReadingLog>, val breaks: List<MovementBreak>,

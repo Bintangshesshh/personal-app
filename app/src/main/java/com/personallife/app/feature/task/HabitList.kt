@@ -42,7 +42,7 @@ fun HabitList(model: PillarViewModel, start: (Pillar) -> Unit, editing: Long?, e
             val manual = habit.pillar == Pillar.NONE
             AppCard(padding = PaddingValues(Spacing.unit)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    RoundCheckbox(today in days, habit.name, "habit_check_$id", Modifier.size(38.dp), enabled = manual) { model.check(habit, it) }
+                    RoundCheckbox(today in days, habit.name, "habit_check_$id", Modifier.size(Spacing.circle), enabled = manual) { model.check(habit, it) }
                     Column(Modifier.weight(1f).testTag("habit_edit_$id").clickable { edit(id) }.padding(vertical = Spacing.unit)) {
                         Text(habit.name, style = MaterialTheme.typography.titleSmall)
                         Text(if (manual) "Manual" else "${s.values.value(habit.pillar)}/${habit.target} ${pillarUnit(habit.pillar)}",
