@@ -109,11 +109,7 @@ fun WeeklyReport(s: PillarUiState, read: () -> Unit) {
             week.forEachIndexed { i, day ->
                 val spokenDay = LocalDate.ofEpochDay(day).format(fullDate)
                 val amount = numbers[i]
-                val unit = when (pillar) {
-                    Pillar.BACA -> "halaman"
-                    Pillar.OLAHRAGA -> "set"
-                    else -> "menit"
-                }
+                val unit = spokenUnit(pillar)
                 Column(Modifier.weight(1f).testTag("reportday_column_$i")
                     .selectable(selected = i == index, role = Role.RadioButton) { index = i }
                     .semantics { contentDescription = "$spokenDay, ${pillar.label}, $amount $unit" }
