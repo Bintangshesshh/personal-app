@@ -1,0 +1,12 @@
+# Audit akses parity
+
+Basis PR #20, main 37c4fe0 beserta merge polish. Pemeriksaan awal menemukan 13/45 baris dan 13/44 layar unik dengan ID lengkap. Status awal berbasis ID saja. Sumber Open Design dan docs/design/personal-life-v3.html identik (SHA-256 BFE7B967D1AD026F5C3C9A3029F1FF845965EAD0320EB2B1D2B6806A9C2B744F). Karena folder states belum tersedia, scripts/render-states.mjs memanggil fungsi state(i) HTML dan menghitung selisih ID dari layar dasar tiap tab.
+
+| Baris | Jalur dari tab | Temuan awal |
+| --- | --- | --- |
+| 1–8 | Home → saklar, cincin Akademik, aplikasi hiburan, gulir ke Fokus Berikutnya, tambah cepat, lencana api | Jeda dan kalender belum mengikuti desain. |
+| 9–17 | Jurnal → buat, cari, filter, buka baris, Kelola, Mulai Fokus Baca, Update halaman | Filter berupa dialog. Baca belum punya header semat dan navigasi yang sesuai. |
+| 18–26 | Task → tab waktu, filter, tambah, Habit → tambah dan lencana | Form satu kolom, aksi kosong dan tutup belum sesuai. |
+| 27–34 | Fitness → Mulai template atau Mulai latihan, Langkah → 3 menit, Nutrisi → tambah | Rute terkunci. Sesi langsung berupa sheet, pemilih waktu gerak dan tipe gerakan perlu tag. Baris 30 dan 32 identik. |
+| 35–39 | You → rapor, Semua Aplikasi → Edit, Bank Insight, profil | Pengelolaan pintasan bercampur dengan drawer. Profil membuka Pengaturan umum. |
+| 40–45 | You → roda gigi → Tampilan, Izin, Xiaomi, Backup. You → Chat | Belum ada pemisahan halaman dan backup lokal sekali ketuk. |
