@@ -1,6 +1,7 @@
 package com.personallife.app.feature.journal
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -109,9 +110,19 @@ fun JournalScreen(pillars: com.personallife.app.feature.focus.PillarViewModel, t
         templateTitles.forEachIndexed { index, name ->
             AppCard(testTag = "journal_template_$index", onClick = { templates = false; openNote(-index.toLong()) },
                 padding = PaddingValues(Spacing.margin)) {
-                Text(if (index == 1) "TIL · Today I Learned" else name, style = MaterialTheme.typography.titleMedium)
-                Text(listOf("Tulis dengan caramu sendiri", "Topik, solusi, dan tindak lanjut",
-                    "Ilmu baru, distraksi, dan prioritas", "Bab, ide utama, dan penerapan")[index])
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+                    Box(Modifier.size(38.dp).background(lifePalette.action, MaterialTheme.shapes.small), contentAlignment = Alignment.Center) {
+                        SymbolIcon(listOf(Symbol.EDIT_SQUARE, Symbol.SUNNY, Symbol.CALENDAR_MONTH, Symbol.AUTO_STORIES)[index],
+                            tint = lifePalette.onAction, size = Spacing.iconSmall)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(if (index == 1) "TIL · Today I Learned" else name, style = MaterialTheme.typography.titleMedium)
+                        Text(listOf("Tulis dengan caramu sendiri", "Topik, solusi, dan tindak lanjut",
+                            "Ilmu baru, distraksi, dan prioritas", "Bab, ide utama, dan penerapan")[index],
+                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    SymbolIcon(Symbol.CHEVRON_RIGHT)
+                }
             }
         }
     }
@@ -142,17 +153,22 @@ fun JournalScreen(pillars: com.personallife.app.feature.focus.PillarViewModel, t
             }
         }
     }
-    if (showFilter) AlertDialog(modifier = Modifier.semantics { testTagsAsResourceId = true }, onDismissRequest = { showFilter = false },
-        title = { Text("Filter tag") }, text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                val options = listOf(null to "Semua") + orderedTags(state.tags).map { it.id to it.name }
-                options.forEachIndexed { index, (id, label) ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected == id, { selected = id }, Modifier.testTag("journal_filter_tag_$index"))
-                        Text(label)
-                    }
+    if (showFilter) FormSheet("Filter tag", { showFilter = false }) {
+        AppCard {
+            val options = listOf(null to "Semua") + orderedTags(state.tags).map { it.id to it.name }
+            options.forEachIndexed { index, (id, label) ->
+                Row(Modifier.fillMaxWidth().heightIn(min = Spacing.action).testTag("journal_filter_tag_$index")
+                    .clickable { selected = id }, verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.width(Spacing.unit))
+                    RadioButton(selected == id, null)
                 }
+                if (index < options.lastIndex) HorizontalDivider()
             }
-        }, confirmButton = { TextButton({ model.onEvent(JournalEvent.Filter(selected)); showFilter = false }, Modifier.testTag(TestTags.JOURNAL_FILTER_APPLY)) { Text("Terapkan") } },
-        dismissButton = { TextButton({ showFilter = false }) { Text("Batal") } })
+        }
+        LifeCta("Terapkan", TestTags.JOURNAL_FILTER_APPLY) {
+            model.onEvent(JournalEvent.Filter(selected))
+            showFilter = false
+        }
+    }
 }

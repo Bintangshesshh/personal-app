@@ -1,0 +1,26 @@
+appId: com.personallife.app.debug
+name: Buka tambah tugas dan habit lewat Task
+---
+- runFlow: _common/launch_clean.yaml
+- extendedWaitUntil:
+    visible:
+      id: tab_task
+    timeout: 45000
+- tapOn:
+    id: tab_task
+- tapOn:
+    id: task_add
+- extendedWaitUntil:
+    visible:
+      id: task_title
+    timeout: 15000
+- tapOn:
+    id: sheet_close
+- tapOn:
+    id: task_habits
+- tapOn:
+    id: habit_add
+- extendedWaitUntil:
+    visible:
+      id: habit_link
+    timeout: 15000

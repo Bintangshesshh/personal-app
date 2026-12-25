@@ -10,3 +10,7 @@ Basis PR #20, main 37c4fe0 beserta merge polish. Pemeriksaan awal menemukan 13/4
 | 27–34 | Fitness → Mulai template atau Mulai latihan, Langkah → 3 menit, Nutrisi → tambah | Rute terkunci. Sesi langsung berupa sheet, pemilih waktu gerak dan tipe gerakan perlu tag. Baris 30 dan 32 identik. |
 | 35–39 | You → rapor, Semua Aplikasi → Edit, Bank Insight, profil | Pengelolaan pintasan bercampur dengan drawer. Profil membuka Pengaturan umum. |
 | 40–45 | You → roda gigi → Tampilan, Izin, Xiaomi, Backup. You → Chat | Belum ada pemisahan halaman dan backup lokal sekali ketuk. |
+
+## Form dan sheet
+
+18 state ditinjau berdampingan lewat scripts/shots.ps1 -Group forms dan extras. Profil kini terpisah, Edit dari App Drawer, jeda Hiburan menampilkan target dan tombol yang ditahan lima detik. Tangkapan sesi baru memakai workout_new, bukan pencatatan manual. Ikon mengikuti aplikasi terpasang. ID Choice dan Segment dibaca ulang setelah koreksi parser. Build dan unit lulus, 25 tes instrumentasi serta 00_smoke dan 48_parity_forms lulus.

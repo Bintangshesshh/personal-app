@@ -1,7 +1,15 @@
-param([string[]]$Modes = @("light-1.0","dark-1.0","light-1.3","dark-1.3"))
+param([string]$Group, [string[]]$Modes = @("light-1.0","dark-1.0","light-1.3","dark-1.3"))
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $out = (New-Item -Force -ItemType Directory "$root/build/shots").FullName
+if ($Group) {
+    Push-Location $root
+    try {
+        python -u scripts/parity_shots.py $Group *> "$out/parity-$Group.log"
+        if ($LASTEXITCODE) { throw "Check $out/parity-$Group.log" }
+    } finally { Pop-Location }
+    return
+}
 $serial = 'emulator-5554'
 $pkg = 'com.personallife.app.debug.shots'
 $log = "$out/shots.log"

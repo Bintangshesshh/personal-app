@@ -137,7 +137,7 @@ fun LifeNavigation(
                 })) { BankInsightScreen(home) { nav.popBackStack() } }
                 composable(Destination.APPS.pattern, arguments = listOf(navArgument("id") {
                     type = NavType.LongType; defaultValue = 0L
-                })) { AppsScreen(hiltViewModel<YouViewModel>(), { nav.popBackStack() }) }
+                })) { AppsScreen(hiltViewModel<YouViewModel>(), pillars, { nav.popBackStack() }) }
                 composable(Destination.CHAT.pattern, arguments = listOf(navArgument("id") {
                     type = NavType.LongType; defaultValue = 0L
                 })) { ChatScreen(hiltViewModel<YouViewModel>(), { nav.popBackStack() }) }
@@ -146,7 +146,7 @@ fun LifeNavigation(
                 })) { SettingsScreen(hiltViewModel<YouViewModel>(), { nav.popBackStack() }, { open(Destination.BACKUP) }) }
                 composable(Destination.PROFILE.pattern, arguments = listOf(navArgument("id") {
                     type = NavType.LongType; defaultValue = 0L
-                })) { SettingsScreen(hiltViewModel<YouViewModel>(), { nav.popBackStack() }, { open(Destination.BACKUP) }) }
+                })) { com.personallife.app.feature.you.ProfilePage(hiltViewModel<YouViewModel>()) { nav.popBackStack() } }
                 composable(Destination.BACKUP.pattern, arguments = listOf(navArgument("id") {
                     type = NavType.LongType; defaultValue = 0L
                 })) { BackupScreen(hiltViewModel<YouViewModel>(), { nav.popBackStack() }) }

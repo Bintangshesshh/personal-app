@@ -18,8 +18,8 @@ for path in root.rglob("*.kt"):
     code = re.sub(r"(?m)^\s*//.*$", "", path.read_text(encoding="utf8"))
     for line in code.splitlines():
         if path.name == "TestTags.kt" or re.search(
-                r"\b(testTag|LifeCta|LifeChip|RoundIconButton|RoundCheckbox|EmptyState|Segment|SearchPill|NumberInput|FormInput|StreakBadge|QuickFoodRow)\b", line):
-            tags.update(normalize(s) for s in re.findall(r'"([^"\n ]+)"', line))
+                r"\b(testTag|LifeCta|LifeChip|RoundIconButton|RoundCheckbox|EmptyState|Segment|SearchPill|NumberInput|FormInput|StreakBadge|Choice|QuickFoodRow)\b", line):
+            tags.update(normalize(s) for s in re.findall(r'"([a-zA-Z_][^"\n]*)"', line))
     tags.update("task_" + key for key in re.findall(r'\btask\("(\w+)"', code))
     tags.update(normalize(src+"_0") for src in re.findall(r'"((?:favorite|yesterday)_menu)"', code)
                 if "TestTags.quickFood" in code)

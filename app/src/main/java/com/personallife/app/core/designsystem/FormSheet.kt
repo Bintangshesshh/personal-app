@@ -25,9 +25,7 @@ fun FormSheet(title: String, close: () -> Unit, body: @Composable ColumnScope.()
             verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
             Row(Modifier.fillMaxWidth().heightIn(min = Spacing.action), verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                IconButton(onClick = close, modifier = Modifier.size(Spacing.action).testTag("form_close")) {
-                    SymbolIcon(Symbol.CLOSE, description = "Tutup form")
-                }
+                SheetClose(close)
             }
             body()
         }

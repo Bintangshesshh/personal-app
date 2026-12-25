@@ -56,7 +56,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.personallife.app.core.designsystem.LargeTitleScaffold
+import com.personallife.app.core.designsystem.*
 import com.personallife.app.core.designsystem.LifeChip
 import com.personallife.app.core.data.journal.Attachment
 import com.personallife.app.core.designsystem.Spacing
@@ -121,15 +121,22 @@ fun EditorScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LargeTitleScaffold(
-        title = Destination.NOTE.title,
-        testTag = TestTags.link(Destination.NOTE) + "_screen",
-        action = {
-            TextButton({ scope.launch { model.flush(); editing = !editing } },
-                Modifier.testTag(if (editing) "journal_finish" else "journal_edit")) { Text(if (editing) "Selesai" else "Edit") }
-            TextButton(leave, Modifier.testTag(TestTags.EDITOR_BACK)) { Text("Jurnal") }
-        },
-    ) {
+    Column(Modifier.fillMaxSize().testTag(TestTags.link(Destination.NOTE) + "_screen")
+        .padding(horizontal = Spacing.margin).padding(top = Spacing.section), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            ParityBack(leave, "Jurnal", TestTags.EDITOR_BACK)
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.testTag(TestTags.EDITOR_PIN)) {
+                androidx.compose.material3.IconToggleButton(state.note.pinned, { model.onEvent(EditorEvent.Pin(it)) },
+                    Modifier.testTag("journal_pin")) { SymbolIcon(Symbol.PUSH_PIN, description = "Sematkan", filled = state.note.pinned) }
+            }
+            androidx.compose.material3.Button({ scope.launch { model.flush(); editing = !editing } },
+                Modifier.testTag(if (editing) "journal_finish" else "journal_edit"),
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = lifePalette.action, contentColor = lifePalette.onAction)) {
+                SymbolIcon(if (editing) Symbol.CHECK else Symbol.EDIT, size = 16.dp)
+                Text(if (editing) " Selesai" else " Edit", style = MaterialTheme.typography.labelMedium)
+            }
+        }
         Column(
             Modifier.fillMaxWidth().weight(1f).imePadding(),
             verticalArrangement = Arrangement.spacedBy(Spacing.gap),
@@ -144,12 +151,13 @@ fun EditorScreen(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Spacing.unit),
             ) {
-                LifeChip(
-                    selected = state.note.pinned,
-                    onClick = { model.onEvent(EditorEvent.Pin(!state.note.pinned)) },
-                    label = if (state.note.pinned) "Disematkan" else "Sematkan",
-                    testTag = TestTags.EDITOR_PIN,
-                )
+                if (!editing) {
+                    val tag = state.tags.firstOrNull { it.id == state.note.tagId }
+                    if (tag != null) Text(tag.name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    Text(java.time.Instant.ofEpochMilli(state.note.updatedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                        .format(java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", java.util.Locale.forLanguageTag("id-ID"))),
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 if (editing) OutlinedButton(
                     onClick = { showTags = true },
                     modifier = Modifier.testTag(TestTags.EDITOR_TAG),
@@ -170,10 +178,6 @@ fun EditorScreen(
             if (!editing || template != null) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-                    if (!editing) {
-                        Text(listOfNotNull(state.tags.find { it.id == state.note.tagId }?.name,
-                            dateLabel(state.note.updatedAt)).joinToString(" · "), style = MaterialTheme.typography.labelSmall)
-                    }
                     if (template != null) {
                         TemplateBlocks(template, editing, linked != null, { next ->
                             model.onEvent(EditorEvent.Change(state.note.copy(body = next.encode())))

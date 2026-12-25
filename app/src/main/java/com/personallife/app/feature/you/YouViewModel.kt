@@ -116,6 +116,15 @@ class YouViewModel @Inject constructor(
     fun removeContact(id: Long) = write { contacts.delete(id); "Kontak dihapus." }
     fun clearMessage() { message.value = null }
 
+    fun setFocusMode(enabled: Boolean) = write { settings.setFocusMode(enabled); null }
+
+    fun saveProfileTargets(name: String, targets: PillarTargets, water: Int) = write {
+        require(name.isNotBlank() && name.length <= 40)
+        settings.setTargets(targets, water)
+        settings.setProfile(state.value.profile.copy(name = name.trim()))
+        "Profil dan target disimpan."
+    }
+
     fun saveProfile(name: String) = write {
         require(name.trim().isNotEmpty() && name.trim().length <= 40)
         settings.setProfile(state.value.profile.copy(name = name.trim()))

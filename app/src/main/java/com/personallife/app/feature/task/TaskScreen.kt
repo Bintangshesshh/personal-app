@@ -78,10 +78,15 @@ internal fun Choice(
                 testTag = tag,
             ) { open = true }
         } else {
-            Row(Modifier.fillMaxWidth().testTag(tag).clickable { open = true }.heightIn(min = 52.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text(label, Modifier.weight(1f))
-                Text(options[selected] + " ⌄", color = MaterialTheme.colorScheme.secondary)
+            Column {
+                Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Surface(onClick = { open = true }, modifier = Modifier.fillMaxWidth().testTag(tag).heightIn(min = Spacing.action),
+                    shape = MaterialTheme.shapes.medium, border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+                    Row(Modifier.padding(horizontal = Spacing.gap), verticalAlignment = Alignment.CenterVertically) {
+                        Text(options[selected], Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        SymbolIcon(Symbol.EXPAND_MORE, size = Spacing.iconSmall)
+                    }
+                }
             }
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.semantics { testTagsAsResourceId = true }) {
@@ -297,7 +302,7 @@ private fun TaskFilterSheet(state: TaskUiState, send: (TaskEvent) -> Unit, close
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Filter tugas", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                RoundIconButton(Symbol.CLOSE, "Tutup", TestTags.task("filter_close"), onClick = close)
+                SheetClose(close, TestTags.task("filter_close"))
             }
             Text("Kategori", style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
