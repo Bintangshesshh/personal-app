@@ -53,7 +53,7 @@ fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewMode
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (reading) "Fokus Baca" else "Focus Timer", Modifier.weight(1f).testTag(TestTags.FOCUS_SCREEN),
                     style = MaterialTheme.typography.titleLarge)
-                RoundIconButton(Symbol.CLOSE, "Tutup", TestTags.FOCUS_CLOSE, onClick = back)
+                SheetClose(back, TestTags.FOCUS_CLOSE)
             }
             state.taskTitle?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
             state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -196,7 +196,7 @@ fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewMode
 
 @Composable
 private fun FocusSheet(reading: Boolean, back: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    LifeTheme(lifeDarkMode, if (reading) Tab.JOURNAL else Tab.TASK, lifeMaterialMode) {
+    LifeTheme(lifeDarkMode, if (reading) Tab.JOURNAL else Tab.HOME, lifeMaterialMode) {
         LifeSheet(onDismissRequest = back, content = content)
     }
 }

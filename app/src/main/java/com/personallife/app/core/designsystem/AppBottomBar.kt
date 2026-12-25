@@ -12,6 +12,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.unit.dp
+import com.personallife.app.core.data.you.MaterialMode
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,17 +42,33 @@ private fun Tab.symbol() = when (this) {
 fun AppBottomBar(
     selected: Tab,
     testTag: (Tab) -> String = TestTags::tab,
+    backdrop: GraphicsLayer? = null,
+    preview: Boolean = false,
     onSelect: (Tab) -> Unit,
 ) {
     val palette = sectionPalette(selected)
+    val glass = if (android.os.Build.VERSION.SDK_INT >= 31 && androidx.compose.ui.platform.LocalView.current.isHardwareAccelerated)
+        lifeMaterialMode else MaterialMode.SOLID
+    val radius = if (glass == MaterialMode.CLEAR) 8.dp else 16.dp
+    val alpha = when (glass) {
+        MaterialMode.CLEAR -> .58f
+        MaterialMode.TINTED -> .85f
+        MaterialMode.SOLID -> 1f
+    }
     Box(
-        Modifier.fillMaxWidth().navigationBarsPadding()
+        Modifier.fillMaxWidth().then(if (preview) Modifier else Modifier.navigationBarsPadding())
             .padding(horizontal = Spacing.navigationInset).padding(bottom = Spacing.unit),
     ) {
+        if (glass != MaterialMode.SOLID && backdrop != null) {
+            Box(Modifier.fillMaxWidth().height(Spacing.navigationHeight).clip(CircleShape).blur(radius).drawBehind {
+                if (backdrop.size.height > 0) {
+                    translate(-Spacing.navigationInset.toPx(), size.height - backdrop.size.height) { drawLayer(backdrop) }
+                }
+            })
+        }
         Surface(
             shape = CircleShape,
-            color = if (lifeMaterialMode == com.personallife.app.core.data.you.MaterialMode.TINTED)
-                MaterialTheme.colorScheme.surface.copy(alpha = .96f) else MaterialTheme.colorScheme.surface,
+            color = MaterialTheme.colorScheme.surface.copy(alpha = alpha),
             border = androidx.compose.foundation.BorderStroke(androidx.compose.ui.unit.Dp(1f), MaterialTheme.colorScheme.outlineVariant),
             shadowElevation = Spacing.half,
         ) {

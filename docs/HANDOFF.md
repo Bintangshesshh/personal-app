@@ -1,5 +1,21 @@
 ﻿# Handoff Builder V3
 
+## Parity penuh · 25 Desember 2026
+
+Branch `feat/full-parity` berangkat dari `37c4fe0`. Skrip cakupan melaporkan **45/45 state, 44/44 layar unik**. Semua baris matriks memiliki Status terisi. Laporan 45 state, tiap gambar emulator, gambar HTML, dan Home gelap 1,3 ada di [laporan parity](PARITY_REPORT.md). Detail langkah akses ada di [log parity](PARITY_LOG.md).
+
+- Urutan commit: pemeriksa dan 45 rujukan, form/sheet, overlay, layar utama dan rute, pengaturan serta Chat.
+- Build debug dan tes unit terakhir lulus. 71 tes unit lulus. Instrumentasi Android lulus 25 tes. Maestro terbatas pada `00_smoke` dan `47_backup`, keduanya lulus.
+- Izin alarm tepat dipakai untuk reminder ketika diizinkan, dengan jadwal perkiraan sebagai fallback. Drawer memakai LauncherApps callback. Pilihan Jernih memberi blur di latar navigation bar Android 12+, memakai Solid pada versi lama.
+- Rute direkam oleh foreground service dan disimpan lokal. Pengaturan lokasi latar belakang dibuka setelah penjelasan. **Autostart, pengiriman di latar belakang, peluncur default, sensor gerak, alarm pada HyperOS dan rute masih needs-device-check.** Langkah uji pemilik tercatat di [DEVICE_CHECK.md](DEVICE_CHECK.md).
+- Backup sekali ketuk tersimpan lokal di noBackupFilesDir. Informasi di layar menjelaskan bahwa cadangan ikut terhapus saat aplikasi dihapus. Ekspor dan impor JSON memakai SAF.
+- Perbedaan tampilan sisa berasal dari waktu, status izin, aplikasi emulator dan data seeder. Laporan menyertakan pasangan masing-masing state untuk dibandingkan. Ikon package yang tidak tersedia memakai ikon fallback.
+- REVIEW_PROMPT.md tidak tersedia di checkout. Cek mandiri memeriksa diff, ID, tangkapan, migrasi tidak berubah dan pengujian. Tidak ada dependensi baru.
+- Jangan gunakan data DemoSeeder pada build release. Tidak ada pengujian pada ponsel fisik.
+- Peninjau atau pemilik masih perlu mencoba gestur launcher, pengaturan izin, sensor langkah, notifikasi timer saat layar mati dan izin lokasi di Xiaomi. Rincian ada di DEVICE_CHECK.md.
+
+## Sprint polish · titik pemeriksaan 10 commit
+
 ## Sprint polish · titik pemeriksaan 10 commit
 
 - Branch `feat/personal-life-polish` menuju `main`. Lihat [foto dan peringkat](polish/README.md), [18 ide dan status](IDEAS.md), serta [dua keputusan](DECISIONS.md). D1–D4 dan F1–F2 selesai. Rapor membandingkan dua periode tujuh hari. Riwayat fokus memakai target hari ini. Form makanan dan baca memakai input yang sama.

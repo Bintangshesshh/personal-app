@@ -23,7 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-data class Segment(val label: String, val testTag: String, val enabled: Boolean = true)
+data class Segment(val label: String, val testTag: String, val enabled: Boolean = true, val alias: String? = null)
 
 @Composable
 fun SegmentedControl(
@@ -59,7 +59,7 @@ fun SegmentedControl(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    option.label, color = if (selected) colors.secondary else colors.onSurfaceVariant,
+                    option.label, modifier = option.alias?.let { Modifier.testTag(it) } ?: Modifier, color = if (selected) colors.secondary else colors.onSurfaceVariant,
                     style = if (options.size >= 4) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                     textAlign = TextAlign.Center,

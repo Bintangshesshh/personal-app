@@ -57,6 +57,7 @@ class YouViewModel @Inject constructor(
     private val live: com.personallife.app.core.data.fitness.LiveRepository,
     private val rest: com.personallife.app.core.data.fitness.RestAlarm,
     private val phoneSteps: PhoneStepsSource,
+    val health: com.personallife.app.core.data.fitness.HealthStepsClient,
 ) : ViewModel() {
     private val busy = kotlinx.coroutines.flow.MutableStateFlow(false)
     private val message = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
@@ -115,6 +116,15 @@ class YouViewModel @Inject constructor(
     }
     fun removeContact(id: Long) = write { contacts.delete(id); "Kontak dihapus." }
     fun clearMessage() { message.value = null }
+
+    fun setFocusMode(enabled: Boolean) = write { settings.setFocusMode(enabled); null }
+
+    fun saveProfileTargets(name: String, targets: PillarTargets, water: Int) = write {
+        require(name.isNotBlank() && name.length <= 40)
+        settings.setTargets(targets, water)
+        settings.setProfile(state.value.profile.copy(name = name.trim()))
+        "Profil dan target disimpan."
+    }
 
     fun saveProfile(name: String) = write {
         require(name.trim().isNotEmpty() && name.trim().length <= 40)

@@ -38,7 +38,6 @@ fun needsFocusConfirmation(enabled: Boolean, category: QuickAppCategory): Boolea
 fun HomeShortcuts(state: DashboardState, model: HomeViewModel, busy: Boolean) {
     val context = LocalContext.current
     var selected by rememberSaveable { mutableStateOf<QuickAppCategory?>(null) }
-    var pending by remember { mutableStateOf<QuickApp?>(null) }
     var picker by rememberSaveable { mutableStateOf(false) }
     fun launch(app: QuickApp) {
         if ((context as? Activity)?.launchShortcut(app) != true) Toast.makeText(context, "Aplikasi tidak tersedia. Periksa pintasan di You.", Toast.LENGTH_SHORT).show()
@@ -63,30 +62,23 @@ fun HomeShortcuts(state: DashboardState, model: HomeViewModel, busy: Boolean) {
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag(TestTags.HOME_APPS_STRIP),
             horizontalArrangement = Arrangement.spacedBy(Spacing.gap), verticalAlignment = Alignment.CenterVertically) {
-            val visible = state.apps.filter { selected == null || it.category == selected }
+            val visible = state.apps.filter { (selected == null || it.category == selected) && !needsFocusConfirmation(state.focusMode, it.category) }
             visible.forEach { app ->
                 Column(Modifier.width(60.dp).testTag(TestTags.homeApp(app.id)).clickable {
-                    if (needsFocusConfirmation(state.focusMode, app.category)) pending = app else launch(app)
+                    launch(app)
                 }, horizontalAlignment = Alignment.CenterHorizontally) {
                     InstalledIcon(app.packageName, app.name)
                     Spacer(Modifier.height(Spacing.half))
                     Text(app.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            if (visible.isEmpty()) Text("Belum ada pintasan", style = MaterialTheme.typography.bodySmall,
+            if (visible.isEmpty()) Text(if (state.focusMode && selected == QuickAppCategory.HIBURAN) "Hiburan disembunyikan selama Mode Fokus." else "Belum ada pintasan", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Column(Modifier.width(60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 RoundIconButton(Symbol.ADD, "Tambah aplikasi", TestTags.HOME_APPS_ADD, enabled = !busy) { picker = true }
                 Text("Tambah", style = MaterialTheme.typography.labelSmall, maxLines = 1)
             }
         }
-    }
-    pending?.let { app ->
-        AlertDialog(modifier = Modifier.semantics { testTagsAsResourceId = true },
-            onDismissRequest = { pending = null }, title = { Text("Mode Fokus aktif") },
-            text = { Text("Buka ${app.name} untuk hiburan?") },
-            confirmButton = { TextButton({ pending = null; launch(app) }, Modifier.testTag(TestTags.HOME_APPS_CONFIRM)) { Text("Tetap Buka") } },
-            dismissButton = { TextButton({ pending = null }, Modifier.testTag(TestTags.HOME_APPS_CANCEL)) { Text("Batal") } })
     }
     if (picker) AddShortcutSheet(state.apps, selected ?: QuickAppCategory.UTILITAS, { picker = false }) { name, packageName, category ->
         model.addShortcut(name, packageName, category)

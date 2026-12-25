@@ -10,6 +10,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -47,6 +50,9 @@ fun LifeNavigation(
     home: HomeViewModel,
     openSteps: Boolean = false,
     onStepsOpened: () -> Unit = {},
+    launcher: Boolean = false,
+    homeRequest: Int = 0,
+    onHomeShown: () -> Unit = {},
 ) {
     val state by tasks.state.collectAsStateWithLifecycle()
     var launchPlan by rememberSaveable { mutableStateOf(false) }
@@ -87,14 +93,30 @@ fun LifeNavigation(
             onStepsOpened()
         }
     }
-    LifeTheme(darkMode = lifeDarkMode, tab = selected) {
+    LifeTheme(darkMode = lifeDarkMode, tab = selected,
+        materialMode = com.personallife.app.core.designsystem.lifeMaterialMode) {
+        androidx.activity.compose.BackHandler(launcher && route == Tab.HOME.route) { }
+        LaunchedEffect(homeRequest) {
+            if (homeRequest > 0) {
+                if (route != Tab.HOME.route) nav.popBackStack(Tab.HOME.route, false)
+                onHomeShown()
+            }
+        }
         state.editor?.let { TaskEditor(it, state, tasks::onEvent) }
+        val layer = rememberGraphicsLayer()
+        val glass = route == selected.route && android.os.Build.VERSION.SDK_INT >= 31 &&
+            androidx.compose.ui.platform.LocalView.current.isHardwareAccelerated &&
+            com.personallife.app.core.designsystem.lifeMaterialMode != com.personallife.app.core.data.you.MaterialMode.SOLID
         Scaffold(bottomBar = {
-            if (route == selected.route) AppBottomBar(selected) { select(it) }
+            if (route == selected.route) AppBottomBar(selected, backdrop = if (glass) layer else null) { select(it) }
         }) { insets ->
             NavHost(
                 nav, startDestination = Tab.HOME.route,
-                modifier = Modifier.padding(insets).consumeWindowInsets(insets),
+                modifier = Modifier.padding(insets).consumeWindowInsets(insets).then(if (!glass) Modifier else
+                    Modifier.drawWithContent {
+                        layer.record { this@drawWithContent.drawContent() }
+                        drawLayer(layer)
+                    }),
             ) {
                 composable(Tab.HOME.route) {
                     if (readingOpen) com.personallife.app.feature.journal.ReadingSheet(pillars, "log",
@@ -137,16 +159,16 @@ fun LifeNavigation(
                 })) { BankInsightScreen(home) { nav.popBackStack() } }
                 composable(Destination.APPS.pattern, arguments = listOf(navArgument("id") {
                     type = NavType.LongType; defaultValue = 0L
-                })) { AppsScreen(hiltViewModel<YouViewModel>(), { nav.popBackStack() }) }
+                })) { AppsScreen(hiltViewModel<YouViewModel>(), pillars, { nav.popBackStack() }) }
                 composable(Destination.CHAT.pattern, arguments = listOf(navArgument("id") {
                     type = NavType.LongType; defaultValue = 0L
                 })) { ChatScreen(hiltViewModel<YouViewModel>(), { nav.popBackStack() }) }
                 composable(Destination.SETTINGS.pattern, arguments = listOf(navArgument("id") {
                     type = NavType.LongType; defaultValue = 0L
-                })) { SettingsScreen(hiltViewModel<YouViewModel>(), { nav.popBackStack() }, { open(Destination.BACKUP) }) }
+                })) { SettingsScreen(hiltViewModel<YouViewModel>(), { nav.popBackStack() }, { open(Destination.PROFILE) }, { open(Destination.BACKUP) }) }
                 composable(Destination.PROFILE.pattern, arguments = listOf(navArgument("id") {
                     type = NavType.LongType; defaultValue = 0L
-                })) { SettingsScreen(hiltViewModel<YouViewModel>(), { nav.popBackStack() }, { open(Destination.BACKUP) }) }
+                })) { com.personallife.app.feature.you.ProfilePage(hiltViewModel<YouViewModel>()) { nav.popBackStack() } }
                 composable(Destination.BACKUP.pattern, arguments = listOf(navArgument("id") {
                     type = NavType.LongType; defaultValue = 0L
                 })) { BackupScreen(hiltViewModel<YouViewModel>(), { nav.popBackStack() }) }

@@ -180,7 +180,13 @@ private fun WaterCard(state: NutritionUiState, send: (NutritionEvent) -> Unit, e
 private fun MealSlotView(slot: MealSlot, meal: MealWithFoods?, busy: Boolean, edit: (Food?) -> Unit, remove: (Food) -> Unit, skip: (Boolean) -> Unit) {
     val skipped = meal?.meal?.skipped == true
     val foods = meal?.foods.orEmpty().sortedWith(compareBy<Food> { it.minute }.thenBy { it.id })
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    val slotTag = when (slot) {
+        MealSlot.MORNING -> TestTags.NUTRITION_MORNING
+        MealSlot.MIDDAY -> TestTags.NUTRITION_NOON
+        MealSlot.EVENING -> TestTags.NUTRITION_EVENING
+        MealSlot.SNACK -> "nutrition_night"
+    }
+    Row(Modifier.fillMaxWidth().testTag(slotTag).clickable(enabled = !busy && !skipped) { edit(null) }, verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(slot.label, style = MaterialTheme.typography.titleMedium)
             slot.plannedMinute?.let { Text("Jam ${foodTime(it)}", Modifier.testTag(TestTags.nutritionMeal(slot, "time")), style = MaterialTheme.typography.labelSmall) }
@@ -248,7 +254,7 @@ private fun FoodComposer(editor: FoodEditor, state: NutritionUiState, close: () 
                 }
                 Text(if (existing == null) slot.label else "Ubah ${slot.label.lowercase()}", style = MaterialTheme.typography.headlineMedium)
                 Text("· ${foodTime(minute)}", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-                RoundIconButton(Symbol.CLOSE, "Tutup form", "form_close", onClick = close)
+                SheetClose(close)
             }
             if (existing == null && (state.favorites.isNotEmpty() || state.yesterdayFoods.isNotEmpty())) {
                 Column(Modifier.fillMaxWidth().background(colors.surfaceVariant, MaterialTheme.shapes.medium)

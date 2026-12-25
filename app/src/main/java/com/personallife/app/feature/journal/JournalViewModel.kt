@@ -37,6 +37,7 @@ internal fun matches(note: Note, tagName: String, query: String): Boolean {
 class JournalViewModel @Inject constructor(private val notes: NoteRepository) : ViewModel() {
     @Inject lateinit var photos: PhotoStore
     private val query = MutableStateFlow("")
+    val searchText get() = query.value
     private val filter = MutableStateFlow<Long?>(null)
 
     val state: StateFlow<JournalUiState> =

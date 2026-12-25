@@ -31,6 +31,8 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_OPEN_STEPS = "open_steps"
     }
 
+    private var launcher by mutableStateOf(false)
+    private var homeRequest by mutableStateOf(0)
     private var openSteps by mutableStateOf(false)
     private val viewModel by viewModels<AppViewModel>()
     private val tasks by viewModels<TaskViewModel>()
@@ -39,6 +41,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        launcher = intent?.hasCategory(Intent.CATEGORY_HOME) == true
         openSteps = intent?.getBooleanExtra(EXTRA_OPEN_STEPS, false) == true
         enableEdgeToEdge()
         setContent {
@@ -51,7 +54,7 @@ class MainActivity : ComponentActivity() {
                         isAppearanceLightNavigationBars = !dark
                     }
                 }
-                LifeTheme(dark, materialMode = state.material) { LifeNavigation(tasks, pillars, home, openSteps, ::consumeOpenSteps) }
+                LifeTheme(dark, materialMode = state.material) { LifeNavigation(tasks, pillars, home, openSteps, ::consumeOpenSteps, launcher, homeRequest) { homeRequest = 0 } }
             }
         }
     }
@@ -59,6 +62,11 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+            launcher = true
+            openSteps = false
+            homeRequest++
+        }
         if (intent.getBooleanExtra(EXTRA_OPEN_STEPS, false)) openSteps = true
     }
 

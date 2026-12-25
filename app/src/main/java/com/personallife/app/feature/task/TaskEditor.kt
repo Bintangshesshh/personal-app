@@ -1,6 +1,7 @@
 package com.personallife.app.feature.task
 
 import android.Manifest
+import com.personallife.app.core.designsystem.*
 import android.app.TimePickerDialog
 import android.content.pm.PackageManager
 import android.os.Build
@@ -67,27 +68,37 @@ fun TaskEditor(draft: Draft, state: TaskUiState, send: (TaskEvent) -> Unit) {
                     Text(if (current.original == null) "Tambah tugas" else "Detail tugas",
                         Modifier.weight(1f).testTag(task("heading")).pointerInput(focus) { detectTapGestures { focus.clearFocus() } },
                         style = MaterialTheme.typography.titleLarge)
-                    TextButton(close, Modifier.testTag(task("cancel"))) { Text("Batal") }
+                    SheetClose(close, task("cancel"))
                 }
                 state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-                    OutlinedTextField(current.title, { change(current.copy(title = it.take(150))) },
-                        Modifier.fillMaxWidth().testTag(task("title")), label = { Text("Judul") }, singleLine = true)
-                    AppCard {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            TextButton({
-                                pickDate(context, current.day, false) { change(current.copy(day = it)) }
-                            }, Modifier.testTag(task("date"))) { Text("Tenggat · " + dayLabel(current.day, state.today)) }
-                            TextButton({
-                                TimePickerDialog(context, { _, hour, minute -> change(current.copy(minute = hour * 60 + minute)) },
-                                    current.minute / 60, current.minute % 60, true).show()
-                            }, Modifier.testTag(task("time"))) { Text(clock(current.minute)) }
+                    FormInput("Judul", task("title"), current.title, "Nama tugas") { change(current.copy(title = it.take(150))) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Tenggat", style = MaterialTheme.typography.labelMedium)
+                            OutlinedButton({ pickDate(context, current.day, false) { change(current.copy(day = it)) } },
+                                Modifier.fillMaxWidth().testTag(task("date")), shape = MaterialTheme.shapes.medium) {
+                                Text(java.time.LocalDate.ofEpochDay(current.day).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")),
+                                    style = MaterialTheme.typography.bodyMedium)
+                            }
                         }
-                        HorizontalDivider()
+                        Column(Modifier.weight(1f)) {
+                            Text("Jam", style = MaterialTheme.typography.labelMedium)
+                            OutlinedButton({ TimePickerDialog(context, { _, hour, min -> change(current.copy(minute = hour*60+min)) },
+                                current.minute/60, current.minute%60, true).show() },
+                                Modifier.fillMaxWidth().testTag(task("time")), shape = MaterialTheme.shapes.medium) {
+                                Text(clock(current.minute), style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+                        Box(Modifier.weight(1f)) {
                         Choice("Prioritas", task("priority_field"), priorityOptions.map { it.label() }, priorityOptions.indexOf(current.priority)) {
                             change(current.copy(priority = priorityOptions[it]))
                         }
+                        }
+                        Box(Modifier.weight(1f)) {
                         val categories = categoryOptions(state.tasks, current.category)
                         Choice("Kategori", task("category_field"), categories.map { it.label }, categories.indexOf(current.category)) {
                             val next = categories[it]
@@ -95,9 +106,12 @@ fun TaskEditor(draft: Draft, state: TaskUiState, send: (TaskEvent) -> Unit) {
                                 defaultPillar(next) else current.pillar
                             change(current.copy(category = next, pillar = pillar))
                         }
-                        Choice("Pilar", task("pillar"), Pillar.entries.map { it.label }, current.pillar.ordinal) {
-                            change(current.copy(pillar = Pillar.entries[it]))
                         }
+                    }
+                    FormInput("Catatan", task("note"), current.notes, "Tambahkan catatan", multiline = true) {
+                        change(current.copy(notes = it))
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.unit)) {
                         Row(Modifier.fillMaxWidth().heightIn(min = Spacing.touch),
                             verticalAlignment = Alignment.CenterVertically) {
                             Text("Pin MIT", Modifier.weight(1f))
@@ -121,8 +135,9 @@ fun TaskEditor(draft: Draft, state: TaskUiState, send: (TaskEvent) -> Unit) {
                             change(current.copy(reminder = offsets[it]))
                         }
                     }
-                    OutlinedTextField(current.notes, { change(current.copy(notes = it)) },
-                        Modifier.fillMaxWidth().testTag(task("note")), label = { Text("Catatan") }, minLines = 2)
+                    Choice("Pilar", task("pillar"), Pillar.entries.map { it.label }, current.pillar.ordinal) {
+                        change(current.copy(pillar = Pillar.entries[it]))
+                    }
                     if (current.original != null) {
                         TextButton({ confirm = true }, Modifier.fillMaxWidth().testTag(task("delete"))) {
                             Text("Hapus tugas", color = MaterialTheme.colorScheme.error)

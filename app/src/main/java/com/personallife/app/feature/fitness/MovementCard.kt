@@ -66,12 +66,25 @@ internal fun MovementCard(model: PillarViewModel) {
     }
     FormSheet("Istirahat gerak", { minutes = 0 }) {
         val i = (elapsed * 4 / limit).toInt().coerceIn(0,3)
-        Text(clockLabel((limit-elapsed+999)/1000), style = MaterialTheme.typography.displaySmall)
-        LinearProgressIndicator({ elapsed.toFloat()/limit }, Modifier.fillMaxWidth())
+        AppCard(tinted = true, padding = PaddingValues(Spacing.margin)) {
+            Text(clockLabel((limit-elapsed+999)/1000), Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally), style = MaterialTheme.typography.displaySmall)
+            LinearProgressIndicator({ elapsed.toFloat()/limit }, Modifier.fillMaxWidth())
+        }
         if (elapsed == limit) Text("4 / 4 selesai · Sesi selesai") else {
             Text("Bagian ${i+1} / 4 · ${((i+1)*limit/4-elapsed+999)/1000} dtk")
             Text(parts[i].first, style = MaterialTheme.typography.titleLarge)
             Text(parts[i].second)
+        }
+        parts.chunked(2).forEachIndexed { row, group ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+                group.forEachIndexed { col, part ->
+                    Surface(Modifier.weight(1f), shape = MaterialTheme.shapes.small,
+                        color = if (row*2+col == i) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant) {
+                        Text(part.first, Modifier.padding(Spacing.unit), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
         }
         Text("Gerakkan tubuh senyamanmu. Berhenti jika terasa sakit.", style = MaterialTheme.typography.bodySmall)
         SegmentedControl(listOf(Segment("3 mnt","stretch_180"), Segment("5 mnt","stretch_300")),

@@ -7,6 +7,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,7 +44,20 @@ internal fun TrainingSheet(w: Training, model: TrainingViewModel, close: () -> U
             finally { model.suspendSession() }
         }
     }
-    FormSheet(if (w.finished) "Latihan selesai" else w.title, close) {
+    androidx.activity.compose.BackHandler(onBack = close)
+    androidx.compose.ui.window.Dialog(onDismissRequest = close,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(Spacing.margin)
+                .semantics { testTagsAsResourceId = true }, verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    ParityBack(close, "Fitness")
+                    Spacer(Modifier.weight(1f))
+                    Text("${w.actual.size} / ${w.total} set", style = MaterialTheme.typography.labelMedium)
+                }
+                Text(if (w.finished) "Latihan selesai" else w.title, style = MaterialTheme.typography.headlineMedium)
+                run TrainingBody@ {
+
         error?.let {
             Text(it, color = MaterialTheme.colorScheme.error)
             TextButton(model::retry) { Text("Coba lagi") }
@@ -62,9 +77,8 @@ internal fun TrainingSheet(w: Training, model: TrainingViewModel, close: () -> U
                 model.acknowledge()
                 close()
             }
-            return@FormSheet
+            return@TrainingBody
         }
-        Text("${w.actual.size} / ${w.total} set")
         LinearProgressIndicator({ w.actual.size.toFloat()/w.total }, Modifier.fillMaxWidth())
         val pending = w.pending
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
@@ -93,10 +107,19 @@ internal fun TrainingSheet(w: Training, model: TrainingViewModel, close: () -> U
                 Text("Gerakan ${w.index+1} / ${w.moves.size}")
                 TextButton({ move(1) }, Modifier.testTag("workout_next"), enabled = w.moves.size > 1) { Text("›") }
             }
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            V3Glyph(com.personallife.app.R.drawable.v3_lift, modifier = Modifier.size(32.dp))
             Text(m.name, style = MaterialTheme.typography.headlineSmall)
             Text("$amount ${if (timed) "detik" else "repetisi"} · " +
                 if ((m.weightKg ?: 0.0) == 0.0) "Berat badan sendiri" else "${m.weightKg} kg")
-            Text("$done / ${m.sets} set selesai", style = MaterialTheme.typography.labelLarge)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
+                repeat(m.sets) { n ->
+                    Text("Set ${n+1}" + if (n < done) " ✓" else "", Modifier.background(
+                        if (n == done) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                        MaterialTheme.shapes.medium).padding(Spacing.unit), style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            }
         }
         if (pending != null) {
             Text("Istirahat setelah ${w.moves[pending.move].name}", style = MaterialTheme.typography.titleMedium)
@@ -131,5 +154,8 @@ internal fun TrainingSheet(w: Training, model: TrainingViewModel, close: () -> U
             }
         }
         TextButton(close) { Text("Simpan dan keluar") }
+                }
+            }
+        }
     }
 }

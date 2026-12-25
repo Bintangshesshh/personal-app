@@ -31,7 +31,7 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK;
     }
 }
 
-enum class MaterialMode { TINTED, SOLID;
+enum class MaterialMode { TINTED, SOLID, CLEAR;
     companion object { fun fromStored(value: String?) = entries.find { it.name == value } ?: TINTED }
 }
 

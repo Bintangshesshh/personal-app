@@ -234,7 +234,11 @@ private fun WorkoutEditor(existing: WorkoutWithExercises?, latest: WorkoutWithEx
     LifeSheet(close) {
         Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.margin).verticalScroll(rememberScrollState()).semantics { testTagsAsResourceId = true },
             verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-            Text(if (custom) "Mulai latihan" else if (existing == null) "Catat latihan" else "Ubah latihan", style = MaterialTheme.typography.titleLarge)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (custom) "Mulai latihan" else if (existing == null) "Catat latihan" else "Ubah latihan",
+                    Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                SheetClose(close)
+            }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (!custom) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
@@ -257,9 +261,13 @@ private fun WorkoutEditor(existing: WorkoutWithExercises?, latest: WorkoutWithEx
                         Text("Gerakan ${index + 1}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                         if (moves.size > 1) RoundIconButton(Symbol.DELETE, "Hapus gerakan", TestTags.workoutRemoveMove(index)) { moves = moves.filterIndexed { i, _ -> i != index } }
                     }
-                    OutlinedTextField(draft.name, { change(index, draft.copy(name = it.take(55))) }, Modifier.fillMaxWidth().testTag(TestTags.workoutExercise(index)),
-                        singleLine = true, label = { Text("Nama gerakan") })
-                    SegmentedControl(ExerciseType.entries.map { Segment(it.label, TestTags.workoutMoveType(index, it.ordinal)) }, draft.type.ordinal, TestTags.workoutMoveTypeGroup(index)) {
+                    FormInput("Nama gerakan", TestTags.workoutExercise(index), draft.name, "Misalnya Squat") {
+                        change(index, draft.copy(name = it.take(55)))
+                    }
+                    Spacer(Modifier.height(Spacing.unit))
+                    SegmentedControl(ExerciseType.entries.map {
+                        Segment(it.label, TestTags.workoutMoveType(index, it.ordinal), alias = "moveType_${index}_${it.ordinal}")
+                    }, draft.type.ordinal, TestTags.workoutMoveTypeGroup(index)) {
                         change(index, draft.copy(type = ExerciseType.entries[it], value = if (it == 0) "10" else "30"))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {

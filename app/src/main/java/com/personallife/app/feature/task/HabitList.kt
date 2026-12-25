@@ -86,20 +86,15 @@ private fun HabitForm(h: Habit, model: PillarViewModel, close: () -> Unit) {
     var target by rememberSaveable { mutableStateOf(h.target.toString()) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     FormSheet(if (h.id == 0L) "Habit baru" else "Edit habit", close) {
-        OutlinedTextField(name, { name = it.take(60) }, Modifier.fillMaxWidth().testTag("habit_name"),
-            label = { Text("Nama habit") }, singleLine = true)
-        Text("Terhubung dengan")
-        Row(Modifier.horizontalScroll(rememberScrollState()).testTag("habit_link")) {
-            (listOf(Pillar.NONE) + Pillar.entries.dropLast(1)).forEach { p ->
-                LifeChip(if (p == Pillar.NONE) "Centang manual" else p.label, p == pillar, "habit_link_${p.ordinal}") {
-                    pillar = p
-                    target = when (p) {
-                        h.pillar -> h.target.toString()
-                        Pillar.BACA -> "15"
-                        Pillar.OLAHRAGA -> "10"
-                        else -> "30"
-                    }
-                }
+        FormInput("Nama habit", "habit_name", name, "Misalnya Latihan mengetik") { name = it.take(60) }
+        val links = listOf(Pillar.NONE) + Pillar.entries.dropLast(1)
+        Choice("Terhubung dengan", "habit_link", links.map { if (it == Pillar.NONE) "Centang manual" else it.label }, links.indexOf(pillar)) { index ->
+            pillar = links[index]
+            target = when (pillar) {
+                h.pillar -> h.target.toString()
+                Pillar.BACA -> "15"
+                Pillar.OLAHRAGA -> "10"
+                else -> "30"
             }
         }
         if (pillar != Pillar.NONE) NumberInput("Target otomatis (${pillarUnit(pillar)})", "habit_target", target, 4) { target = it }
