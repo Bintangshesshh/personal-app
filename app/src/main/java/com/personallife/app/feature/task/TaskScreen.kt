@@ -241,6 +241,9 @@ fun TaskScreen(state: TaskUiState, send: (TaskEvent) -> Unit,
                     item {
                         AppCard {
                             val filtered = state.search.isNotBlank() || state.category != null || state.priority != null || state.mitOnly
+                            Box(Modifier.align(Alignment.CenterHorizontally).padding(top = Spacing.gap)) {
+                                SymbolIcon(Symbol.CHECK_CIRCLE, size = Spacing.circle)
+                            }
                             EmptyState(
                                 if (filtered) "Tidak ada hasil" else when (state.group) {
                                     TaskGroup.TODAY -> "Tidak ada tugas hari ini"
@@ -248,6 +251,8 @@ fun TaskScreen(state: TaskUiState, send: (TaskEvent) -> Unit,
                                     TaskGroup.COMPLETED -> "Belum ada tugas selesai"
                                 }, TestTags.task("empty"),
                             )
+                            if (!filtered && state.group == TaskGroup.TODAY) Text("Tambahkan tugas jika ada rencana baru.",
+                                Modifier.align(Alignment.CenterHorizontally), style = MaterialTheme.typography.bodySmall)
                             TextButton(
                                 onClick = {
                                     if (filtered) {
@@ -258,7 +263,7 @@ fun TaskScreen(state: TaskUiState, send: (TaskEvent) -> Unit,
                                     } else add()
                                 },
                                 modifier = Modifier.align(Alignment.CenterHorizontally).testTag(TestTags.task("empty_action")),
-                            ) { Text(if (filtered) "Hapus filter" else if (state.group == TaskGroup.COMPLETED) "Lihat hari ini" else "Tambah tugas") }
+                            ) { Text(if (filtered) "Hapus filter" else if (state.group == TaskGroup.COMPLETED) "Lihat hari ini" else "Tambah tugas", Modifier.testTag("newtask")) }
                         }
                     }
                 }

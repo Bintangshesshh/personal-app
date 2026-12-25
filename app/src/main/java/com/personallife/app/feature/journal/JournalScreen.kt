@@ -47,8 +47,16 @@ private val noteDate = DateTimeFormatter.ofPattern("d MMM", Locale.forLanguageTa
 internal fun dateLabel(updatedAt: Long) =
     Instant.ofEpochMilli(updatedAt).atZone(ZoneId.systemDefault()).toLocalDate().format(noteDate)
 
+private fun highlighted(value: String, query: String, color: androidx.compose.ui.graphics.Color) =
+    androidx.compose.ui.text.buildAnnotatedString {
+        append(value)
+        if (query.isNotBlank()) Regex(Regex.escape(query.trim()), RegexOption.IGNORE_CASE).findAll(value).forEach {
+            addStyle(androidx.compose.ui.text.SpanStyle(background = color), it.range.first, it.range.last + 1)
+        }
+    }
+
 @Composable
-private fun NoteCard(note: Note, tagName: String?, attachment: Attachment?, store: PhotoStore, open: () -> Unit) {
+private fun NoteCard(query: String, note: Note, tagName: String?, attachment: Attachment?, store: PhotoStore, open: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     AppCard(testTag = TestTags.journalRow(note.id), onClick = open, padding = PaddingValues(Spacing.margin)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
@@ -58,10 +66,10 @@ private fun NoteCard(note: Note, tagName: String?, attachment: Attachment?, stor
                         SymbolIcon(Symbol.PUSH_PIN, description = "Disematkan", filled = true, size = Spacing.iconSmall)
                         Spacer(Modifier.width(Spacing.half))
                     }
-                    Text(note.title.ifBlank { "Tanpa judul" }, Modifier.weight(1f), maxLines = 2,
+                    Text(highlighted(note.title.ifBlank { "Tanpa judul" }, query, colors.primaryContainer), Modifier.weight(1f), maxLines = 2,
                         overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
                 }
-                Text(notePreview(note).ifBlank { "Catatan kosong" }, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                Text(highlighted(notePreview(note).ifBlank { "Catatan kosong" }, query, colors.primaryContainer), maxLines = 2, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
                     tagName?.let { name ->
@@ -133,22 +141,34 @@ fun JournalScreen(pillars: com.personallife.app.feature.focus.PillarViewModel, t
     LargeTitleScaffold(Tab.JOURNAL.label, TestTags.screen(Tab.JOURNAL), action = {
         RoundIconButton(Symbol.EDIT_SQUARE, "Catatan baru", TestTags.JOURNAL_NEW, primary = true) { templates = true }
     }) {
-        SearchField(state.query, { model.onEvent(JournalEvent.Search(it)) }) { selected = state.filter; showFilter = true }
+        var text by remember(model) { mutableStateOf(model.searchText) }
+        SearchField(text, { text = it.take(100); model.onEvent(JournalEvent.Search(text)) }) { selected = state.filter; showFilter = true }
         TagChips(state.tags, state.filter) { model.onEvent(JournalEvent.Filter(it)) }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(Modifier.fillMaxSize().testTag(TestTags.JOURNAL_LIST), verticalArrangement = Arrangement.spacedBy(Spacing.gap),
                 contentPadding = PaddingValues(bottom = Spacing.action + Spacing.margin)) {
                 if (state.query.isBlank() && state.filter == null) item { ReadingTracker(pillars, timer) }
                 if (state.notes.isEmpty()) item {
-                    AppCard { EmptyState(if (state.query.isBlank() && state.filter == null) "Belum ada catatan" else "Catatan tidak ditemukan", TestTags.JOURNAL_EMPTY) }
+                    AppCard(padding = PaddingValues(Spacing.margin)) {
+                        val empty = state.query.isBlank() && state.filter == null
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                            SymbolIcon(Symbol.AUTO_STORIES, size = Spacing.circle)
+                            EmptyState(if (empty) "Belum ada catatan" else "Catatan tidak ditemukan", TestTags.JOURNAL_EMPTY)
+                            if (empty) {
+                                Text("Simpan cerita pertama hari ini.", style = MaterialTheme.typography.bodySmall)
+                                TextButton({ templates = true }, Modifier.testTag("journal_create_empty")) { Text("Tulis catatan") }
+                            }
+                        }
+                    }
                 }
+                if (state.query.isNotBlank() && state.notes.isNotEmpty()) item { Text("Hasil pencarian", style = MaterialTheme.typography.titleLarge) }
                 if (pinned.isNotEmpty()) {
-                    item { Text("Disematkan", Modifier.testTag(TestTags.JOURNAL_PINNED), style = MaterialTheme.typography.titleLarge) }
-                    items(pinned, key = { it.id }) { note -> NoteCard(note, names[note.tagId], state.previews[note.id], model.photos) { openNote(note.id) } }
+                    if (state.query.isBlank()) item { Text("Disematkan", Modifier.testTag(TestTags.JOURNAL_PINNED), style = MaterialTheme.typography.titleLarge) }
+                    items(pinned, key = { it.id }) { note -> NoteCard(state.query, note, names[note.tagId], state.previews[note.id], model.photos) { openNote(note.id) } }
                 }
                 if (recent.isNotEmpty()) {
-                    item { Text("Terbaru", style = MaterialTheme.typography.titleLarge) }
-                    items(recent, key = { it.id }) { note -> NoteCard(note, names[note.tagId], state.previews[note.id], model.photos) { openNote(note.id) } }
+                    if (state.query.isBlank()) item { Text("Terbaru", style = MaterialTheme.typography.titleLarge) }
+                    items(recent, key = { it.id }) { note -> NoteCard(state.query, note, names[note.tagId], state.previews[note.id], model.photos) { openNote(note.id) } }
                 }
             }
         }

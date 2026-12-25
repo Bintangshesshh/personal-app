@@ -18,3 +18,7 @@ Basis PR #20, main 37c4fe0 beserta merge polish. Pemeriksaan awal menemukan 13/4
 ## Overlay besar
 
 Streak dari Home dan Habit memakai kalender Senin–Minggu dan rekor tiap habit. You membuka rapor, App Drawer, dan Bank Insight. Perbandingan lima tangkapan menunjukkan perbedaan isi akibat aplikasi emulator serta total menit yang juga memasukkan Baca sesuai aturan aplikasi. Build dan unit lulus, 25 tes instrumentasi, 00_smoke dan 36_insight lulus.
+
+## Layar dan state
+
+Tangkapan Home, Jurnal, Task dan Fitness diperiksa bersama rujukan. Verifikasi ulang daftar kosong dengan seed terpisah, input cepat, hasil pencarian beserta sorotan, dan Home gelap 1,3. Lacak rute memakai LocationManager dan layanan foreground dengan aksi Berhenti. Build dan unit lulus, 25 tes instrumentasi, 00_smoke dan 40_nutrition_water lulus. Uji HyperOS tetap needs-device-check.

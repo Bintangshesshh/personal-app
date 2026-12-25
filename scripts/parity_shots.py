@@ -18,7 +18,7 @@ routes = {
                "tab_you you_apps drawer_focus_toggle app_search :YouTube drawer_app_.* 4"],
     "overlays": ["daily_streak 8", "tab_task task_habits habit_streak 26",
                  "tab_you 35 you_apps 36", "tab_you you_bank_insight 37"],
-    "screens": ["1 home_focus_toggle 2", "> 5 home_task_add 6", "tab_journal 9 journal_search :Kotlin 11",
+    "screens": ["1 home_focus_toggle 2", "> 5 home_task_input :Latihan 6", "tab_journal 9 journal_search :pencarian 11",
                 "tab_task 18 task_tab_upcoming 19 task_tab_done 20 task_habits 25",
                 "tab_fitness 27 fitness_steps 30 32", "! > 7 tab_journal 13 tab_task 24"],
     "settings": ["tab_you you_settings 40 go_look 41", "tab_you you_settings go_permissions 42",
@@ -64,8 +64,8 @@ failures = []
 def seed(empty=False):
     if b"Success" not in shell("pm","clear",pkg):
         raise RuntimeError("Install the -Pshots build")
-    if not empty and b"result=42" not in shell("am","broadcast","--include-stopped-packages","-n",
-            pkg+"/com.personallife.app.DemoSeeder","--es","theme","DARK" if group=="large" else "LIGHT"):
+    if b"result=42" not in shell("am","broadcast","--include-stopped-packages","-n",
+            pkg+"/com.personallife.app.DemoSeeder","--ez","emptyLists",str(empty).lower(),"--es","theme","DARK" if group=="large" else "LIGHT"):
         raise RuntimeError("Seeder")
     if int(shell("getprop","ro.build.version.sdk")) >= 33:
         shell("pm","grant",pkg,"android.permission.POST_NOTIFICATIONS")
@@ -91,7 +91,8 @@ try:
                 elif action == ">":
                     scroll()
                 elif action.startswith(":"):
-                    shell("input","text",action[1:])
+                    for letter in action[1:]:
+                        shell("input","text",letter)
                     shell("input","keyevent","KEYCODE_BACK")
                 elif action!="!":
                     tap(action)

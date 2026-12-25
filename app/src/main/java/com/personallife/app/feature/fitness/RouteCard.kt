@@ -35,17 +35,19 @@ internal fun RouteCard(model: StepsViewModel, today: Long) {
         Row(Modifier.horizontalScroll(rememberScrollState())) {
             for (ago in 6 downTo 0) {
                 val d = today-ago
-                LifeChip(if (ago == 0) "Hari ini" else "${dayName(d)} ${LocalDate.ofEpochDay(d).dayOfMonth}",
-                    d == day, "fitness_route_day_${6-ago}") { model.routeDay(ago) }
+                Box(Modifier.testTag("fitness_day_${6-ago}")) {
+                    LifeChip(if (ago == 0) "Hari ini" else "${dayName(d)} ${LocalDate.ofEpochDay(d).dayOfMonth}",
+                        d == day, "fitness_route_day_${6-ago}") { model.routeDay(ago) }
+                }
             }
         }
         RouteTrace(points, false)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Lacak rute", style = MaterialTheme.typography.titleMedium)
-                Text("Perekaman menunggu verifikasi lokasi latar belakang di Xiaomi.", style = MaterialTheme.typography.bodySmall)
+                Text("Simpan riwayat lokasi di perangkat.", style = MaterialTheme.typography.bodySmall)
             }
-            Switch(false, null, Modifier.testTag("fitness_route_toggle"), enabled = false)
+            RouteToggle()
         }
     }
     if (detail) FormSheet("Rute · ${shortDate(day)}", { detail = false }) {

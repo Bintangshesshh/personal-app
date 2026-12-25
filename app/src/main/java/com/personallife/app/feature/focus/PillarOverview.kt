@@ -54,7 +54,7 @@ fun PillarOverview(state: PillarUiState, onPillar: (Pillar) -> Unit, read: () ->
                             },
                             centerSymbol = icon,
                         )
-                        Text(pillar.label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall)
+                        Text(pillar.label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         Text("$value/$target", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }

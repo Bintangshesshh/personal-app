@@ -59,13 +59,14 @@ fun HomeScreen(
         if (!state.expanded) input = ""
     }
     val colors = MaterialTheme.colorScheme
+    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.2f
     Column(Modifier.fillMaxSize().padding(horizontal = Spacing.margin).padding(top = 24.dp),
         verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(bottom = Spacing.half), verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
                 Text("Halo, ${dashboard.profile.name}", Modifier.testTag(TestTags.screen(Tab.HOME)),
-                    style = MaterialTheme.typography.headlineLarge, maxLines = 2)
-                Text(LocalDate.ofEpochDay(state.today).format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag("id-ID"))),
+                    style = if (large) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge, maxLines = 2)
+                Text(LocalDate.ofEpochDay(state.today).format(DateTimeFormatter.ofPattern(if (large) "EEE, d MMM yyyy" else "EEEE, d MMMM yyyy", Locale.forLanguageTag("id-ID"))),
                     style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
             StreakBadge(pillars.streak) { streakOpen = true }

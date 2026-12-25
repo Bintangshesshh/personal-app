@@ -28,7 +28,13 @@ class DemoSeeder : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 settings.setTheme(ThemeMode.valueOf(requireNotNull(intent.getStringExtra("theme"))))
-                room.withTransaction { seed(context) }
+                room.withTransaction {
+                    seed(context)
+                    if (intent.getBooleanExtra("emptyLists", false)) {
+                        room.openHelper.writableDatabase.execSQL("DELETE FROM tasks")
+                        room.openHelper.writableDatabase.execSQL("DELETE FROM notes")
+                    }
+                }
                 pending.resultCode = 42
             } catch (e: Exception) {
                 Log.e("DemoSeeder", "Seed failed", e)
@@ -121,6 +127,10 @@ class DemoSeeder : BroadcastReceiver() {
         meal(3, Math.floorMod(minute-240, 1440), "Roti telur")
         meal(4, Math.floorMod(minute-120, 1440), "Soto ayam")
         add("steps_daily", day, 6820, 5100.0, "PHONE_SENSOR", at(0, 0))
+        listOf("Dina Putri", "Raka Pratama", "Nadia Utami", "Adi Wijaya").forEachIndexed { i, name ->
+            add("favorite_contacts", i + 1, name, if (i % 2 == 0) "WHATSAPP" else "TELEGRAM",
+                if (i % 2 == 0) "0000000000$i" else "demo_personal_life_$i")
+        }
         listOf("Editor","PDF","Anki","Catatan","Browser","Kamus","WhatsApp","Telegram",
             "YouTube","Game","Spotify","Kamera","Jam","Kalender").forEachIndexed { i, name ->
             val category = when (i) {
