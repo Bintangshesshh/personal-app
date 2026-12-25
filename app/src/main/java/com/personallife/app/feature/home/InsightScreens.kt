@@ -130,17 +130,21 @@ fun BankInsightScreen(model: HomeViewModel, back: () -> Unit) {
         (category == null || insight.category == category) && (!favorites || row?.favorite == true) &&
             (!savedOnly || row?.savedNoteId != null) && (insight.title + " " + insight.body).contains(query.trim(), ignoreCase = true)
     }
-    LargeTitleScaffold("Bank Insight", TestTags.BANK_SCREEN, action = {
-        RoundIconButton(Symbol.ARROW_BACK, "Kembali", TestTags.BANK_BACK, onClick = back)
+    ParityPage("Bank Insight", back, TestTags.BANK_SCREEN, legacyBack = TestTags.BANK_BACK, action = {
+        Box(Modifier.testTag("bank_new")) {
+            RoundIconButton(Symbol.ADD, "Tambah insight", "bank_add", primary = true) { adding = true }
+        }
     }) {
         OutlinedTextField(query, { query = it.take(150) }, Modifier.fillMaxWidth().testTag(TestTags.BANK_SEARCH),
-            label = { Text("Cari insight") }, singleLine = true)
+            placeholder = { Text("Cari insight") }, leadingIcon = { SymbolIcon(Symbol.SEARCH) },
+            trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }, Modifier.testTag("bank_clear")) {
+                SymbolIcon(Symbol.CLOSE, description = "Hapus pencarian")
+            } }, shape = androidx.compose.foundation.shape.CircleShape, singleLine = true)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
             LifeChip("Semua", category == null, "bankcat_0") { category = null }
             InsightCategory.entries.forEachIndexed { index, item -> LifeChip(item.label, category == item, "bankcat_${index + 1}") { category = item } }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
-            LifeChip("+ Insight", false, "bank_new") { adding = true }
             LifeChip("Favorit", favorites, TestTags.BANK_FAVORITES) { favorites = !favorites }
             LifeChip("Tersimpan", savedOnly, TestTags.BANK_SAVED) { savedOnly = !savedOnly }
         }

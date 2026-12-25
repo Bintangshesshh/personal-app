@@ -32,14 +32,35 @@ internal fun dayName(day: Long) = LocalDate.ofEpochDay(day).format(weekday).take
 fun StreakDetail(s: PillarUiState, days: Set<Long> = s.earned, title: String = "Streak", close: () -> Unit) {
     val stats = streak(days, s.today)
     var selected by rememberSaveable(s.today) { mutableStateOf(s.today) }
-    FormSheet(title, close) {
-        Text("Saat ini ${stats.current} hari · Rekor ${stats.longest} hari", style = MaterialTheme.typography.titleMedium)
-        Text("30 hari terakhir")
-        (s.today-29..s.today).toList().chunked(6).forEach { week ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
-                week.forEach { d ->
-                    Surface(onClick = { selected = d }, modifier = Modifier.weight(1f).height(Spacing.touch)
-                        .testTag("streak_day_${LocalDate.ofEpochDay(d)}"), shape = MaterialTheme.shapes.medium,
+    FormSheet(if (title == "Streak") "Streak harian" else title, close) {
+        AppCard(hero = true, padding = PaddingValues(Spacing.gap)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${stats.current} hari", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                Text("Rekor sepanjang waktu · ${stats.longest} hari", style = MaterialTheme.typography.labelSmall)
+            }
+            Text(if (s.today in days) "Sudah aman hari ini" else "Belum tercapai hari ini")
+        }
+        val start = s.today - 29
+        Row {
+            Text("30 hari terakhir", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text("${shortDate(start)} – ${shortDate(s.today)}", style = MaterialTheme.typography.bodySmall)
+        }
+        val first = start - LocalDate.ofEpochDay(start).dayOfWeek.value + 1
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+            Row {
+                repeat(7) {
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        Text(dayName(first + it), style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+            repeat(((s.today - first) / 7).toInt() + 1) { week ->
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+                    repeat(7) { i ->
+                        val d = first + week * 7 + i
+                        if (d !in start..s.today) Spacer(Modifier.weight(1f)) else
+                        Surface(onClick = { selected = d }, modifier = Modifier.weight(1f).height(Spacing.touch)
+                        .testTag("streak_day_${d - start}"), shape = MaterialTheme.shapes.medium,
                         color = if (d in days) lifePalette.action else MaterialTheme.colorScheme.surfaceVariant,
                         contentColor = if (d in days) lifePalette.onAction else MaterialTheme.colorScheme.onSurfaceVariant,
                         border = if (selected == d) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface) else null) {
@@ -48,10 +69,29 @@ fun StreakDetail(s: PillarUiState, days: Set<Long> = s.earned, title: String = "
                 }
             }
         }
-        Text("${dayName(selected)}, ${shortDate(selected)} · " + if (selected in days) "Tercapai" else "Belum tercapai")
-        val values = s.history[selected] ?: PillarValues()
-        Text("${values.academicSeconds/60} mnt Akademik · ${values.codingSeconds/60} mnt Coding · ${values.pages} hal · ${values.workoutSets} set")
-        s.habits.filter { selected in s.checked[it.id].orEmpty() }.forEach { Text("✓ ${it.name}") }
+        }
+        AppCard(padding = PaddingValues(Spacing.gap)) {
+            Text(LocalDate.ofEpochDay(selected).format(fullDate), style = MaterialTheme.typography.titleMedium)
+            val v = s.history[selected] ?: PillarValues()
+            s.habits.filter { selected in s.checked[it.id].orEmpty() }.forEach { Text("✓ Habit · ${it.name}") }
+            if (v == PillarValues() && selected !in days) Text("Belum tercapai")
+            if (v != PillarValues()) Text("${v.academicSeconds/60} mnt Akademik · ${v.codingSeconds/60} mnt Coding · ${v.pages} hal · ${v.workoutSets} set")
+        }
+        if (s.habits.isNotEmpty()) {
+            Text("Streak per habit", style = MaterialTheme.typography.titleMedium)
+            AppCard(padding = PaddingValues(Spacing.gap)) {
+                s.habits.forEach { habit ->
+                    val count = streak(s.checked[habit.id].orEmpty(), s.today)
+                    Row(Modifier.fillMaxWidth().padding(vertical = Spacing.half), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(habit.name)
+                            Text("Rekor ${count.longest} hari", style = MaterialTheme.typography.bodySmall)
+                        }
+                        Text("${count.current} hari")
+                    }
+                }
+            }
+        }
         LifeCta("Tutup", "streak_close", onClick = close)
     }
 }

@@ -14,3 +14,7 @@ Basis PR #20, main 37c4fe0 beserta merge polish. Pemeriksaan awal menemukan 13/4
 ## Form dan sheet
 
 18 state ditinjau berdampingan lewat scripts/shots.ps1 -Group forms dan extras. Profil kini terpisah, Edit dari App Drawer, jeda Hiburan menampilkan target dan tombol yang ditahan lima detik. Tangkapan sesi baru memakai workout_new, bukan pencatatan manual. Ikon mengikuti aplikasi terpasang. ID Choice dan Segment dibaca ulang setelah koreksi parser. Build dan unit lulus, 25 tes instrumentasi serta 00_smoke dan 48_parity_forms lulus.
+
+## Overlay besar
+
+Streak dari Home dan Habit memakai kalender Senin–Minggu dan rekor tiap habit. You membuka rapor, App Drawer, dan Bank Insight. Perbandingan lima tangkapan menunjukkan perbedaan isi akibat aplikasi emulator serta total menit yang juga memasukkan Baca sesuai aturan aplikasi. Build dan unit lulus, 25 tes instrumentasi, 00_smoke dan 36_insight lulus.
