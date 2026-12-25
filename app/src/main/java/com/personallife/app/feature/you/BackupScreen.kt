@@ -70,28 +70,77 @@ fun BackupScreen(model: YouViewModel, back: () -> Unit) {
             finally { busy = false }
         }
     }
-    LargeTitleScaffold("Backup dan pemulihan", TestTags.YOU_BACKUP_SCREEN, action = {
-        IconButton(onClick = back, modifier = Modifier.testTag(TestTags.YOU_BACK)) { SymbolIcon(Symbol.ARROW_BACK, description = "Kembali") }
-    }) {
+    val file = remember(context) { android.util.AtomicFile(java.io.File(context.noBackupFilesDir, "personal-life.json")) }
+    var saved by remember { mutableLongStateOf(file.baseFile.lastModified()) }
+    fun localBackup(restore: Boolean) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                if (restore) {
+                    val pair = withContext(Dispatchers.IO) {
+                        val json = file.readFully().toString(Charsets.UTF_8)
+                        val root = JSONObject(json)
+                        val schema = root.getInt("schemaVersion")
+                        require(root.getInt("format") == 1 && schema in 3..com.personallife.app.core.data.BACKUP_VERSION &&
+                            root.getInt("schema") == schema)
+                        json to schema
+                    }
+                    pending = pair
+                } else {
+                    saved = withContext(Dispatchers.IO) {
+                        val data = model.exportBackup().toByteArray(Charsets.UTF_8)
+                        require(data.size <= MAX_BACKUP_BYTES)
+                        val output = file.startWrite()
+                        try {
+                            output.write(data)
+                            file.finishWrite(output)
+                        } catch (failure: Throwable) {
+                            file.failWrite(output)
+                            throw failure
+                        }
+                        file.baseFile.lastModified()
+                    }
+                    error = "Backup lokal tersimpan."
+                }
+            } catch (_: Exception) { error = "Backup lokal gagal. Periksa data dan ruang penyimpanan." }
+            finally { busy = false }
+        }
+    }
+    ParityPage("Backup dan Restore", back, TestTags.YOU_BACKUP_SCREEN) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+            AppCard(hero = true, tinted = true, padding = PaddingValues(Spacing.margin)) {
+                SymbolIcon(Symbol.CLOUD_DONE)
+                Text(if (saved == 0L) "Belum ada salinan" else "Salinan · ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(saved))}",
+                    Modifier.testTag(TestTags.YOU_BACKUP_STATUS), style = MaterialTheme.typography.titleLarge)
+                Text("Satu cadangan di perangkat ini. Salinan ikut hilang jika aplikasi dihapus.", style = MaterialTheme.typography.bodySmall)
+            }
+            LifeCta("Buat backup", "backup_create", enabled = !busy) { localBackup(false) }
+            LifeCta("Restore data", "backup_restore", enabled = !busy && saved > 0) { localBackup(true) }
+            Text("Pindahkan data", style = MaterialTheme.typography.titleLarge)
+            Text("Berkas JSON berisi jurnal dan aktivitas pribadi. Simpan di tempat yang aman.", style = MaterialTheme.typography.bodyMedium)
             AppCard {
-                Column(Modifier.fillMaxWidth().padding(Spacing.gap), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-                    Text("Simpan data lokal", style = MaterialTheme.typography.titleLarge)
-                    Text("File JSON berisi jurnal, tugas, fokus, nutrisi, workout, langkah, pintasan, kontak, lampiran foto, dan pengaturan.")
-                    Text("Simpan file di tempat aman. Data aplikasi tetap offline.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(onClick = { saveLauncher.launch("personal-life-${LocalDate.now()}.json") }, Modifier.fillMaxWidth().testTag(TestTags.YOU_BACKUP_EXPORT), enabled = !busy) {
-                        Text(if (busy) "Memproses…" else "Ekspor JSON")
+                Box(Modifier.testTag(TestTags.YOU_BACKUP_EXPORT)) {
+                    TextButton({ saveLauncher.launch("personal-life-${LocalDate.now()}.json") },
+                        Modifier.fillMaxWidth().testTag("backup_export"), enabled = !busy) {
+                        SymbolIcon(Symbol.DOWNLOAD)
+                            Spacer(Modifier.width(Spacing.half))
+                            Text("Ekspor JSON", Modifier.weight(1f)); SymbolIcon(Symbol.CHEVRON_RIGHT)
+                    }
+                }
+                HorizontalDivider()
+                Box(Modifier.testTag(TestTags.YOU_BACKUP_IMPORT)) {
+                    Box(Modifier.testTag("backup_file")) {
+                        TextButton({ openLauncher.launch(arrayOf("application/json", "text/*")) },
+                            Modifier.fillMaxWidth().testTag("backup_import"), enabled = !busy) {
+                            SymbolIcon(Symbol.UPLOAD)
+                            Spacer(Modifier.width(Spacing.half))
+                            Text("Impor JSON", Modifier.weight(1f)); SymbolIcon(Symbol.CHEVRON_RIGHT)
+                        }
                     }
                 }
             }
-            AppCard {
-                Column(Modifier.fillMaxWidth().padding(Spacing.gap), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-                    Text("Pulihkan backup", style = MaterialTheme.typography.titleLarge)
-                    Text("Pemulihan mengganti data lokal saat ini. Pastikan memilih file JSON dari Personal Life.")
-                    OutlinedButton(onClick = { openLauncher.launch(arrayOf("application/json", "text/*")) }, Modifier.fillMaxWidth().testTag(TestTags.YOU_BACKUP_IMPORT), enabled = !busy) { Text("Pilih file JSON") }
-                }
-            }
-            Text("Backup terakhir: ${stateBackupLabel(state)}", Modifier.testTag(TestTags.YOU_BACKUP_STATUS), style = MaterialTheme.typography.bodySmall)
+            Text("Ekspor terakhir · ${stateBackupLabel(state)}", style = MaterialTheme.typography.bodySmall)
         }
     }
     pending?.let { (json, schema) -> AlertDialog(
@@ -110,7 +159,10 @@ fun BackupScreen(model: YouViewModel, back: () -> Unit) {
         }, modifier = Modifier.testTag(TestTags.YOU_BACKUP_CONFIRM)) { Text("Pulihkan") } },
         dismissButton = { TextButton(onClick = { pending = null }, modifier = Modifier.testTag(TestTags.YOU_BACKUP_CANCEL)) { Text("Batal") } },
     ) }
-    error?.let { message -> AlertDialog(onDismissRequest = { error = null }, title = { Text("Backup") }, text = { Text(message) }, confirmButton = { TextButton({ error = null }) { Text("Tutup") } }) }
+    error?.let { message -> LaunchedEffect(message) {
+        android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_LONG).show()
+        error = null
+    } }
 }
 
 private fun stateBackupLabel(state: YouAppsState): String = state.backup.lastSuccess?.let { "${java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate()}" } ?: "belum ada"

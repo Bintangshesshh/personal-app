@@ -19,6 +19,10 @@ Basis PR #20, main 37c4fe0 beserta merge polish. Pemeriksaan awal menemukan 13/4
 
 Streak dari Home dan Habit memakai kalender Senin–Minggu dan rekor tiap habit. You membuka rapor, App Drawer, dan Bank Insight. Perbandingan lima tangkapan menunjukkan perbedaan isi akibat aplikasi emulator serta total menit yang juga memasukkan Baca sesuai aturan aplikasi. Build dan unit lulus, 25 tes instrumentasi, 00_smoke dan 36_insight lulus.
 
+## Pengaturan, restore, launcher dan Chat
+
+Pengaturan terpisah menjadi Profil, Tampilan, Izin dan panduan Xiaomi. Shortcut Jernih merekam blur latar pada navigation bar pada API 31+, tanpa library eksternal. Launcher memakai HOME, DEFAULT, onNewIntent dan BackHandler di tab Home. Cadangan lokal punya tombol buat dan pulihkan melalui validasi skema, serta pintasan ekspor/impor SAF. App Drawer mendengarkan LauncherApps callback dan menandai package tak terpasang. Kontak Chat dapat diketuk untuk membuka tautan. Instrumentasi, 00_smoke dan 47_backup lulus setelah perubahan terakhir.
+
 ## Layar dan state
 
 Tangkapan Home, Jurnal, Task dan Fitness diperiksa bersama rujukan. Verifikasi ulang daftar kosong dengan seed terpisah, input cepat, hasil pencarian beserta sorotan, dan Home gelap 1,3. Lacak rute memakai LocationManager dan layanan foreground dengan aksi Berhenti. Build dan unit lulus, 25 tes instrumentasi, 00_smoke dan 40_nutrition_water lulus. Uji HyperOS tetap needs-device-check.

@@ -1,116 +1,258 @@
 package com.personallife.app.feature.you
 
+import android.Manifest
+import android.app.AlarmManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
-import androidx.compose.foundation.rememberScrollState
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.personallife.app.core.data.focus.PillarTargets
 import com.personallife.app.core.data.you.MaterialMode
 import com.personallife.app.core.data.you.ThemeMode
 import com.personallife.app.core.designsystem.*
+import com.personallife.app.core.ui.Tab
 import com.personallife.app.core.ui.TestTags
 
 @Composable
-fun SettingsScreen(model: YouViewModel, back: () -> Unit, openBackup: () -> Unit) {
-    val state by model.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    var name by rememberSaveable { mutableStateOf(state.profile.name) }
-    var academic by rememberSaveable { mutableStateOf(state.targets.academic.toString()) }
-    var coding by rememberSaveable { mutableStateOf(state.targets.coding.toString()) }
-    var reading by rememberSaveable { mutableStateOf(state.targets.reading.toString()) }
-    var workout by rememberSaveable { mutableStateOf(state.targets.workout.toString()) }
-    var water by rememberSaveable { mutableStateOf(state.waterTarget.toString()) }
-    LaunchedEffect(state.profile.name) { name = state.profile.name }
-    LaunchedEffect(state.targets, state.waterTarget) {
-        academic = state.targets.academic.toString(); coding = state.targets.coding.toString()
-        reading = state.targets.reading.toString(); workout = state.targets.workout.toString(); water = state.waterTarget.toString()
+private fun MenuItem(title: String, detail: String, icon: Symbol, tag: String, action: () -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).testTag(tag).clickable(onClick = action)
+        .padding(horizontal = Spacing.gap, vertical = Spacing.half), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+        Surface(shape = MaterialTheme.shapes.medium, color = lifePalette.action, contentColor = lifePalette.onAction) {
+            Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) { SymbolIcon(icon) }
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(detail, style = MaterialTheme.typography.bodySmall)
+        }
+        SymbolIcon(Symbol.CHEVRON_RIGHT)
     }
-    val values = listOf(academic, coding, reading, workout, water).map { it.toIntOrNull() }
-    val targetsValid = values.take(4).all { it != null && it in 1..9999 } && values.last()?.let { it in 1..99 } == true
-    LargeTitleScaffold("Pengaturan", TestTags.YOU_SETTINGS_SCREEN, action = {
-        IconButton(onClick = back, modifier = Modifier.testTag(TestTags.YOU_BACK)) { SymbolIcon(Symbol.ARROW_BACK, description = "Kembali") }
-    }) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-            AppCard {
-                Column(Modifier.fillMaxWidth().padding(Spacing.gap), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-                    Text("Profil", style = MaterialTheme.typography.titleLarge)
-                    OutlinedTextField(name, { name = it.take(40) }, Modifier.fillMaxWidth().testTag(TestTags.YOU_PROFILE_NAME), label = { Text("Nama") }, singleLine = true)
-                    TextButton(onClick = { model.saveProfile(name) }, modifier = Modifier.testTag(TestTags.YOU_PROFILE_SAVE), enabled = !state.busy && name.isNotBlank()) { Text("Simpan nama") }
+}
+
+@Composable
+fun SettingsScreen(model: YouViewModel, back: () -> Unit, openProfile: () -> Unit, openBackup: () -> Unit) {
+    val state by model.state.collectAsStateWithLifecycle()
+    var page by rememberSaveable { mutableStateOf("") }
+    val close = { page = "" }
+    BackHandler(page.isNotEmpty(), close)
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("launcher", Context.MODE_PRIVATE) }
+    var done by remember { mutableIntStateOf(prefs.getInt("done", 0)) }
+    val themes = listOf(ThemeMode.LIGHT, ThemeMode.DARK, ThemeMode.SYSTEM)
+    val materials = listOf(MaterialMode.CLEAR, MaterialMode.TINTED, MaterialMode.SOLID)
+    val theme = themes.indexOf(state.theme)
+    val glass = materials.indexOf(state.material)
+    val label = listOf("Terang", "Gelap", "Otomatis")[theme] + " · " + listOf("Jernih", "Default", "Tinted")[glass]
+    val count = "${Integer.bitCount(done)} dari 5 langkah selesai"
+    when (page) {
+        "permissions" -> PermissionsPage(model, close)
+        "look" -> ParityPage("Tampilan", close, "look_screen") {
+            var selected by rememberSaveable { mutableStateOf(Tab.YOU) }
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+                Box(Modifier.fillMaxWidth().testTag("look_preview")) {
+                    LookPreview(selected) { selected = it }
+                }
+                Text("Tema", style = MaterialTheme.typography.titleLarge)
+                SegmentedControl(listOf(
+                    Segment("Terang", "theme_light", alias = TestTags.youTheme(ThemeMode.LIGHT.ordinal)),
+                    Segment("Gelap", "theme_dark", alias = TestTags.youTheme(ThemeMode.DARK.ordinal)),
+                    Segment("Otomatis", "theme_auto", alias = TestTags.youTheme(ThemeMode.SYSTEM.ordinal))
+                ), theme, "look_theme") { model.setTheme(themes[it]) }
+                Text("Transparansi", style = MaterialTheme.typography.titleLarge)
+                SegmentedControl(listOf(
+                    Segment("Jernih", "glass_clear"),
+                    Segment("Default", "glass_default", alias = TestTags.youMaterial(0)),
+                    Segment("Tinted", "glass_solid", alias = TestTags.youMaterial(1))
+                ), glass, "look_material") { model.setMaterial(materials[it]) }
+                Text(if (Build.VERSION.SDK_INT >= 31) "Kaca dengan latar lembut agar label tetap terbaca."
+                    else "Perangkat ini memakai latar Tinted.", style = MaterialTheme.typography.bodySmall)
+                AppCard(padding = PaddingValues(Spacing.gap)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Contoh kontrol", style = MaterialTheme.typography.titleMedium)
+                            Text("Tampilan berubah seketika", style = MaterialTheme.typography.bodySmall)
+                        }
+                        SymbolIcon(Symbol.CHECK)
+                    }
                 }
             }
-            AppCard {
-                Column(Modifier.fillMaxWidth().padding(Spacing.gap), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-                    Text("Tampilan", style = MaterialTheme.typography.titleLarge)
-                    Text("Tema", style = MaterialTheme.typography.titleMedium)
-                    ThemeMode.entries.forEachIndexed { index, mode ->
-                        Row(Modifier.fillMaxWidth().clickable { model.setTheme(mode) }.testTag(TestTags.youTheme(index)), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(when (mode) { ThemeMode.SYSTEM -> "Ikuti perangkat"; ThemeMode.LIGHT -> "Terang"; ThemeMode.DARK -> "Gelap" })
-                            RadioButton(mode == state.theme, null)
+        }
+        "battery" -> ParityPage("Baterai Xiaomi", close, "battery_screen") {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+                AppCard(hero = true, tinted = true, padding = PaddingValues(Spacing.margin)) {
+                    Text("Launcher dan baterai Xiaomi", style = MaterialTheme.typography.titleLarge)
+                    Text(count)
+                    LinearProgressIndicator(progress = { Integer.bitCount(done) / 5f }, Modifier.fillMaxWidth())
+                }
+                AppCard {
+                    listOf("Set sebagai launcher default" to "Aplikasi default · Layar utama",
+                        "Periksa gestur layar penuh" to "Cek kompatibilitas MIUI atau HyperOS",
+                        "Autostart aktif" to "Izin mulai otomatis",
+                        "Penghemat baterai “Tanpa batasan”" to "Info aplikasi · Baterai",
+                        "Kunci aplikasi di Recents" to "Aplikasi terkini · Ikon kunci"
+                    ).forEachIndexed { i, (title, detail) ->
+                        val mask = 1 shl i
+                        val checked = done and mask != 0
+                        Row(Modifier.fillMaxWidth().testTag("battery_item_$i").clickable {
+                            done = done xor mask
+                            prefs.edit().putInt("done", done).apply()
+                        }.padding(Spacing.gap), verticalAlignment = Alignment.CenterVertically) {
+                            SymbolIcon(if (checked) Symbol.CHECK_CIRCLE else Symbol.RADIO_BUTTON_UNCHECKED)
+                            Column(Modifier.weight(1f).padding(start = Spacing.gap)) {
+                                Text(title, style = MaterialTheme.typography.titleMedium)
+                                Text(detail, style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
-                    Text("Material", style = MaterialTheme.typography.titleMedium)
-                    MaterialMode.entries.forEachIndexed { index, mode ->
-                        Row(Modifier.fillMaxWidth().clickable { model.setMaterial(mode) }.testTag(TestTags.youMaterial(index)), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(if (mode == MaterialMode.TINTED) "Tinted" else "Solid")
-                            RadioButton(mode == state.material, null)
+                }
+                Text("Untuk kembali, buka pengaturan layar utama dan pilih Peluncur sistem. Nama menu dapat berbeda pada tiap perangkat.")
+                LifeCta("Pengaturan layar utama", "battery_home") { context.openSettings(Settings.ACTION_HOME_SETTINGS) }
+                TextButton({ context.openSettings() }, Modifier.testTag(TestTags.YOU_PERMISSION_OPEN)) { Text("Info aplikasi") }
+            }
+        }
+        else -> ParityPage("Pengaturan", back, TestTags.YOU_SETTINGS_SCREEN) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+                Text("Pribadi", style = MaterialTheme.typography.titleLarge)
+                AppCard {
+                    MenuItem("Profil dan target", state.profile.name, Symbol.PERSON, "go_profile", openProfile)
+                    HorizontalDivider()
+                    MenuItem("Tampilan", label, Symbol.DARK_MODE, "go_look") { page = "look" }
+                    HorizontalDivider()
+                    MenuItem("Izin", "Lokasi, Health Connect, Notifikasi", Symbol.CHECK_CIRCLE, "go_permissions") { page = "permissions" }
+                }
+                Text("Mode Fokus", style = MaterialTheme.typography.titleLarge)
+                AppCard(padding = PaddingValues(Spacing.gap)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Ringan", style = MaterialTheme.typography.titleMedium)
+                            Text("Sembunyikan hiburan & jeda 5 dtk", style = MaterialTheme.typography.bodySmall)
                         }
+                        Switch(state.focusMode, model::setFocusMode, Modifier.testTag("settings_focus"))
                     }
+                    HorizontalDivider()
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Ketat · Android native", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        SymbolIcon(Symbol.LOCK, description = "Terkunci")
+                    }
+                    Text("Terkunci. Memerlukan izin Do Not Disturb untuk membisukan notifikasi saat Focus Timer berjalan.", style = MaterialTheme.typography.bodySmall)
                 }
-            }
-            AppCard {
-                Column(Modifier.fillMaxWidth().padding(Spacing.gap), verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
-                    Text("Target harian", style = MaterialTheme.typography.titleLarge)
-                    TargetField("Akademik · menit", academic, { academic = it }, TestTags.YOU_TARGET_ACADEMIC)
-                    TargetField("Coding · menit", coding, { coding = it }, TestTags.YOU_TARGET_CODING)
-                    TargetField("Baca · halaman", reading, { reading = it }, TestTags.YOU_TARGET_READING)
-                    TargetField("Olahraga · set", workout, { workout = it }, TestTags.YOU_TARGET_WORKOUT)
-                    TargetField("Air · gelas", water, { water = it }, TestTags.YOU_TARGET_WATER)
-                    Button(onClick = {
-                        val parsed = values.map { it!! }
-                        model.saveTargets(PillarTargets(parsed[0], parsed[1], parsed[2], parsed[3]), parsed[4])
-                    }, Modifier.fillMaxWidth().testTag(TestTags.YOU_TARGET_SAVE), enabled = !state.busy && targetsValid) { Text("Simpan target") }
-                }
-            }
-            OutlinedButton(onClick = openBackup, Modifier.fillMaxWidth().testTag(TestTags.YOU_BACKUP_OPEN)) { Text("Backup dan pemulihan") }
-            AppCard {
-                Column(Modifier.fillMaxWidth().padding(Spacing.gap), verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
-                    Text("Izin aplikasi", style = MaterialTheme.typography.titleLarge)
-                    Text("Kelola izin melalui pengaturan Android. Izin langkah dan Health Connect dapat berubah sesuai perangkat.", style = MaterialTheme.typography.bodyMedium)
-                    OutlinedButton(onClick = {
-                        runCatching {
-                            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
-                        }.recoverCatching {
-                            context.startActivity(Intent(Settings.ACTION_SETTINGS))
-                        }
-                    }, Modifier.testTag(TestTags.YOU_PERMISSION_OPEN)) { Text("Buka izin Android") }
-                }
-            }
-            AppCard {
-                Column(Modifier.fillMaxWidth().padding(Spacing.gap), verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
-                    Text("Panduan baterai Xiaomi", Modifier.testTag(TestTags.YOU_BATTERY_GUIDE), style = MaterialTheme.typography.titleLarge)
-                    Text("Untuk membantu pelacakan lokasi di latar belakang:")
-                    Text("1. Aktifkan Autostart untuk Personal Life.")
-                    Text("2. Pilih penghemat baterai ‘Tanpa batasan’.")
-                    Text("3. Kunci aplikasi di Recent apps.")
-                    Text("4. Untuk pelacakan rute, izinkan lokasi ‘Izinkan sepanjang waktu’.")
-                    Text("Label menu dapat berbeda menurut versi HyperOS/MIUI.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Perangkat dan data", style = MaterialTheme.typography.titleLarge)
+                AppCard {
+                    Box(Modifier.testTag(TestTags.YOU_BATTERY_GUIDE)) {
+                        MenuItem("Launcher dan baterai Xiaomi", count, Symbol.BATTERY_SAVER, "go_battery") { page = "battery" }
+                    }
+                    HorizontalDivider()
+                    Box(Modifier.testTag(TestTags.YOU_BACKUP_OPEN)) {
+                        MenuItem("Backup dan Restore", "Ekspor dan impor JSON", Symbol.CLOUD_DONE, "go_backup", openBackup)
+                    }
                 }
             }
         }
     }
 }
 
-@Composable
-private fun TargetField(label: String, value: String, onValue: (String) -> Unit, tag: String) {
-    OutlinedTextField(value, { onValue(it.filter(Char::isDigit).take(4)) }, Modifier.fillMaxWidth().testTag(tag), label = { Text(label) }, singleLine = true)
+private fun Context.openSettings(action: String = Settings.ACTION_APPLICATION_DETAILS_SETTINGS) {
+    val intent = Intent(action)
+    if (action != Settings.ACTION_HOME_SETTINGS) intent.data = Uri.parse("package:$packageName")
+    runCatching { startActivity(intent) }.onFailure {
+        Toast.makeText(this, "Buka pengaturan perangkat secara manual.", Toast.LENGTH_LONG).show()
+    }
 }
+
+@Composable
+private fun PermissionsPage(model: YouViewModel, back: () -> Unit) {
+    val context = LocalContext.current
+    var refresh by remember { mutableIntStateOf(0) }
+    var healthReady by remember { mutableStateOf(false) }
+    var enabled by remember { mutableStateOf(List(5) { false }) }
+    val activity = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { refresh++ }
+    val health = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { refresh++ }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        refresh++
+        onPauseOrDispose {}
+    }
+    LaunchedEffect(refresh) {
+        fun has(p: String) = context.checkSelfPermission(p) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        val healthState = runCatching { model.health.readiness() }.getOrNull()
+        healthReady = healthState?.availability == com.personallife.app.core.data.fitness.HealthAvailability.AVAILABLE
+        enabled = listOf(
+            has(Manifest.permission.ACCESS_FINE_LOCATION) || has(Manifest.permission.ACCESS_COARSE_LOCATION),
+            healthState?.stepsGranted == true && healthState.distanceGranted,
+            context.getSystemService(android.app.NotificationManager::class.java).areNotificationsEnabled(),
+            Build.VERSION.SDK_INT < 29 || has(Manifest.permission.ACTIVITY_RECOGNITION),
+            Build.VERSION.SDK_INT < 31 || context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+        )
+    }
+    val labels = listOf("Lokasi" to "Peta dan riwayat rute", "Health Connect" to "Langkah dari Mi Fitness",
+        "Notifikasi" to "Pengingat tugas", "Pengenalan aktivitas" to "Sensor langkah perangkat",
+        "Alarm tepat" to "Timer dan pengingat")
+    fun request(i: Int) {
+        try {
+            when {
+                i == 1 -> when {
+                    !healthReady -> context.toast("Health Connect tidak tersedia. Gunakan sensor langkah perangkat.")
+                    enabled[i] -> context.startActivity(Intent(androidx.health.connect.client.HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS))
+                    else -> health.launch(model.health.permissions)
+                }
+                i == 4 && Build.VERSION.SDK_INT >= 31 -> context.openSettings(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                enabled[i] -> context.openSettings()
+                i == 0 -> activity.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+                i == 2 && Build.VERSION.SDK_INT >= 33 -> activity.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
+                i == 3 && Build.VERSION.SDK_INT >= 29 -> activity.launch(arrayOf(Manifest.permission.ACTIVITY_RECOGNITION))
+                else -> context.openSettings()
+            }
+        } catch (_: RuntimeException) { context.openSettings() }
+    }
+    ParityPage("Izin", back, "permissions_screen") {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+            AppCard(hero = true, tinted = true, padding = PaddingValues(Spacing.margin)) {
+                Text("${enabled.take(3).count { it }} dari 3 izin aktif", style = MaterialTheme.typography.titleLarge)
+                Text(labels.take(3).mapIndexed { i, l -> l.first + if (enabled[i]) " aktif" else " belum aktif" }
+                    .joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+            }
+            Text("Akses perangkat", style = MaterialTheme.typography.titleLarge)
+            AppCard {
+                labels.forEachIndexed { i, (title, detail) ->
+                    if (i > 0) HorizontalDivider()
+                    Row(Modifier.fillMaxWidth().testTag("permissions_$i").clickable { request(i) }
+                        .padding(vertical = Spacing.half), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+                        Surface(shape = MaterialTheme.shapes.medium, color = listOf(lifeColors.academic,
+                            lifeColors.workout, lifeColors.reading, lifeColors.coding, lifePalette.action)[i]) {
+                            Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                                SymbolIcon(listOf(Symbol.ROUTE, Symbol.MONITOR_HEART, Symbol.NOTIFICATIONS, Symbol.PERSON, Symbol.SCHEDULE)[i])
+                            }
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(title, style = MaterialTheme.typography.titleMedium)
+                            Text(detail, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Switch(enabled[i], null)
+                    }
+                }
+            }
+            Text("Data tetap di perangkat. Kamu bisa mengubah izin kapan saja.", style = MaterialTheme.typography.bodySmall)
+            TextButton({ context.openSettings() }) { Text("Buka izin aplikasi") }
+        }
+    }
+}
+
+private fun Context.toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()

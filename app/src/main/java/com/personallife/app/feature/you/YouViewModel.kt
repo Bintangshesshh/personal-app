@@ -57,6 +57,7 @@ class YouViewModel @Inject constructor(
     private val live: com.personallife.app.core.data.fitness.LiveRepository,
     private val rest: com.personallife.app.core.data.fitness.RestAlarm,
     private val phoneSteps: PhoneStepsSource,
+    val health: com.personallife.app.core.data.fitness.HealthStepsClient,
 ) : ViewModel() {
     private val busy = kotlinx.coroutines.flow.MutableStateFlow(false)
     private val message = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)

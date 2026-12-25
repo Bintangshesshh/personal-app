@@ -15,6 +15,22 @@ import kotlinx.coroutines.*
 private const val CHANNEL = "task-reminders"
 private const val FIRE = "com.personallife.app.TASK_DUE"
 
+internal inline fun scheduleReminder(
+    exactAllowed: Boolean,
+    exact: () -> Unit,
+    approximate: () -> Unit,
+) {
+    if (exactAllowed) {
+        try {
+            exact()
+            return
+        } catch (_: SecurityException) {
+            // Special access can be revoked between checking it and scheduling.
+        }
+    }
+    approximate()
+}
+
 class AndroidReminders @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) : ReminderScheduler {
@@ -34,7 +50,11 @@ class AndroidReminders @Inject constructor(
         alarms.cancel(intent)
         notifications.cancel(id.toString(), 1)
         if (time > System.currentTimeMillis()) {
-            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, intent)
+            scheduleReminder(
+                exactAllowed = Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms(),
+                exact = { alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, intent) },
+                approximate = { alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, intent) },
+            )
         }
     }
 

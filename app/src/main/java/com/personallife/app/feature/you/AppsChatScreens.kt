@@ -247,11 +247,15 @@ fun ChatScreen(model: YouViewModel, back: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var address by rememberSaveable { mutableStateOf("") }
     var messenger by rememberSaveable { mutableStateOf(Messenger.WHATSAPP) }
-    LargeTitleScaffold("Chat", TestTags.YOU_CHAT_SCREEN, action = { BackButton(back) }) {
-        Column(Modifier.fillMaxSize().padding(horizontal = Spacing.margin), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-            Text("Buka aplikasi pesan", style = MaterialTheme.typography.titleLarge)
-            state.apps.filter { it.category == QuickAppCategory.KOMUNIKASI }.forEach { app ->
-                AppCard(Modifier.fillMaxWidth().clickable {
+    ParityPage("Chat", back, TestTags.YOU_CHAT_SCREEN) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+            val messaging = listOf("WhatsApp" to "com.whatsapp", "Telegram" to "org.telegram.messenger").map { (label, pkg) ->
+                state.apps.find { it.packageName == pkg || it.name == label } ?:
+                    QuickApp(name = label, packageName = pkg, category = QuickAppCategory.KOMUNIKASI, position = 0)
+            }
+            (messaging + state.apps.filter { it.category == QuickAppCategory.KOMUNIKASI && it !in messaging })
+                .forEachIndexed { index, app ->
+                AppCard(Modifier.fillMaxWidth().testTag("chat_open_${index + 1}").clickable {
                     if ((context as? Activity)?.launchShortcut(app) != true) Toast.makeText(context, "Aplikasi tidak tersedia. Periksa instalasi atau hapus pintasannya.", Toast.LENGTH_SHORT).show()
                 }) { Row(Modifier.padding(Spacing.gap), verticalAlignment = Alignment.CenterVertically) { AppIcon(app.packageName); Spacer(Modifier.width(Spacing.gap)); Text(app.name, Modifier.weight(1f)); SymbolIcon(Symbol.CHEVRON_RIGHT) } }
             }
@@ -271,14 +275,26 @@ fun ChatScreen(model: YouViewModel, back: () -> Unit) {
                 }
             }
             if (state.contacts.isEmpty()) EmptyState("Belum ada kontak favorit", TestTags.YOU_CONTACTS_EMPTY)
-            else LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
+            else LazyColumn(Modifier.fillMaxWidth()) {
                 items(state.contacts, key = { it.id }) { contact ->
-                    AppCard { Row(Modifier.fillMaxWidth().padding(Spacing.gap), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(Modifier.fillMaxWidth().testTag("chat_contact_${contact.id}").clickable {
+                        if ((context as? Activity)?.openChat(contact) != true)
+                            Toast.makeText(context, "Tautan chat tidak dapat dibuka.", Toast.LENGTH_SHORT).show()
+                    }, shape = MaterialTheme.shapes.medium) { Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.gap, vertical = Spacing.unit), verticalAlignment = Alignment.CenterVertically) {
+                        Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                            Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                                Text(contact.name.split(" ").take(2).joinToString("") { it.take(1).uppercase() })
+                            }
+                        }
+                        Spacer(Modifier.width(Spacing.half))
                         Column(Modifier.weight(1f)) { Text(contact.name, style = MaterialTheme.typography.titleMedium); Text(if (contact.messenger == Messenger.WHATSAPP) "WhatsApp" else "Telegram", style = MaterialTheme.typography.bodySmall) }
-                        TextButton(onClick = { if ((context as? Activity)?.openChat(contact) != true) Toast.makeText(context, "Tautan chat tidak dapat dibuka.", Toast.LENGTH_SHORT).show() }, modifier = Modifier.testTag(TestTags.youChatAction("open", contact.id))) { Text("Buka") }
+                        IconButton(onClick = { if ((context as? Activity)?.openChat(contact) != true) Toast.makeText(context, "Tautan chat tidak dapat dibuka.", Toast.LENGTH_SHORT).show() }, modifier = Modifier.testTag(TestTags.youChatAction("open", contact.id))) { SymbolIcon(Symbol.CHAT_BUBBLE, description = "Buka") }
                         IconButton({ deleting = contact }, Modifier.testTag(TestTags.youChatAction("delete", contact.id))) { SymbolIcon(Symbol.DELETE, description = "Hapus") }
                     } }
+                    HorizontalDivider()
                 }
+                item { Text("Hanya pintasan, isi chat tidak dibaca.", Modifier.padding(vertical = Spacing.gap),
+                    style = MaterialTheme.typography.bodySmall) }
             }
         }
     }
@@ -293,9 +309,4 @@ private fun AppIcon(packageName: String) {
     val context = LocalContext.current
     val icon = remember(packageName) { runCatching { context.packageManager.getApplicationIcon(packageName).toBitmap().asImageBitmap() }.getOrNull() }
     if (icon != null) Image(icon, null, Modifier.size(Spacing.circle)) else Surface(Modifier.size(Spacing.circle), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) { Box(contentAlignment = Alignment.Center) { SymbolIcon(Symbol.SMARTPHONE) } }
-}
-
-@Composable
-private fun BackButton(back: () -> Unit) {
-    IconButton(onClick = back, modifier = Modifier.testTag(TestTags.YOU_BACK)) { SymbolIcon(Symbol.ARROW_BACK, description = "Kembali") }
 }
