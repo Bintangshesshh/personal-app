@@ -61,6 +61,7 @@ PR #1–#4 sudah MERGED. T-019 selesai secara historis dan digantikan oleh T-029
 | T-048 | Siapkan rilis signed dan CI tag | release | `chore/release` | T-047 | done | — |
 | T-049 | Uji pengingat Task di HP | release | `chore/release` | T-048 | needs-device-check | [DEVICE-ONLY] |
 | T-050 | Sinkron langsung Redmi Watch 5 Lite | watch-direct | `feat/redmi-watch-direct` | T-043 | in-review | — |
+| T-051 | Rapikan kartu, profil, kontak, dan transisi | ui-polish | `feat/ui-polish` | T-050 | in-review | — |
 
 ### Kontrak tugas V3
 
@@ -89,6 +90,7 @@ Setiap tugas menyertakan build/unit test. Setiap fitur menyertakan flow kritis d
 - **T-048 — Siapkan rilis signed dan CI tag.** Workflow, panduan rilis, build debug dan signed yang ada; pemilik memutuskan tag.
 - **T-049 — Uji pengingat Task di HP.** Pemilik menguji izin dan alarm pada Xiaomi; catat hasil manual.
 - **T-050 — Sinkron langsung Redmi Watch 5 Lite.** SPP, auth key terenkripsi lokal, impor log Mi Fitness, sumber langkah langsung dan fallback; sinkron jam pemilik berhasil.
+- **T-051 — Rapikan kartu, profil, kontak, dan transisi.** Progress Daily Insight tanpa titik, aksi foto profil langsung, kontak favorit tampil langsung, transisi navigasi singkat.
 
 ## Rilis selanjutnya
 

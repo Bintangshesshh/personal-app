@@ -18,6 +18,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import org.json.JSONObject
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK;
     companion object {
@@ -35,13 +36,14 @@ enum class MaterialMode { TINTED, SOLID, CLEAR;
     companion object { fun fromStored(value: String?) = entries.find { it.name == value } ?: TINTED }
 }
 
-data class Profile(val name: String = "Nara", val steps: Int = 10_000, val calories: Int = 2_000)
+data class Profile(val name: String = "Nara", val steps: Int = 10_000, val calories: Int = 2_000, val photoUri: String? = null)
 data class BackupSettings(val folder: String? = null, val lastSuccess: Long? = null)
 
 interface SettingsRepository {
     val theme: Flow<ThemeMode>
     val material: Flow<MaterialMode>
     val profile: Flow<Profile>
+    val bookCovers: Flow<Map<Long, String>>
     val intervalSeconds: Flow<Int>
     val backup: Flow<BackupSettings>
     val pillarTargets: Flow<PillarTargets>
@@ -50,6 +52,8 @@ interface SettingsRepository {
     suspend fun setWaterTarget(glasses: Int)
     suspend fun setFocusMode(enabled: Boolean)
     suspend fun setProfile(profile: Profile)
+    suspend fun setBookCover(bookId: Long, uri: String)
+    suspend fun setBookCovers(covers: Map<Long, String>)
     suspend fun setInterval(seconds: Int)
     suspend fun setBackup(settings: BackupSettings)
     suspend fun setTheme(mode: ThemeMode)
@@ -70,6 +74,8 @@ class LocalSettings @Inject constructor(
     private val name = stringPreferencesKey("profile_name")
     private val steps = intPreferencesKey("target_steps")
     private val calories = intPreferencesKey("target_calories")
+    private val profilePhoto = stringPreferencesKey("profile_photo_uri")
+    private val bookCoverUris = stringPreferencesKey("book_cover_uris")
     private val interval = intPreferencesKey("interval_seconds")
     private val folder = stringPreferencesKey("backup_folder")
     private val lastBackup = longPreferencesKey("last_backup")
@@ -82,7 +88,17 @@ class LocalSettings @Inject constructor(
     }
     override val theme = data.map { ThemeMode.fromStored(it[themeKey]) }
     override val material = data.map { MaterialMode.fromStored(it[materialKey]) }
-    override val profile = data.map { Profile(it[name]?.takeIf(String::isNotBlank) ?: "Nara", it[steps] ?: 10_000, it[calories] ?: 2_000) }
+    override val profile = data.map { Profile(it[name]?.takeIf(String::isNotBlank) ?: "Nara", it[steps] ?: 10_000, it[calories] ?: 2_000, it[profilePhoto]) }
+    override val bookCovers = data.map { prefs ->
+        val json = runCatching { JSONObject(prefs[bookCoverUris] ?: "{}") }.getOrElse { JSONObject() }
+        buildMap {
+            json.keys().forEach { key ->
+                val id = key.toLongOrNull()
+                val uri = json.optString(key).takeIf { it.startsWith("content://") }
+                if (id != null && id > 0 && uri != null) put(id, uri)
+            }
+        }
+    }
     override val intervalSeconds = data.map { it[interval] ?: 30 }
     override val backup = data.map { BackupSettings(it[folder], it[lastBackup]) }
     override val waterTarget = data.map { it[waterTargetKey]?.takeIf { value -> value in 1..99 } ?: 8 }
@@ -132,6 +148,20 @@ class LocalSettings @Inject constructor(
             it[name] = profile.name.trim()
             it[steps] = profile.steps
             it[calories] = profile.calories
+            if (profile.photoUri == null) it.remove(profilePhoto) else it[profilePhoto] = profile.photoUri
+        }
+    }
+
+    override suspend fun setBookCover(bookId: Long, uri: String) {
+        require(bookId > 0 && uri.startsWith("content://"))
+        setBookCovers(bookCovers.first() + (bookId to uri))
+    }
+
+    override suspend fun setBookCovers(covers: Map<Long, String>) {
+        require(covers.all { (id, uri) -> id > 0 && uri.startsWith("content://") })
+        val json = JSONObject().apply { covers.forEach { (id, uri) -> put(id.toString(), uri) } }
+        store.edit { prefs ->
+            prefs[bookCoverUris] = json.toString()
         }
     }
 

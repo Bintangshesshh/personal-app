@@ -1,11 +1,15 @@
 package com.personallife.app.feature.home
 
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -36,23 +40,29 @@ fun InsightNotice(model: HomeViewModel, message: String?) {
 }
 
 @Composable
-fun DailyInsight(state: HomeInsightState, model: HomeViewModel, openBank: () -> Unit) {
+fun DailyInsight(state: HomeInsightState, model: HomeViewModel) {
     val insight = state.insight ?: return
     val saved = state.states[insight.id]
+    val progress by animateFloatAsState(
+        targetValue = (state.selected + 1).toFloat() / state.library.size.coerceAtLeast(1),
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "daily-insight-progress",
+    )
     AppCard(hero = true, tinted = true, testTag = TestTags.HOME_INSIGHT,
-        padding = PaddingValues(horizontal = Spacing.margin, vertical = Spacing.half), modifier = Modifier.pointerInput(insight.id) {
+        padding = PaddingValues(horizontal = Spacing.margin, vertical = Spacing.gap), modifier = Modifier.pointerInput(insight.id) {
             var distance = 0f
             detectHorizontalDragGestures(onDragStart = { distance = 0f }, onDragEnd = {
                 if (abs(distance) > 40.dp.toPx()) model.turn(if (distance > 0) -1 else 1)
             }) { change, amount -> change.consume(); distance += amount }
         }) {
+        Box(Modifier.fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.surfaceVariant)) {
+            Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().background(MaterialTheme.colorScheme.primary))
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            V3Glyph(R.drawable.v3_idea)
-            Spacer(Modifier.width(Spacing.half))
             Text("Daily Insight, ${insight.category.label}", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
-            IconToggleButton(saved?.favorite == true, { model.toggleFavorite(insight.id) },
-                Modifier.size(Spacing.circle).testTag(TestTags.HOME_INSIGHT_FAVORITE), enabled = !state.busy) {
-                SymbolIcon(Symbol.STAR, description = "Favorit", filled = saved?.favorite == true)
+            IconButton({ model.makeTask(insight.id) }, Modifier.size(Spacing.circle).testTag(TestTags.HOME_INSIGHT_TASK), enabled = !state.busy) {
+                if (insight.id in state.assigned) SymbolIcon(Symbol.CHECK, description = "Sudah dijadikan tugas")
+                else SymbolIcon(Symbol.ADD, description = "Jadikan tugas")
             }
             IconButton({ model.saveNote(insight.id) }, Modifier.size(Spacing.circle).testTag(TestTags.HOME_INSIGHT_SAVE), enabled = !state.busy) {
                 if (saved?.savedNoteId != null) SymbolIcon(Symbol.CHECK, description = "Tersimpan di Jurnal")
@@ -61,31 +71,8 @@ fun DailyInsight(state: HomeInsightState, model: HomeViewModel, openBank: () -> 
         }
         Text(insight.headline, Modifier.fillMaxWidth(if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.1f) 1f else .70f), style = MaterialTheme.typography.headlineMedium,
             color = if (lifeDarkMode) LocalContentColor.current else androidx.compose.ui.graphics.Color(0xFF19345E))
-        Spacer(Modifier.height(Spacing.unit))
+        Spacer(Modifier.height(Spacing.gap))
         Text("Coba hari ini: ${insight.action}", style = MaterialTheme.typography.bodySmall)
-        Spacer(Modifier.height(Spacing.unit))
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton({ model.makeTask(insight.id) }, Modifier.heightIn(min = Spacing.circle).testTag(TestTags.HOME_INSIGHT_TASK),
-                shape = androidx.compose.foundation.shape.CircleShape, contentPadding = PaddingValues(horizontal = 8.dp),
-                colors = ButtonDefaults.textButtonColors(containerColor = if (lifeDarkMode) androidx.compose.ui.graphics.Color(0xFF27497E) else MaterialTheme.colorScheme.surface),
-                enabled = !state.busy) {
-                SymbolIcon(Symbol.ADD, size = 16.dp)
-                Text(if (insight.id in state.assigned) "Di Task" else "Jadikan tugas", style = MaterialTheme.typography.labelSmall)
-            }
-            TextButton(openBank, Modifier.heightIn(min = Spacing.circle).testTag(TestTags.HOME_BANK), contentPadding = PaddingValues(0.dp)) {
-                Text("Bank Insight", style = MaterialTheme.typography.labelSmall)
-                SymbolIcon(Symbol.ARROW_OUTWARD, size = 15.dp)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton({ model.turn(-1) }, Modifier.size(Spacing.circle).testTag(TestTags.HOME_INSIGHT_PREV)) {
-                    SymbolIcon(Symbol.CHEVRON_LEFT, description = "Insight sebelumnya", size = 18.dp)
-                }
-                Text("${state.selected + 1}/${state.library.size}", style = MaterialTheme.typography.labelSmall)
-                IconButton({ model.turn(1) }, Modifier.size(Spacing.circle).testTag(TestTags.HOME_INSIGHT_NEXT)) {
-                    SymbolIcon(Symbol.CHEVRON_RIGHT, description = "Insight berikutnya", size = 18.dp)
-                }
-            }
-        }
     }
 }
 

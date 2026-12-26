@@ -1,6 +1,7 @@
 package com.personallife.app.core.designsystem
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
@@ -16,6 +17,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.personallife.app.R
 
 /** Codepoints from the Material Symbols Rounded subset embedded in the final V3 HTML. */
@@ -135,6 +137,7 @@ fun SymbolIcon(
     ) {
         Text(
             symbol.codePoint.toChar().toString(),
+            modifier = Modifier.offset(y = (-1).dp),
             color = tint,
             style = TextStyle(
                 fontFamily = if (filled) filledSymbols else outlinedSymbols,

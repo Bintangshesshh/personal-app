@@ -1,5 +1,10 @@
 package com.personallife.app.core.ui
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -112,6 +117,30 @@ fun LifeNavigation(
         }) { insets ->
             NavHost(
                 nav, startDestination = Tab.HOME.route,
+                enterTransition = {
+                    fadeIn(tween(180)) + slideIntoContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Left,
+                        tween(220, easing = FastOutSlowInEasing),
+                    ) { it / 12 }
+                },
+                exitTransition = {
+                    fadeOut(tween(150)) + slideOutOfContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Left,
+                        tween(190, easing = FastOutSlowInEasing),
+                    ) { it / 12 }
+                },
+                popEnterTransition = {
+                    fadeIn(tween(180)) + slideIntoContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Right,
+                        tween(220, easing = FastOutSlowInEasing),
+                    ) { it / 12 }
+                },
+                popExitTransition = {
+                    fadeOut(tween(150)) + slideOutOfContainer(
+                        AnimatedContentTransitionScope.SlideDirection.Right,
+                        tween(190, easing = FastOutSlowInEasing),
+                    ) { it / 12 }
+                },
                 modifier = Modifier.padding(insets).consumeWindowInsets(insets).then(if (!glass) Modifier else
                     Modifier.drawWithContent {
                         layer.record { this@drawWithContent.drawContent() }
@@ -123,7 +152,8 @@ fun LifeNavigation(
                         { readingOpen = false }, { readingOpen = false; startPillar(Pillar.BACA) })
                     HomeScreen(state, tasks::onEvent, { open(Destination.FOCUS, it.id) }, onPillar = { pillar ->
                         if (pillar == Pillar.BACA) readingOpen = true else startPillar(pillar)
-                    }, read = { startPillar(Pillar.BACA) }, pillarModel = pillars, homeModel = home, openBank = { open(Destination.BANK_INSIGHT) }, openYou = { select(Tab.YOU) }) {
+                    }, read = { startPillar(Pillar.BACA) }, pillarModel = pillars, homeModel = home, openBank = { open(Destination.BANK_INSIGHT) },
+                        openProfile = { open(Destination.PROFILE_PHOTO) }) {
                         tasks.onEvent(TaskEvent.Filter(null, null))
                         tasks.onEvent(TaskEvent.Search(""))
                         tasks.onEvent(TaskEvent.Group(TaskGroup.TODAY))
@@ -165,14 +195,17 @@ fun LifeNavigation(
                 })) { ChatScreen(hiltViewModel<YouViewModel>(), { nav.popBackStack() }) }
                 composable(Destination.SETTINGS.pattern, arguments = listOf(navArgument("id") {
                     type = NavType.LongType; defaultValue = 0L
-                })) { SettingsScreen(hiltViewModel<YouViewModel>(), { nav.popBackStack() }, { open(Destination.PROFILE) }, { open(Destination.BACKUP) }) }
-                composable(Destination.PROFILE.pattern, arguments = listOf(navArgument("id") {
+                })) { SettingsScreen(hiltViewModel<YouViewModel>(), { nav.popBackStack() }, { open(Destination.PROFILE_EDIT) }, { open(Destination.BACKUP) }) }
+                composable(Destination.PROFILE_PHOTO.pattern, arguments = listOf(navArgument("id") {
                     type = NavType.LongType; defaultValue = 0L
-                })) { com.personallife.app.feature.you.ProfilePage(hiltViewModel<YouViewModel>()) { nav.popBackStack() } }
+                })) { com.personallife.app.feature.you.ProfilePhotoPage(hiltViewModel<YouViewModel>()) { nav.popBackStack() } }
+                composable(Destination.PROFILE_EDIT.pattern, arguments = listOf(navArgument("id") {
+                    type = NavType.LongType; defaultValue = 0L
+                })) { com.personallife.app.feature.you.EditProfilePage(hiltViewModel<YouViewModel>()) { nav.popBackStack() } }
                 composable(Destination.BACKUP.pattern, arguments = listOf(navArgument("id") {
                     type = NavType.LongType; defaultValue = 0L
                 })) { BackupScreen(hiltViewModel<YouViewModel>(), { nav.popBackStack() }) }
-                Destination.entries.filterNot { it in listOf(Destination.NOTE, Destination.FOCUS, Destination.BANK_INSIGHT, Destination.APPS, Destination.CHAT, Destination.SETTINGS, Destination.PROFILE, Destination.BACKUP) }.forEach { page ->
+                Destination.entries.filterNot { it in listOf(Destination.NOTE, Destination.FOCUS, Destination.BANK_INSIGHT, Destination.APPS, Destination.CHAT, Destination.SETTINGS, Destination.PROFILE_PHOTO, Destination.PROFILE_EDIT, Destination.BACKUP) }.forEach { page ->
                     composable(page.pattern, arguments = listOf(navArgument("id") {
                         type = NavType.LongType
                         defaultValue = 0L

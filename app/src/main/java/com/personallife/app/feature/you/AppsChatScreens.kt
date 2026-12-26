@@ -240,53 +240,21 @@ fun ChatScreen(model: YouViewModel, back: () -> Unit) {
     var deleting by remember { mutableStateOf<FavoriteContact?>(null) }
     var name by rememberSaveable { mutableStateOf("") }
     var address by rememberSaveable { mutableStateOf("") }
-    var messenger by rememberSaveable { mutableStateOf(Messenger.WHATSAPP) }
     if (adding) FormSheet("Kontak baru", { adding = false }) {
-        val phone = messenger == Messenger.WHATSAPP
-        val valid = contactAddress(messenger, address) != null
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
-            Messenger.entries.forEachIndexed { i, item ->
-                LifeChip(if (item == Messenger.WHATSAPP) "WhatsApp" else "Telegram",
-                    messenger == item, TestTags.youChatMessenger(i)) { messenger = item }
-            }
-        }
+        val valid = contactAddress(Messenger.WHATSAPP, address) != null
         OutlinedTextField(name, { name = it.take(80) }, Modifier.fillMaxWidth().testTag(TestTags.YOU_CHAT_NAME),
             label = { Text("Nama") }, singleLine = true)
         OutlinedTextField(address, { address = it.take(40) }, Modifier.fillMaxWidth().testTag(TestTags.YOU_CHAT_ADDRESS),
-            label = { Text(if (phone) "Nomor telepon" else "Username Telegram") },
-            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType =
-                if (phone) androidx.compose.ui.text.input.KeyboardType.Phone else androidx.compose.ui.text.input.KeyboardType.Text),
+            label = { Text("Nomor telepon") },
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone),
             isError = address.isNotEmpty() && !valid, singleLine = true,
-            supportingText = { Text(if (phone) "6 sampai 15 digit dengan kode negara, misalnya +62."
-                else "5 sampai 32 huruf, angka atau garis bawah. Boleh diawali @.") })
+            supportingText = { Text("6 sampai 15 digit dengan kode negara, misalnya +62.") })
         LifeCta("Simpan kontak", TestTags.YOU_CHAT_SAVE, enabled = !state.busy && name.isNotBlank() && valid) {
-            model.saveContact(name, messenger, address) { name = ""; address = ""; adding = false }
+            model.saveContact(name, Messenger.WHATSAPP, address) { name = ""; address = ""; adding = false }
         }
     }
     ParityPage("Chat", back, TestTags.YOU_CHAT_SCREEN) {
-        val messaging = listOf("WhatsApp" to "com.whatsapp", "Telegram" to "org.telegram.messenger").map { (label, pkg) ->
-            QuickApp(name = label, packageName = pkg, category = QuickAppCategory.KOMUNIKASI, position = 0)
-        }
-        val others = state.apps.filter { app -> app.category == QuickAppCategory.KOMUNIKASI &&
-            messaging.none { it.packageName == app.packageName || it.name == app.name } }
         LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.unit)) {
-            item {
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
-                    (messaging + others).forEachIndexed { index, app ->
-                        AppCard(Modifier.width(158.dp).testTag("chat_open_${index + 1}").clickable {
-                            if ((context as? Activity)?.launchShortcut(app) != true)
-                                Toast.makeText(context, "Aplikasi tidak tersedia.", Toast.LENGTH_SHORT).show()
-                        }, padding = PaddingValues(Spacing.gap)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                AppIcon(app.packageName)
-                                Spacer(Modifier.width(Spacing.unit))
-                                Text(app.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-                            }
-                        }
-                    }
-                }
-            }
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Kontak favorit", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
