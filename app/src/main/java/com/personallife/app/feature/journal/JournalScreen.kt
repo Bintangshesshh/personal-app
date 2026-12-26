@@ -124,7 +124,7 @@ fun JournalScreen(pillars: com.personallife.app.feature.focus.PillarViewModel, t
                             tint = lifePalette.onAction, size = Spacing.iconSmall)
                     }
                     Column(Modifier.weight(1f)) {
-                        Text(if (index == 1) "TIL · Today I Learned" else name, style = MaterialTheme.typography.titleMedium)
+                        Text(if (index == 1) "TIL, Today I Learned" else name, style = MaterialTheme.typography.titleMedium)
                         Text(listOf("Tulis dengan caramu sendiri", "Topik, solusi, dan tindak lanjut",
                             "Ilmu baru, distraksi, dan prioritas", "Bab, ide utama, dan penerapan")[index],
                             style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -155,7 +155,6 @@ fun JournalScreen(pillars: com.personallife.app.feature.focus.PillarViewModel, t
                             SymbolIcon(Symbol.AUTO_STORIES, size = Spacing.circle)
                             EmptyState(if (empty) "Belum ada catatan" else "Catatan tidak ditemukan", TestTags.JOURNAL_EMPTY)
                             if (empty) {
-                                Text("Simpan cerita pertama hari ini.", style = MaterialTheme.typography.bodySmall)
                                 TextButton({ templates = true }, Modifier.testTag("journal_create_empty")) { Text("Tulis catatan") }
                             }
                         }

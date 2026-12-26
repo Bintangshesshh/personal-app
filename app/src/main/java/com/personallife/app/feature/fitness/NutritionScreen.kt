@@ -141,7 +141,7 @@ private fun NutritionHero(state: NutritionUiState, showPillar: (Int) -> Unit) {
             if (remaining > 0) add("$remaining gelas air")
         }
         Spacer(Modifier.height(Spacing.unit))
-        Text(if (missing.isEmpty()) "Protein, sayur/buah, dan air sudah tercatat." else "Belum terpenuhi — ${missing.joinToString()}.",
+        Text(if (missing.isEmpty()) "Protein, sayur/buah, dan air sudah tercatat." else "Belum terpenuhi. ${missing.joinToString()}.",
             style = MaterialTheme.typography.bodySmall)
     }
 }
@@ -211,7 +211,7 @@ private fun MealSlotView(slot: MealSlot, meal: MealWithFoods?, busy: Boolean, ed
                         food.portion?.let { add(it) }
                         food.calories?.let { add("~$it kkal") }
                         addAll(FoodTag.entries.filter { food.hasTag(it) }.map { it.label })
-                    }.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }.joinToString(", "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 IconButton({ edit(food) }, Modifier.testTag(TestTags.nutritionMeal(slot, "edit_$index")), enabled = !busy) { SymbolIcon(Symbol.EDIT, description = "Ubah ${food.description}") }
                 IconButton({ remove(food) }, Modifier.testTag(TestTags.nutritionMeal(slot, "remove_$index")), enabled = !busy) { SymbolIcon(Symbol.REMOVE, description = "Hapus ${food.description}") }
@@ -253,7 +253,7 @@ private fun FoodComposer(editor: FoodEditor, state: NutritionUiState, close: () 
                     SymbolIcon(icon, tint = accent, size = 21.dp)
                 }
                 Text(if (existing == null) slot.label else "Ubah ${slot.label.lowercase()}", style = MaterialTheme.typography.headlineMedium)
-                Text("· ${foodTime(minute)}", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                Text("${foodTime(minute)}", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                 SheetClose(close)
             }
             if (existing == null && (state.favorites.isNotEmpty() || state.yesterdayFoods.isNotEmpty())) {
@@ -397,13 +397,13 @@ private fun DayInfo(state: NutritionUiState, day: Long, close: () -> Unit) {
         Column(Modifier.fillMaxWidth().padding(Spacing.margin).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.unit)) {
             Text("Catatan nutrisi", style = MaterialTheme.typography.titleLarge)
             Text(LocalDate.ofEpochDay(day).format(historyFormat))
-            Text("${summary.status.count { it }}/4 pilar · ${summary.water} gelas")
-            Text(nutritionLabels.filterIndexed { index, _ -> summary.status[index] }.joinToString(" · ").ifEmpty { "Belum ada pilar tercapai" })
+            Text("${summary.status.count { it }}/4 pilar, ${summary.water} gelas")
+            Text(nutritionLabels.filterIndexed { index, _ -> summary.status[index] }.joinToString(", ").ifEmpty { "Belum ada pilar tercapai" })
             val recorded = state.mealsOn(day).filter { it.recorded }
             if (recorded.isEmpty()) Text("Belum ada catatan makan.")
             recorded.forEach { item ->
                 Text(item.meal.slot.label, style = MaterialTheme.typography.titleMedium)
-                if (item.meal.skipped) Text("Tidak makan") else item.foods.forEach { Text("${it.description} · Jam ${foodTime(it.minute)}") }
+                if (item.meal.skipped) Text("Tidak makan") else item.foods.forEach { Text("${it.description}, jam ${foodTime(it.minute)}") }
             }
         }
     }

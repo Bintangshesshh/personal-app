@@ -49,7 +49,7 @@ fun DailyInsight(state: HomeInsightState, model: HomeViewModel, openBank: () -> 
         Row(verticalAlignment = Alignment.CenterVertically) {
             V3Glyph(R.drawable.v3_idea)
             Spacer(Modifier.width(Spacing.half))
-            Text("Daily Insight · ${insight.category.label}", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+            Text("Daily Insight, ${insight.category.label}", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
             IconToggleButton(saved?.favorite == true, { model.toggleFavorite(insight.id) },
                 Modifier.size(Spacing.circle).testTag(TestTags.HOME_INSIGHT_FAVORITE), enabled = !state.busy) {
                 SymbolIcon(Symbol.STAR, description = "Favorit", filled = saved?.favorite == true)

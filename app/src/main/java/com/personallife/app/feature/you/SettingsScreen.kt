@@ -60,7 +60,7 @@ fun SettingsScreen(model: YouViewModel, back: () -> Unit, openProfile: () -> Uni
     val materials = listOf(MaterialMode.CLEAR, MaterialMode.TINTED, MaterialMode.SOLID)
     val theme = themes.indexOf(state.theme)
     val glass = materials.indexOf(state.material)
-    val label = listOf("Terang", "Gelap", "Otomatis")[theme] + " · " + listOf("Jernih", "Default", "Tinted")[glass]
+    val label = listOf("Terang", "Gelap", "Otomatis")[theme] + ", " + listOf("Jernih", "Default", "Tinted")[glass]
     val count = "${Integer.bitCount(done)} dari 5 langkah selesai"
     when (page) {
         "permissions" -> PermissionsPage(model, close)
@@ -103,11 +103,11 @@ fun SettingsScreen(model: YouViewModel, back: () -> Unit, openProfile: () -> Uni
                     LinearProgressIndicator(progress = { Integer.bitCount(done) / 5f }, Modifier.fillMaxWidth())
                 }
                 AppCard {
-                    listOf("Set sebagai launcher default" to "Aplikasi default · Layar utama",
+                    listOf("Set sebagai launcher default" to "Aplikasi default, Layar utama",
                         "Periksa gestur layar penuh" to "Cek kompatibilitas MIUI atau HyperOS",
                         "Autostart aktif" to "Izin mulai otomatis",
-                        "Penghemat baterai “Tanpa batasan”" to "Info aplikasi · Baterai",
-                        "Kunci aplikasi di Recents" to "Aplikasi terkini · Ikon kunci"
+                        "Penghemat baterai “Tanpa batasan”" to "Info aplikasi, Baterai",
+                        "Kunci aplikasi di Recents" to "Aplikasi terkini, Ikon kunci"
                     ).forEachIndexed { i, (title, detail) ->
                         val mask = 1 shl i
                         val checked = done and mask != 0
@@ -149,7 +149,7 @@ fun SettingsScreen(model: YouViewModel, back: () -> Unit, openProfile: () -> Uni
                     }
                     HorizontalDivider()
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Ketat · Android native", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        Text("Ketat, Android native", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                         SymbolIcon(Symbol.LOCK, description = "Terkunci")
                     }
                     Text("Terkunci. Memerlukan izin Do Not Disturb untuk membisukan notifikasi saat Focus Timer berjalan.", style = MaterialTheme.typography.bodySmall)
@@ -226,7 +226,7 @@ private fun PermissionsPage(model: YouViewModel, back: () -> Unit) {
             AppCard(hero = true, tinted = true, padding = PaddingValues(Spacing.margin)) {
                 Text("${enabled.count { it }} dari ${enabled.size} izin aktif", style = MaterialTheme.typography.titleLarge)
                 Text(labels.mapIndexed { i, l -> l.first + if (enabled[i]) " aktif" else " belum aktif" }
-                    .joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+                    .joinToString(", "), style = MaterialTheme.typography.bodySmall)
             }
             Text("Akses perangkat", style = MaterialTheme.typography.titleLarge)
             AppCard {

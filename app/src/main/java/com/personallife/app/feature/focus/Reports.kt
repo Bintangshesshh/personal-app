@@ -36,14 +36,14 @@ fun StreakDetail(s: PillarUiState, days: Set<Long> = s.earned, title: String = "
         AppCard(hero = true, padding = PaddingValues(Spacing.gap)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("${stats.current} hari", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                Text("Rekor sepanjang waktu · ${stats.longest} hari", style = MaterialTheme.typography.labelSmall)
+                Text("Rekor sepanjang waktu, ${stats.longest} hari", style = MaterialTheme.typography.labelSmall)
             }
             Text(if (s.today in days) "Sudah aman hari ini" else "Belum tercapai hari ini")
         }
         val start = s.today - 29
         Row {
             Text("30 hari terakhir", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            Text("${shortDate(start)} – ${shortDate(s.today)}", style = MaterialTheme.typography.bodySmall)
+            Text("${shortDate(start)} sampai ${shortDate(s.today)}", style = MaterialTheme.typography.bodySmall)
         }
         val first = start - LocalDate.ofEpochDay(start).dayOfWeek.value + 1
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.unit)) {
@@ -73,9 +73,9 @@ fun StreakDetail(s: PillarUiState, days: Set<Long> = s.earned, title: String = "
         AppCard(padding = PaddingValues(Spacing.gap)) {
             Text(LocalDate.ofEpochDay(selected).format(fullDate), style = MaterialTheme.typography.titleMedium)
             val v = s.history[selected] ?: PillarValues()
-            s.habits.filter { selected in s.checked[it.id].orEmpty() }.forEach { Text("✓ Habit · ${it.name}") }
+            s.habits.filter { selected in s.checked[it.id].orEmpty() }.forEach { Text(it.name) }
             if (v == PillarValues() && selected !in days) Text("Belum tercapai")
-            if (v != PillarValues()) Text("${v.academicSeconds/60} mnt Akademik · ${v.codingSeconds/60} mnt Coding · ${v.pages} hal · ${v.workoutSets} set")
+            if (v != PillarValues()) Text("${v.academicSeconds/60} mnt Akademik, ${v.codingSeconds/60} mnt Coding, ${v.pages} hal, ${v.workoutSets} set")
         }
         if (s.habits.isNotEmpty()) {
             Text("Streak per habit", style = MaterialTheme.typography.titleMedium)
@@ -111,7 +111,7 @@ fun WeeklyReport(s: PillarUiState, read: () -> Unit) {
     AppCard(testTag = "weekly_report", hero = true, padding = PaddingValues(Spacing.margin)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Rapor mingguan", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            Text("${shortDate(week.first())} – ${shortDate(s.today)}", style = MaterialTheme.typography.labelSmall)
+            Text("${shortDate(week.first())} sampai ${shortDate(s.today)}", style = MaterialTheme.typography.labelSmall)
         }
         val stats = listOf(
             "Menit fokus" to weeklyMinutes(totals).toString(),
@@ -166,7 +166,6 @@ fun WeeklyReport(s: PillarUiState, read: () -> Unit) {
             Modifier.fillMaxWidth().padding(top = Spacing.unit).testTag("weekly_comparison"),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         TextButton({ history = true }, Modifier.fillMaxWidth().testTag("you_focus_history")) {
-            SymbolIcon(Symbol.SCHEDULE)
             Text(" Riwayat fokus", style = MaterialTheme.typography.titleSmall)
             SymbolIcon(Symbol.CHEVRON_RIGHT, size = Spacing.iconSmall)
         }
@@ -180,14 +179,14 @@ fun FocusHistory(s: PillarUiState, close: () -> Unit, read: () -> Unit) {
     val entries = s.reading.associateBy { it.sessionId }
     val rows = s.sessions.map {
         val title = names[entries[it.id]?.bookId] ?: it.pillar.label
-        it.startedAt to "$title · ${shortDate(it.day)} · ${it.durationSec/60} mnt ${it.durationSec%60} dtk" +
-            (if (it.pages > 0) " · ${it.pages} hal" else "")
+        it.startedAt to "$title, ${shortDate(it.day)}, ${it.durationSec/60} mnt ${it.durationSec%60} dtk" +
+            (if (it.pages > 0) ", ${it.pages} hal" else "")
     } + s.reading.filter { it.sessionId == null }.map {
-        it.time to "${names[it.bookId]} · ${shortDate(it.day)} · ${it.seconds/60} mnt · ${it.pages} hal"
+        it.time to "${names[it.bookId]}, ${shortDate(it.day)}, ${it.seconds/60} mnt, ${it.pages} hal"
     }
     FormSheet("Riwayat fokus", close) {
         Text("Hari ini", style = MaterialTheme.typography.titleMedium)
-        Text("Akademik ${s.values.academicSeconds/60} mnt · Coding ${s.values.codingSeconds/60} mnt · Baca ${s.values.readingSeconds/60} mnt")
+        Text("Akademik ${s.values.academicSeconds/60} mnt, Coding ${s.values.codingSeconds/60} mnt, Baca ${s.values.readingSeconds/60} mnt")
         Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
             .padding(Spacing.gap), verticalArrangement = Arrangement.spacedBy(Spacing.unit)) {
             Text("Target hari ini", style = MaterialTheme.typography.titleSmall)

@@ -109,7 +109,7 @@ internal fun RowScope.TaskRow(
 ) {
     val colors = MaterialTheme.colorScheme
     val late = !task.completed && task.dueDay < today
-    val deadline = if (late) "Terlambat · " + dayLabel(task.dueDay, today) else dayLabel(task.dueDay, today)
+    val deadline = if (late) "Terlambat, " + dayLabel(task.dueDay, today) else dayLabel(task.dueDay, today)
     val deadlineColor = if (late) colors.error else colors.onSurfaceVariant
     RoundCheckbox(task.completed, task.title, if (compact) TestTags.homeTaskCheck(task.id) else TestTags.taskCheck(task.id)) {
         send(TaskEvent.Toggle(task.id, it))
@@ -130,7 +130,7 @@ internal fun RowScope.TaskRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.half),
         ) {
-            val text = if (task.dueDay == today && !late) clock(task.minute) else "$deadline · ${clock(task.minute)}"
+            val text = if (task.dueDay == today && !late) clock(task.minute) else "$deadline, ${clock(task.minute)}"
             Text(text, style = MaterialTheme.typography.labelSmall, color = deadlineColor, maxLines = 1)
             if (!compact) {
                 val ink = when (task.priority) {
@@ -142,7 +142,7 @@ internal fun RowScope.TaskRow(
                     Text(task.priority.label(), Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                         color = ink, style = MaterialTheme.typography.labelSmall)
                 }
-            } else Text("· " + task.category.label, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            } else Text(task.category.label, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, maxLines = 1)
             if (task.recurrence != Recurrence.NONE) SymbolIcon(Symbol.REPEAT, tint = colors.onSurfaceVariant, size = Spacing.iconSmall)
         }
     }
@@ -201,7 +201,7 @@ private fun ContextProgress(state: TaskUiState) {
                 TaskGroup.FUTURE -> "7 hari ke depan"
                 TaskGroup.COMPLETED -> "Semua"
             }
-            Text("$period · ${progress.completed} dari ${progress.total} selesai",
+            Text("$period, ${progress.completed} dari ${progress.total} selesai",
                 style = MaterialTheme.typography.labelMedium)
         }
     }

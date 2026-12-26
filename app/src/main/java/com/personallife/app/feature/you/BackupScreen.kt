@@ -111,7 +111,7 @@ fun BackupScreen(model: YouViewModel, back: () -> Unit) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
             AppCard(hero = true, tinted = true, padding = PaddingValues(Spacing.margin)) {
                 SymbolIcon(Symbol.CLOUD_DONE)
-                Text(if (saved == 0L) "Belum ada salinan" else "Salinan · ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(saved))}",
+                Text(if (saved == 0L) "Belum ada salinan" else "Salinan, ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(saved))}",
                     Modifier.testTag(TestTags.YOU_BACKUP_STATUS), style = MaterialTheme.typography.titleLarge)
                 Text("Satu cadangan di perangkat ini. Salinan ikut hilang jika aplikasi dihapus.", style = MaterialTheme.typography.bodySmall)
             }
@@ -140,7 +140,7 @@ fun BackupScreen(model: YouViewModel, back: () -> Unit) {
                     }
                 }
             }
-            Text("Ekspor terakhir · ${stateBackupLabel(state)}", style = MaterialTheme.typography.bodySmall)
+            Text("Ekspor terakhir, ${stateBackupLabel(state)}", style = MaterialTheme.typography.bodySmall)
         }
     }
     pending?.let { (json, schema) -> AlertDialog(

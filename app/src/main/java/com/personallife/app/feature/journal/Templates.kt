@@ -57,7 +57,7 @@ internal fun TemplateBlocks(template: Template, editing: Boolean, linked: Boolea
             }
             OutlinedTextField(template.fields[i], { set(it) }, Modifier.fillMaxWidth().testTag("journal_block_$i"),
                 minLines = if (i == 1 && kind != 2) 4 else 2, placeholder = { Text("Tulis di sini…") })
-        } else Text(template.fields[i].ifBlank { "—" })
+        } else Text(template.fields[i].ifBlank { "Belum diisi" })
     }
     if (kind == 2) {
         Text("Energi hari ini", style = MaterialTheme.typography.titleMedium)
@@ -65,7 +65,7 @@ internal fun TemplateBlocks(template: Template, editing: Boolean, linked: Boolea
             energyLabels.forEachIndexed { i, label ->
                 LifeChip(label, template.energy == i, "energy_$i") { change(template.copy(energy = i)) }
             }
-        } else Text(energyLabels.getOrNull(template.energy) ?: "—")
+        } else Text(energyLabels.getOrNull(template.energy) ?: "Belum diisi")
     }
     if (kind == 1 && template.fields[2].isNotBlank()) TextButton(follow, Modifier.testTag("journal_make_task")) {
         Text(if (linked) "Lihat tugas" else "Jadikan tugas")

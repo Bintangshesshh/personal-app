@@ -50,12 +50,11 @@ internal fun RouteCard(model: StepsViewModel, today: Long) {
             RouteToggle()
         }
     }
-    if (detail) FormSheet("Rute · ${shortDate(day)}", { detail = false }) {
+    if (detail) FormSheet("Rute, ${shortDate(day)}", { detail = false }) {
         RouteTrace(points, true)
         if (points.isNotEmpty()) {
             val clock = DateTimeFormatter.ofPattern("HH.mm").withZone(ZoneId.systemDefault())
-            Text("${points.size} titik · ${clock.format(Instant.ofEpochMilli(points.first().timestamp))} – ${clock.format(Instant.ofEpochMilli(points.last().timestamp))}")
-            Text("Jejak GPS tersimpan · tampilan offline")
+            Text("${points.size} titik, ${clock.format(Instant.ofEpochMilli(points.first().timestamp))} sampai ${clock.format(Instant.ofEpochMilli(points.last().timestamp))}")
         }
         LifeCta("Tutup", "fitness_route_close") { detail = false }
     }

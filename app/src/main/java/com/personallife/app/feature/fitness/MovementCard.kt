@@ -36,7 +36,6 @@ internal fun MovementCard(model: PillarViewModel) {
     AppCard(hero = true, tinted = true, padding = PaddingValues(horizontal = Spacing.margin, vertical = Spacing.margin + Spacing.half)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Istirahat gerak", style = MaterialTheme.typography.titleLarge)
-            SymbolIcon(Symbol.TIMER)
         }
         Spacer(Modifier.height(Spacing.gap))
         Text("${state.breaks} sesi hari ini")
@@ -70,8 +69,8 @@ internal fun MovementCard(model: PillarViewModel) {
             Text(clockLabel((limit-elapsed+999)/1000), Modifier.align(androidx.compose.ui.Alignment.CenterHorizontally), style = MaterialTheme.typography.displaySmall)
             LinearProgressIndicator({ elapsed.toFloat()/limit }, Modifier.fillMaxWidth())
         }
-        if (elapsed == limit) Text("4 / 4 selesai · Sesi selesai") else {
-            Text("Bagian ${i+1} / 4 · ${((i+1)*limit/4-elapsed+999)/1000} dtk")
+        if (elapsed == limit) Text("4 / 4 selesai. Sesi selesai") else {
+            Text("Bagian ${i+1} / 4, ${((i+1)*limit/4-elapsed+999)/1000} dtk")
             Text(parts[i].first, style = MaterialTheme.typography.titleLarge)
             Text(parts[i].second)
         }

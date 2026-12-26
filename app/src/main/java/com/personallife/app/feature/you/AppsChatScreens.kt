@@ -83,7 +83,7 @@ fun AppsScreen(model: YouViewModel, pillars: com.personallife.app.feature.focus.
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Pintasan · ${state.apps.size}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text("Pintasan, ${state.apps.size}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             Box(Modifier.testTag(TestTags.YOU_APPS_ADD)) {
                 FilledTonalButton({ showPicker = true }, Modifier.testTag("apps_add"), enabled = !state.busy) {
                     SymbolIcon(Symbol.ADD)
@@ -257,8 +257,8 @@ fun ChatScreen(model: YouViewModel, back: () -> Unit) {
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType =
                 if (phone) androidx.compose.ui.text.input.KeyboardType.Phone else androidx.compose.ui.text.input.KeyboardType.Text),
             isError = address.isNotEmpty() && !valid, singleLine = true,
-            supportingText = { Text(if (phone) "6–15 digit dengan kode negara, misalnya +62."
-                else "5–32 huruf, angka atau garis bawah. Boleh diawali @.") })
+            supportingText = { Text(if (phone) "6 sampai 15 digit dengan kode negara, misalnya +62."
+                else "5 sampai 32 huruf, angka atau garis bawah. Boleh diawali @.") })
         LifeCta("Simpan kontak", TestTags.YOU_CHAT_SAVE, enabled = !state.busy && name.isNotBlank() && valid) {
             model.saveContact(name, messenger, address) { name = ""; address = ""; adding = false }
         }
@@ -352,7 +352,6 @@ internal fun FocusPause(
             AppIcon(app.packageName)
             Text("  ${app.name}", style = MaterialTheme.typography.titleLarge)
         }
-        Text("Yakin mau buka sekarang? Cek dulu target hari ini.")
         AppCard {
             Column(Modifier.fillMaxWidth().padding(Spacing.gap), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
                 Pillar.entries.filter { it != Pillar.NONE }.forEach { p ->

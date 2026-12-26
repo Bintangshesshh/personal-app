@@ -66,7 +66,7 @@ fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewMode
                 val preview = !changed && (draft.custom || draft.source == FocusSource.MANUAL)
                 val configured = state.minutes.toIntOrNull()?.takeIf { it in 1..240 }
                 val face = when {
-                    preview -> configured?.let { focusDisplay(it * 60L) } ?: "—"
+                    preview -> configured?.let { focusDisplay(it * 60L) } ?: "Isi durasi"
                     draft.source == FocusSource.TIMER -> focusDisplay((draft.limitSec - elapsedSeconds).coerceAtLeast(0))
                     else -> focusDisplay(elapsedSeconds)
                 }
@@ -76,8 +76,7 @@ fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewMode
                     progress.books.find { it.active }?.let { book ->
                         val pages = state.pages.toIntOrNull() ?: 0
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
-                            SymbolIcon(Symbol.AUTO_STORIES, size = Spacing.iconSmall, tint = MaterialTheme.colorScheme.secondary)
-                            Text("${book.title} · hal. ${book.page} / ${book.total}", style = MaterialTheme.typography.titleSmall,
+                            Text("${book.title}, hal. ${book.page} / ${book.total}", style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.secondary)
                         }
                         if (pages > 0) Text(if (book.page+pages <= book.total) "Sampai hal. ${book.page+pages}" else "Sisa ${book.total-book.page} halaman")

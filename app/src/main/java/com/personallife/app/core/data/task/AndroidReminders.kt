@@ -72,7 +72,7 @@ class AndroidReminders @Inject constructor(
         val notice = Notification.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(task.title)
-            .setContentText("Tenggat ${task.dueAt().toLocalDate()} · ${task.dueAt().toLocalTime()}")
+            .setContentText("Tenggat ${task.dueAt().toLocalDate()}, ${task.dueAt().toLocalTime()}")
             .setContentIntent(open).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE)
             .build()
         notifications.notify(task.id.toString(), 1, notice)
