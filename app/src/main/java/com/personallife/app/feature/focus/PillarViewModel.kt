@@ -38,13 +38,14 @@ data class PillarUiState(
     val books: List<Book> = emptyList(),
     val reading: List<ReadingLog> = emptyList(),
     val breaks: Int = 0,
+    val bookCovers: Map<Long, String> = emptyMap(),
 )
 
 @HiltViewModel
 class PillarViewModel @Inject constructor(
     focus: FocusRepository,
     workouts: WorkoutRepository,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
     private val growth: GrowthRepository,
 ) : ViewModel() {
     private val days = flow {
@@ -59,9 +60,12 @@ class PillarViewModel @Inject constructor(
         day
     }
 
-    private val activity = combine(growth.habits(), growth.checks(), growth.books(), growth.reading(), growth.breaks()) {
-        habits, checks, books, logs, breaks -> ActivityData(habits, checks, books, logs, breaks)
-    }
+    private val activity = combine(
+        combine(growth.habits(), growth.checks(), growth.books(), growth.reading(), growth.breaks()) { habits, checks, books, logs, breaks ->
+            ActivityData(habits, checks, books, logs, breaks)
+        },
+        settings.bookCovers,
+    ) { current, covers -> current.copy(bookCovers = covers) }
 
     val state = combine(
         focus.sessions(), workouts.history(), focus.dayTargets(), days, activity,
@@ -76,7 +80,7 @@ class PillarViewModel @Inject constructor(
         PillarUiState(
             values[day] ?: PillarValues(), snapshot.targets(), streak(earned, day), day,
             values, earned, sessions, workoutHistory.count { it.session.day in day-6..day },
-            data.habits, checked, data.books, data.logs, data.breaks.count { it.day == day },
+            data.habits, checked, data.books, data.logs, data.breaks.count { it.day == day }, data.bookCovers,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, PillarUiState())
 
@@ -117,6 +121,12 @@ class PillarViewModel @Inject constructor(
     }
     fun add(book: Book, onSaved: () -> Unit) = write(onSaved) { addBook(book) }
     fun select(book: Book, onSaved: () -> Unit) = write(onSaved) { selectBook(book.id) }
+    fun setBookCover(bookId: Long, uri: String) {
+        viewModelScope.launch {
+            try { settings.setBookCover(bookId, uri) }
+            catch (_: Exception) { error.value = "Cover buku gagal disimpan. Coba lagi." }
+        }
+    }
     fun read(book: Book, pages: Int, minutes: Int = 0, note: String = "", eventId: Long, onSaved: () -> Unit) = write(onSaved) {
         log(book, ReadingLog(id = eventId, bookId = book.id, day = java.time.LocalDate.now().toEpochDay(), time = System.currentTimeMillis(),
             pages = pages, seconds = minutes * 60L), note.trim())
@@ -132,4 +142,5 @@ internal fun PillarUiState.remaining(pillar: Pillar): Long =
 private data class ActivityData(
     val habits: List<Habit>, val checks: List<HabitLog>, val books: List<Book>,
     val logs: List<ReadingLog>, val breaks: List<MovementBreak>,
+    val bookCovers: Map<Long, String> = emptyMap(),
 )

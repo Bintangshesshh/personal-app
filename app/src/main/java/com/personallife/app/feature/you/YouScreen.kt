@@ -1,6 +1,8 @@
 package com.personallife.app.feature.you
 
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -25,8 +27,17 @@ fun YouScreen(pillars: PillarViewModel, open: (Destination) -> Unit, read: () ->
     val state by model.state.collectAsStateWithLifecycle()
     val progress by pillars.state.collectAsStateWithLifecycle()
     var show by rememberSaveable { mutableStateOf(false) }
+    var profileMenu by rememberSaveable { mutableStateOf(false) }
     if (show) StreakDetail(progress) { show = false }
     val context = LocalContext.current
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            model.saveProfilePhoto(uri.toString())
+        }
+    }
     val probe = Intent().setClassName(context, "com.personallife.app.probe.ProbeActivity")
     LargeTitleScaffold(Tab.YOU.label, TestTags.screen(Tab.YOU), action = {
         RoundIconButton(Symbol.SETTINGS, "Pengaturan", "you_settings") { open(Destination.SETTINGS) }
@@ -34,14 +45,25 @@ fun YouScreen(pillars: PillarViewModel, open: (Destination) -> Unit, read: () ->
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
             AppCard(hero = true, tinted = true, padding = PaddingValues(Spacing.margin)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    ProfileAvatar()
-                    Spacer(Modifier.width(Spacing.gap))
-                    Column(Modifier.weight(1f).testTag("you_profile").clickable { open(Destination.PROFILE) }) {
-                        Text(state.profile.name, style = MaterialTheme.typography.titleLarge)
-                        Text("Profil dan target", style = MaterialTheme.typography.labelMedium)
+                    Box {
+                        ProfileAvatar(Modifier.testTag("you_profile_avatar").clickable { profileMenu = true }, photoUri = state.profile.photoUri)
+                        DropdownMenu(expanded = profileMenu, onDismissRequest = { profileMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Lihat foto") },
+                                modifier = Modifier.testTag(TestTags.YOU_PROFILE_VIEW),
+                                onClick = { profileMenu = false; open(Destination.PROFILE_PHOTO) },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Ganti foto") },
+                                modifier = Modifier.testTag(TestTags.YOU_PROFILE_EDIT),
+                                onClick = { profileMenu = false; photoPicker.launch(arrayOf("image/*")) },
+                            )
+                        }
                     }
-                    SymbolIcon(Symbol.CHEVRON_RIGHT, size = Spacing.iconSmall)
-                    Spacer(Modifier.width(Spacing.unit))
+                    Spacer(Modifier.width(Spacing.gap))
+                    Column(Modifier.weight(1f).testTag("you_profile")) {
+                        Text(state.profile.name, style = MaterialTheme.typography.titleLarge)
+                    }
                     StreakBadge(progress.streak) { show = true }
                 }
             }

@@ -75,7 +75,16 @@ fun StreakDetail(s: PillarUiState, days: Set<Long> = s.earned, title: String = "
             val v = s.history[selected] ?: PillarValues()
             s.habits.filter { selected in s.checked[it.id].orEmpty() }.forEach { Text(it.name) }
             if (v == PillarValues() && selected !in days) Text("Belum tercapai")
-            if (v != PillarValues()) Text("${v.academicSeconds/60} mnt Akademik, ${v.codingSeconds/60} mnt Coding, ${v.pages} hal, ${v.workoutSets} set")
+            if (v != PillarValues()) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+                    Text("Akademik ${v.academicSeconds / 60} mnt", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text("Coding ${v.codingSeconds / 60} mnt", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+                    Text("Baca ${v.pages} hal", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text("Olahraga ${v.workoutSets} set", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
         }
         if (s.habits.isNotEmpty()) {
             Text("Streak per habit", style = MaterialTheme.typography.titleMedium)

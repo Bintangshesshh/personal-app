@@ -128,6 +128,11 @@ class YouViewModel @Inject constructor(
         settings.setProfile(state.value.profile.copy(name = name.trim()))
         "Nama profil disimpan."
     }
+    fun saveProfilePhoto(uri: String) = write {
+        require(uri.startsWith("content://"))
+        settings.setProfile(state.value.profile.copy(photoUri = uri))
+        "Foto profil diperbarui."
+    }
     fun setTheme(mode: ThemeMode) = write { settings.setTheme(mode); null }
     fun setMaterial(mode: MaterialMode) = write { settings.setMaterial(mode); null }
     fun saveTargets(targets: PillarTargets, waterTarget: Int) = write {
@@ -140,6 +145,7 @@ class YouViewModel @Inject constructor(
         val interval = settings.intervalSeconds.first()
         val snapshot = JSONObject()
             .put("profileName", prefs.profile.name)
+            .put("profilePhotoUri", prefs.profile.photoUri ?: JSONObject.NULL)
             .put("stepsTarget", prefs.profile.steps)
             .put("caloriesTarget", prefs.profile.calories)
             .put("theme", prefs.theme.name)
@@ -151,6 +157,9 @@ class YouViewModel @Inject constructor(
             .put("waterTarget", prefs.waterTarget)
             .put("focusMode", settings.focusMode.first())
             .put("intervalSeconds", interval)
+            .put("bookCovers", JSONObject().apply {
+                settings.bookCovers.first().forEach { (bookId, uri) -> put(bookId.toString(), uri) }
+            })
             // SAF URIs and timestamps describe this device and must not migrate.
         return backup.export(snapshot)
     }
@@ -166,7 +175,8 @@ class YouViewModel @Inject constructor(
             rest.restore(live.load())
             phoneSteps.resetBaseline()
             snapshot?.let {
-                settings.setProfile(it.profile)
+                settings.setProfile(it.profile.copy(photoUri = if (it.hasProfilePhotoUri) it.profile.photoUri else settings.profile.first().photoUri))
+                it.bookCovers?.let { covers -> settings.setBookCovers(covers) }
                 settings.setTheme(it.theme)
                 settings.setMaterial(it.material)
                 settings.setTargets(it.targets, it.waterTarget)
@@ -187,17 +197,30 @@ class YouViewModel @Inject constructor(
         val profile: Profile, val theme: ThemeMode, val material: MaterialMode,
         val targets: PillarTargets, val waterTarget: Int, val focusMode: Boolean,
         val intervalSeconds: Int, val backup: BackupSettings,
+        val hasProfilePhotoUri: Boolean, val bookCovers: Map<Long, String>?,
     )
 
     private fun parseSettings(json: JSONObject): SettingsSnapshot {
-        val profile = Profile(json.getString("profileName"), json.getInt("stepsTarget"), json.getInt("caloriesTarget"))
+        val profilePhoto = json.optString("profilePhotoUri").takeIf { json.has("profilePhotoUri") && !json.isNull("profilePhotoUri") }
+        require(profilePhoto == null || profilePhoto.startsWith("content://"))
+        val profile = Profile(json.getString("profileName"), json.getInt("stepsTarget"), json.getInt("caloriesTarget"), profilePhoto)
         require(profile.name.isNotBlank() && profile.name.length <= 40 && profile.steps in 1..100_000 && profile.calories in 1..99_999)
         val theme = ThemeMode.valueOf(json.getString("theme"))
         val material = MaterialMode.valueOf(json.getString("material"))
         val targets = PillarTargets(json.getInt("academicTarget"), json.getInt("codingTarget"), json.getInt("readingTarget"), json.getInt("workoutTarget"))
         val water = json.getInt("waterTarget").also { require(it in 1..99) }
         val interval = json.getInt("intervalSeconds").also { require(it in 1..3600) }
-        return SettingsSnapshot(profile, theme, material, targets, water, json.getBoolean("focusMode"), interval, BackupSettings())
+        val coversJson = json.optJSONObject("bookCovers")
+        val covers = coversJson?.let { source -> buildMap {
+            source.keys().forEach { key ->
+                val id = key.toLongOrNull() ?: error("ID cover buku tidak valid")
+                val uri = source.getString(key)
+                require(id > 0 && uri.startsWith("content://"))
+                put(id, uri)
+            }
+        } }
+        return SettingsSnapshot(profile, theme, material, targets, water, json.getBoolean("focusMode"), interval, BackupSettings(),
+            json.has("profilePhotoUri"), covers)
     }
 }
 

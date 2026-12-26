@@ -44,7 +44,7 @@ fun HomeScreen(
     pillarModel: PillarViewModel = hiltViewModel(),
     homeModel: HomeViewModel,
     openBank: () -> Unit,
-    openYou: () -> Unit,
+    openProfile: () -> Unit,
     allTasks: () -> Unit,
 ) {
     val pillars by pillarModel.state.collectAsStateWithLifecycle()
@@ -76,10 +76,10 @@ fun HomeScreen(
             }
             StreakBadge(pillars.streak) { streakOpen = true }
             Spacer(Modifier.width(Spacing.half))
-            ProfileAvatar(Modifier.testTag(TestTags.HOME_AVATAR).clickable(onClick = openYou))
+            ProfileAvatar(Modifier.testTag(TestTags.HOME_AVATAR).clickable(onClick = openProfile), photoUri = dashboard.profile.photoUri)
         }
         Column(Modifier.imePadding().verticalScroll(scroll)) {
-            DailyInsight(insight, homeModel, openBank)
+            DailyInsight(insight, homeModel)
             PillarOverview(pillars, onPillar, read)
             HomeShortcuts(dashboard, homeModel, insight.busy, pillars)
             Spacer(Modifier.height(Spacing.gap))

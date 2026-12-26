@@ -2,6 +2,7 @@ package com.personallife.app.core.designsystem
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -186,6 +187,7 @@ fun LifeTheme(
         MaterialTheme(
             colorScheme = scheme(darkMode, tab), typography = typography,
             shapes = Shapes(
+                extraSmall = CircleShape,
                 small = RoundedCornerShape(Spacing.gap),
                 medium = RoundedCornerShape(Spacing.margin),
                 large = RoundedCornerShape(Spacing.card),

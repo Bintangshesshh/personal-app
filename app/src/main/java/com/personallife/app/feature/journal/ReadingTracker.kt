@@ -1,5 +1,10 @@
 package com.personallife.app.feature.journal
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.*
@@ -8,18 +13,34 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.personallife.app.core.data.growth.*
 import com.personallife.app.core.designsystem.*
 import com.personallife.app.feature.focus.PillarViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun ReadingTracker(model: PillarViewModel, timer: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }
     val book = state.books.find { it.active }
-    AppCard(hero = true, tinted = true, padding = PaddingValues(Spacing.margin), testTag = "reading_tracker") {
+    val context = LocalContext.current
+    val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val active = book
+        if (uri != null && active != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            model.setBookCover(active.id, uri.toString())
+        }
+    }
+    AppCard(hero = true, tinted = true, padding = PaddingValues(horizontal = Spacing.gap, vertical = Spacing.unit), testTag = "reading_tracker") {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SymbolIcon(Symbol.AUTO_STORIES)
             Text("Reading Tracker", Modifier.weight(1f).padding(start = Spacing.unit), style = MaterialTheme.typography.labelMedium)
@@ -30,17 +51,15 @@ fun ReadingTracker(model: PillarViewModel, timer: () -> Unit) {
             TextButton({ sheet = "new" }, Modifier.testTag("reading_new")) { Text("+ Tambah buku") }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-                Surface(Modifier.size(52.dp,68.dp), shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primary) {
-                    Box(contentAlignment = Alignment.Center) { SymbolIcon(Symbol.AUTO_STORIES, tint = MaterialTheme.colorScheme.primaryContainer) }
-                }
+                BookCover(state.bookCovers[book.id]) { coverPicker.launch(arrayOf("image/*")) }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
                     Text(book.title, style = MaterialTheme.typography.titleMedium)
                     Text("${book.page} / ${book.total} halaman", style = MaterialTheme.typography.labelMedium)
-                    LinearProgressIndicator({ book.page.toFloat() / book.total }, Modifier.fillMaxWidth().height(6.dp),
+                    LinearProgressIndicator({ book.page.toFloat() / book.total }, Modifier.fillMaxWidth().height(4.dp),
                         trackColor = LocalContentColor.current.copy(alpha = .14f), drawStopIndicator = {})
                 }
             }
-            Spacer(Modifier.height(Spacing.unit))
+            Spacer(Modifier.height(Spacing.half))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Button(timer, Modifier.weight(1.2f).testTag("reading_timer"), contentPadding = PaddingValues(Spacing.unit),
                     colors = ButtonDefaults.buttonColors(containerColor = lifePalette.action, contentColor = lifePalette.onAction)) {
@@ -53,6 +72,37 @@ fun ReadingTracker(model: PillarViewModel, timer: () -> Unit) {
         }
     }
     sheet?.let { ReadingSheet(model, it, { sheet = null }, { sheet = null; timer() }) }
+}
+
+@Composable
+private fun BookCover(uri: String?, onClick: () -> Unit) {
+    val context = LocalContext.current.applicationContext
+    val bitmap = produceState<Bitmap?>(null, uri) {
+        value = uri?.let { source ->
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val imageUri = Uri.parse(source)
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    context.contentResolver.openInputStream(imageUri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                    val largest = maxOf(bounds.outWidth, bounds.outHeight).coerceAtLeast(1)
+                    val options = BitmapFactory.Options().apply {
+                        inSampleSize = (largest / 512).coerceAtLeast(1)
+                    }
+                    context.contentResolver.openInputStream(imageUri)?.use { BitmapFactory.decodeStream(it, null, options) }
+                }.getOrNull()
+            }
+        }
+    }.value
+    Surface(
+        Modifier.size(44.dp, 58.dp).testTag("reading_cover").clickable(role = Role.Button, onClick = onClick),
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.primaryContainer,
+    ) {
+        if (bitmap == null) Box(contentAlignment = Alignment.Center) {
+            SymbolIcon(Symbol.AUTO_STORIES, description = "Tambah cover buku", size = Spacing.iconSmall)
+        } else Image(bitmap.asImageBitmap(), "Cover buku", contentScale = ContentScale.Crop)
+    }
 }
 
 @Composable

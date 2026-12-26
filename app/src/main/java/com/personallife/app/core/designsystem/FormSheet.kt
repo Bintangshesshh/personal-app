@@ -2,6 +2,7 @@ package com.personallife.app.core.designsystem
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -43,7 +44,7 @@ fun FormInput(
     multiline: Boolean = false, change: (String) -> Unit,
 ) {
     val palette = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.medium
+    val shape = CircleShape
     var focused by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = palette.onSurfaceVariant)

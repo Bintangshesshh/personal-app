@@ -4,27 +4,59 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import android.graphics.BitmapFactory
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import android.net.Uri
 import com.personallife.app.R
 
 @Composable
-fun ProfileAvatar(modifier: Modifier = Modifier) {
-    Image(painterResource(R.drawable.v3_avatar), "Avatar", modifier.size(50.dp)
-        .clip(CircleShape).border(2.dp, Color.White, CircleShape))
+fun ProfileAvatar(modifier: Modifier = Modifier, photoUri: String? = null, size: Dp = 50.dp) {
+    val context = LocalContext.current.applicationContext
+    val bitmap = produceState<android.graphics.Bitmap?>(null, photoUri) {
+        value = photoUri?.let { uri ->
+            withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openInputStream(Uri.parse(uri))?.use(BitmapFactory::decodeStream) }.getOrNull()
+            }
+        }
+    }.value
+    val imageModifier = modifier.size(size).clip(CircleShape).border(2.dp, Color.White, CircleShape)
+    if (bitmap == null) Image(painterResource(R.drawable.v3_avatar), "Foto profil", imageModifier, contentScale = ContentScale.Crop)
+    else Image(bitmap.asImageBitmap(), "Foto profil", imageModifier, contentScale = ContentScale.Crop)
+}
+
+@Composable
+fun ProfilePhoto(photoUri: String?, modifier: Modifier = Modifier) {
+    val context = LocalContext.current.applicationContext
+    val bitmap = produceState<android.graphics.Bitmap?>(null, photoUri) {
+        value = photoUri?.let { uri ->
+            withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openInputStream(Uri.parse(uri))?.use(BitmapFactory::decodeStream) }.getOrNull()
+            }
+        }
+    }.value
+    if (bitmap == null) Image(painterResource(R.drawable.v3_avatar), "Foto profil", modifier, contentScale = ContentScale.Fit)
+    else Image(bitmap.asImageBitmap(), "Foto profil", modifier, contentScale = ContentScale.Fit)
 }
 
 @Composable
 fun V3Glyph(id: Int, description: String? = null, modifier: Modifier = Modifier, color: Color = LocalContentColor.current) {
-    Icon(painterResource(id), description, modifier.size(Spacing.iconSmall), tint = color)
+    Icon(painterResource(id), description, modifier.size(Spacing.iconSmall).offset(y = (-1).dp), tint = color)
 }
 
 @Composable
