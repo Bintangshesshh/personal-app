@@ -25,7 +25,6 @@ fun PillarOverview(state: PillarUiState, onPillar: (Pillar) -> Unit, read: () ->
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Progres hari ini", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = { history = true }, modifier = Modifier.heightIn(min = Spacing.circle).testTag("home_history"), contentPadding = PaddingValues(0.dp)) {
-                SymbolIcon(Symbol.SCHEDULE, size = Spacing.iconSmall)
                 Spacer(Modifier.width(Spacing.half))
                 Text("Riwayat", style = MaterialTheme.typography.labelMedium)
             }
@@ -67,7 +66,7 @@ fun PillarOverview(state: PillarUiState, onPillar: (Pillar) -> Unit, read: () ->
                 else -> {
                     val prefix = if (state.streak.current > 0 && state.today !in state.earned)
                         "Jaga streak" else "Lanjutkan"
-                    "$prefix · ${next.label} · ${state.remaining(next)} ${pillarUnit(next)} lagi"
+                    "$prefix, ${next.label}, ${state.remaining(next)} ${pillarUnit(next)} lagi"
                 }
             }
             val action = if (next == null) Modifier else Modifier.clickable { onPillar(next) }

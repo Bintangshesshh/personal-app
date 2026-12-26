@@ -66,12 +66,12 @@ internal fun TrainingSheet(w: Training, model: TrainingViewModel, close: () -> U
             val result = w.exercises()
             AppCard(hero = true, tinted = true, padding = PaddingValues(Spacing.margin)) {
                 Text(w.title, style = MaterialTheme.typography.titleMedium)
-                Text("${result.size} set selesai · ${clockLabel(w.activeMs/1000)} aktif")
+                Text("${result.size} set selesai, ${clockLabel(w.activeMs/1000)} aktif")
                 Text("Total volume ${formatKg(result.sumOf { it.volumeKg() })} kg")
             }
             Text("Hasil per gerakan", style = MaterialTheme.typography.titleMedium)
             result.forEach { m ->
-                Text("${m.name} · ${if (m.reps > 0) "${m.reps} repetisi" else "${m.durationSec} dtk"} · ${formatKg(m.weightKg ?: 0.0)} kg")
+                Text("${m.name}, ${if (m.reps > 0) "${m.reps} repetisi" else "${m.durationSec} dtk"}, ${formatKg(m.weightKg ?: 0.0)} kg")
             }
             LifeCta(if (saved) "Selesai" else "Menyimpan…", "workout_summary_done", enabled = saved) {
                 model.acknowledge()
@@ -110,7 +110,7 @@ internal fun TrainingSheet(w: Training, model: TrainingViewModel, close: () -> U
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             V3Glyph(com.personallife.app.R.drawable.v3_lift, modifier = Modifier.size(32.dp))
             Text(m.name, style = MaterialTheme.typography.headlineSmall)
-            Text("$amount ${if (timed) "detik" else "repetisi"} · " +
+            Text("$amount ${if (timed) "detik" else "repetisi"}, " +
                 if ((m.weightKg ?: 0.0) == 0.0) "Berat badan sendiri" else "${m.weightKg} kg")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
                 repeat(m.sets) { n ->

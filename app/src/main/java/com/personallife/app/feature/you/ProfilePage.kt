@@ -46,7 +46,7 @@ fun ProfilePage(model: YouViewModel, back: () -> Unit) {
             Text("Target harian", style = MaterialTheme.typography.titleLarge)
             Text("Target empat pilar berlaku mulai besok. Target air langsung berubah.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (!targetsValid) Text("Gunakan 1–9.999 untuk pilar dan 1–99 gelas untuk air.",
+            if (!targetsValid) Text("Gunakan 1 sampai 9.999 untuk pilar dan 1 sampai 99 gelas untuk air.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             Box(Modifier.testTag(TestTags.YOU_TARGET_ACADEMIC)) {
                 NumberInput("Akademik (mnt)", "profile_academic", academic, 4) { academic = it }

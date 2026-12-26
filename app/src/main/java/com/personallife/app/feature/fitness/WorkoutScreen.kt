@@ -85,7 +85,7 @@ fun ColumnScope.WorkoutScreen(pillars: PillarUiState, model: WorkoutViewModel = 
                     }
                     Column(Modifier.weight(1f).padding(horizontal = Spacing.unit), verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
                         Text(name.removeSuffix(" 15 Menit"), style = MaterialTheme.typography.titleSmall)
-                        Text("±${if (i == 0) 15 else 12} menit · ${moves.size} gerakan",
+                        Text("Sekitar ${if (i == 0) 15 else 12} menit, ${moves.size} gerakan",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     FilledTonalButton({ begin(i) }, Modifier.testTag("workout_preset_$i"), enabled = loaded,
@@ -114,7 +114,7 @@ fun ColumnScope.WorkoutScreen(pillars: PillarUiState, model: WorkoutViewModel = 
     if (training) session?.let { TrainingSheet(it, live) { training = false } }
     replace?.let { i ->
         FormSheet("Sesi belum selesai", { replace = null }) {
-            Text("${session?.title} · ${session?.actual?.size} set")
+            Text("${session?.title}, ${session?.actual?.size} set")
             LifeCta("Lanjutkan sesi", "resume_previous") { replace = null; training = true }
             TextButton({ live.discard(); replace = null; begin(i) }, Modifier.testTag("replace_previous")) {
                 Text("Buang sesi lama dan mulai baru", color = MaterialTheme.colorScheme.error)
@@ -140,11 +140,11 @@ private fun WorkoutSummary(state: WorkoutUiState, target: Int) {
     AppCard(hero = true, tinted = true, padding = PaddingValues(Spacing.margin)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("7 hari terakhir", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            Text("${com.personallife.app.feature.focus.shortDate(state.day-6)} – ${com.personallife.app.feature.focus.shortDate(state.day)}",
+            Text("${com.personallife.app.feature.focus.shortDate(state.day-6)} sampai ${com.personallife.app.feature.focus.shortDate(state.day)}",
                 style = MaterialTheme.typography.labelMedium)
         }
         Spacer(Modifier.height(Spacing.unit))
-        Text("${week.sessions} sesi · ${week.sets} set · ${week.activeDays.size} hari aktif", Modifier.testTag(TestTags.WORKOUT_WEEK_SUMMARY), style = MaterialTheme.typography.bodyMedium)
+        Text("${week.sessions} sesi, ${week.sets} set, ${week.activeDays.size} hari aktif", Modifier.testTag(TestTags.WORKOUT_WEEK_SUMMARY), style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(Spacing.gap))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             for (index in 0..6) {
@@ -175,8 +175,8 @@ private fun WorkoutHistoryCard(workout: WorkoutWithExercises, edit: () -> Unit, 
         Row(Modifier.fillMaxWidth().testTag(TestTags.workoutRow(session.id)).clickable { open = !open }, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Latihan", style = MaterialTheme.typography.titleMedium)
-                Text("${LocalDate.ofEpochDay(session.day).format(dayLabel)} · ${formatMinute(local.hour * 60 + local.minute)}", style = MaterialTheme.typography.bodySmall)
-                Text("${workout.exercises.distinctBy { it.name }.size} gerakan · ${workout.totalSets} set" + (session.durationSec?.let { " · ${it / 60} mnt" } ?: ""), style = MaterialTheme.typography.bodySmall)
+                Text("${LocalDate.ofEpochDay(session.day).format(dayLabel)}, ${formatMinute(local.hour * 60 + local.minute)}", style = MaterialTheme.typography.bodySmall)
+                Text("${workout.exercises.distinctBy { it.name }.size} gerakan, ${workout.totalSets} set" + (session.durationSec?.let { ", ${it / 60} mnt" } ?: ""), style = MaterialTheme.typography.bodySmall)
             }
             SymbolIcon(if (open) Symbol.EXPAND_LESS else Symbol.EXPAND_MORE, description = "Detail latihan")
         }
@@ -186,7 +186,7 @@ private fun WorkoutHistoryCard(workout: WorkoutWithExercises, edit: () -> Unit, 
             workout.exercises.forEach { move ->
                 Row(Modifier.fillMaxWidth().padding(vertical = Spacing.half), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(move.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    Text("${move.sets} × ${if (move.type == ExerciseType.DURASI) "${move.durationSec} dtk" else move.reps}" + (move.weightKg?.let { " · ${formatKg(it)} kg" } ?: ""), style = MaterialTheme.typography.labelSmall)
+                    Text("${move.sets} × ${if (move.type == ExerciseType.DURASI) "${move.durationSec} dtk" else move.reps}" + (move.weightKg?.let { ", ${formatKg(it)} kg" } ?: ""), style = MaterialTheme.typography.labelSmall)
                 }
             }
             Row {

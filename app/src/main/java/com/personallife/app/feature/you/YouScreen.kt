@@ -61,7 +61,7 @@ fun YouScreen(pillars: PillarViewModel, open: (Destination) -> Unit, read: () ->
                         Column(Modifier.weight(1f).padding(horizontal = Spacing.gap)) {
                             Text(if (page == Destination.APPS) "Semua Aplikasi" else page.title, style = MaterialTheme.typography.titleMedium)
                             Text(when (page) {
-                                Destination.APPS -> "App Drawer · ${state.apps.size} pintasan"
+                                Destination.APPS -> "App Drawer, ${state.apps.size} pintasan"
                                 Destination.BANK_INSIGHT -> "Insight harian dan favorit"
                                 else -> "Tampilan, izin, dan backup"
                             }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

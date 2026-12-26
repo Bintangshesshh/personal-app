@@ -120,7 +120,7 @@ fun ReadingSheet(model: PillarViewModel, initial: String, close: () -> Unit, tim
                 val amount = pages.toIntOrNull() ?: 0
                 val duration = minutes.toIntOrNull() ?: 0
                 val valid = amount in 0..left && (end.isBlank() || end.toIntOrNull() == amount+b.page)
-                if (!valid || duration > 1440) Text("Batas ${b.page}–${b.total} halaman dan 1.440 menit.", color = MaterialTheme.colorScheme.error)
+                if (!valid || duration > 1440) Text("Batas ${b.page} sampai ${b.total} halaman dan 1.440 menit.", color = MaterialTheme.colorScheme.error)
                 LifeCta("Simpan", "read_save", enabled = valid && duration <= 1440 && (amount > 0 || duration > 0)) {
                     model.read(b, amount, duration, note, eventId, close)
                 }
@@ -136,7 +136,7 @@ fun ReadingSheet(model: PillarViewModel, initial: String, close: () -> Unit, tim
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(book.title, style = MaterialTheme.typography.titleMedium)
-                        Text("${book.page} / ${book.total} hal" + if (book.active) " · Dibaca" else "")
+                        Text("${book.page} / ${book.total} hal" + if (book.active) ", Dibaca" else "")
                     }
                     when {
                         book.done -> Text("Selesai")
@@ -149,7 +149,7 @@ fun ReadingSheet(model: PillarViewModel, initial: String, close: () -> Unit, tim
             val logs = state.reading.filter { it.day == state.today }
             if (logs.isEmpty()) Text("Belum ada halaman.")
             logs.forEach { entry ->
-                Text("${state.books.find { it.id == entry.bookId }?.title} · +${entry.pages} hal · ${entry.seconds/60} mnt")
+                Text("${state.books.find { it.id == entry.bookId}?.title}, +${entry.pages} hal, ${entry.seconds/60} mnt")
             }
         }
     }

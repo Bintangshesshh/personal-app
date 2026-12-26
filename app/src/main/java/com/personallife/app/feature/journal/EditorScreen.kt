@@ -86,10 +86,10 @@ fun EditorScreen(
         if (id in -3L..-1L && state.note.body.isEmpty() && state.tags.isNotEmpty()) {
             val kind = -id.toInt()
             val book = progress.books.find { it.active }
-            val first = if (kind == 3 && book != null) "${book.title} · hal. ${book.page} · Bab " else ""
+            val first = if (kind == 3 && book != null) "${book.title}, hal. ${book.page}, Bab " else ""
             val tag = listOf("", "Coding", "Akademik", "Baca")[kind]
             model.onEvent(EditorEvent.Change(state.note.copy(
-                title = "${templateTitles[kind]} · ${com.personallife.app.feature.focus.shortDate(progress.today)}",
+                title = "${templateTitles[kind]}, ${com.personallife.app.feature.focus.shortDate(progress.today)}",
                 tagId = state.tags.find { it.name.equals(tag, true) }?.id,
                 body = Template(kind, listOf(first, "", "")).encode())))
         }

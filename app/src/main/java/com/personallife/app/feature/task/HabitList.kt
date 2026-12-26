@@ -55,7 +55,7 @@ fun HabitList(model: PillarViewModel, start: (Pillar) -> Unit, editing: Long?, e
                 }
             }
             LifeCta("Tambah habit manual", "habit_new") { initial = Pillar.NONE; edit(0L) }
-        } else Text("7 hari terakhir · ${shortDate(today-6)} – ${shortDate(today)}", style = MaterialTheme.typography.labelMedium)
+        } else Text("7 hari terakhir, ${shortDate(today-6)} sampai ${shortDate(today)}", style = MaterialTheme.typography.labelMedium)
         s.habits.forEach { habit ->
             val id = habit.id
             val days = s.checked[id].orEmpty()

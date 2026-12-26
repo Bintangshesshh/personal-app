@@ -109,7 +109,7 @@ private fun StepsHero(state: StepsUiState) {
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
-                    "$detail · Hari ini",
+                    "$detail, Hari ini",
                     Modifier.testTag(TestTags.STEPS_TODAY_DETAIL),
                     style = MaterialTheme.typography.bodyMedium,
                 )
