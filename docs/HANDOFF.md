@@ -162,3 +162,15 @@ Log lokal `build/builder-logs/` (diabaikan Git). Seluruh verifikasi perangkat me
 - Hardening release: task release Gradle gagal jika signing/version env atau keystore hilang; workflow menerima tag semver dan menghitung versionCode deterministik, checkout tidak menyimpan kredensial git, dan path contoh keystore digenerikkan. R8 tetap nonaktif karena APK minified belum diverifikasi. Actions belum dipin SHA; versi tag action yang ada dipertahankan karena commit SHA resminya belum diverifikasi.
 - `active_focus` tetap dianggap draf sementara dan dihapus ketika restore; ini didokumentasikan sebagai kebijakan. State pengaturan dan penjadwalan reminder tetap lintas subsistem, sehingga error proses setelah commit Room tidak dapat dijamin rollback global; UI tidak lagi mengklaim data lama dipertahankan. Pemilik melaporkan tidak ada flow gagal selain temuan reviewer. Build/unit, 21 tes Room, backup/smoke Maestro, dan guard release tanpa env dicatat di `docs/BUILDER_LOG.md`; semua pemeriksaan akhir lulus sesuai hasil yang diharapkan.
 - PR #18 (`fix/backup-review-v1`) terbuka terhadap `main`; dua run CI debug lulus dan release job dilewati karena tidak ada tag.
+
+## Astra · feat/device-polish · 26 Desember 2026
+
+- Audit awal di docs/AUDIT.md. A01–A17, dua kondisi data, gambar hanya di build/.
+- A01–02, A08, A14, A17. Form menunggu sukses, dialog ekspor ID, ringkasan izin menghitung seluruh daftar.
+- A03–04. Nilai manual dan kustom mengikuti input 1–240 menit. Kedua daftar memakai jeda dan konfirmasi yang sama.
+- A01, A14. Sheet kontak bergulir dengan keyboard, validasi per layanan, dua pintu utama berdasarkan paket serta ilustrasi vektor lokal.
+- A05–07. Aksi tambah tersedia di kedua mode. Habit manual dapat langsung dicentang. Target awal otomatis disalin dari pilar.
+- A09–13, A15–16. Saran Home memakai proporsi tersisa. Cincin penuh, getar centang, konteks persen, waktu berlaku target, sumber langkah dan inset diperbarui.
+- Build debug dan APK instrumentasi lulus. 76 tes unit, 25 tes Android di emulator-5554, tanpa perubahan skema.
+- Flow .maestro/astra.yaml dijalankan di luar suite rutin dengan PART=empty, seeded, atau habit. Jalankan dari build/ untuk gambar lokal pada instalasi debug uji. Empat flow regresi dan konfirmasi hapus habit di emulator lulus.
+- Laporan akhir di docs/ASTRA_REPORT.md. Data contoh debug HP dibersihkan. 85 pasangan dan satu tampilan baru hanya di build/report/index.html dan build/Astra-Xiaomi.zip. A02, A11 dan A14 sebagian. Telegram standar tidak memiliki aktivitas peluncur yang terdeteksi.

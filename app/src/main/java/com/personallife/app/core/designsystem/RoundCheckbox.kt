@@ -30,6 +30,7 @@ fun RoundCheckbox(
     enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    val view = androidx.compose.ui.platform.LocalView.current
     val accent = lifePalette.action
     val mark = lifePalette.onAction
     val outline = lifeColors.check
@@ -40,7 +41,10 @@ fun RoundCheckbox(
     Box(
         modifier.size(Spacing.touch).testTag(testTag)
             .semantics { contentDescription = label }
-            .toggleable(checked, enabled, role = Role.Checkbox, onValueChange = onCheckedChange)
+            .toggleable(checked, enabled, role = Role.Checkbox) { next ->
+                if (next) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                onCheckedChange(next)
+            }
             .alpha(if (enabled) 1f else .5f),
         contentAlignment = Alignment.Center,
     ) {

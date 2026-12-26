@@ -137,6 +137,7 @@ fun LifeSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalBottomSheet(
+        modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
         onDismissRequest = onDismissRequest,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         dragHandle = {

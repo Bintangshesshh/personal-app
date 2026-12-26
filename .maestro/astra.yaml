@@ -1,0 +1,604 @@
+# Run from build/ on a disposable debug install. Supply -e PART=empty or -e PART=seeded.
+# The seeded pass needs DemoSeeder data prepared separately. No reset or seeding here.
+# Use -e PART=habit to verify creation and deletion on an empty list.
+appId: com.personallife.app.debug
+---
+- runFlow:
+    when:
+      'true': ${PART == "empty" || PART == "empty1"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - takeScreenshot: "home0"
+      - scroll
+      - takeScreenshot: "quick0"
+- runFlow:
+    when:
+      'true': ${PART == "empty" || PART == "empty2"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_journal"}
+      - takeScreenshot: "journal0"
+      - tapOn: {"id": "journal_new"}
+      - takeScreenshot: "templates"
+      - tapOn: {"id": "journal_template_0"}
+      - tapOn: {"id": "editor_title"}
+      - inputText: "Pagi"
+      - hideKeyboard
+      - tapOn: {"id": "editor_body"}
+      - inputText: "Belajar"
+      - takeScreenshot: "ime"
+      - hideKeyboard
+      - takeScreenshot: "editor"
+      - tapOn: {"id": "editor_back"}
+- runFlow:
+    when:
+      'true': ${PART == "empty" || PART == "empty3"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_journal"}
+      - tapOn: {"id": "journal_row_.*"}
+      - takeScreenshot: "note"
+      - tapOn: {"id": "editor_pin"}
+      - tapOn: {"id": "editor_back"}
+- runFlow:
+    when:
+      'true': ${PART == "empty" || PART == "empty4"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_journal"}
+      - tapOn: {"id": "reading_new"}
+      - takeScreenshot: "newbook"
+      - tapOn: {"id": "book_name"}
+      - inputText: "Bumi"
+      - hideKeyboard
+      - tapOn: {"id": "book_count"}
+      - inputText: "120"
+      - hideKeyboard
+      - tapOn: {"id": "book_save"}
+      - tapOn: {"id": "reading_log"}
+      - takeScreenshot: "read"
+      - tapOn: {"id": "read_pages"}
+      - inputText: "5"
+      - hideKeyboard
+      - scrollUntilVisible: {"element": {"id": "read_save"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "read_save"}
+- runFlow:
+    when:
+      'true': ${PART == "empty" || PART == "empty5"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_task"}
+      - takeScreenshot: "task0"
+      - tapOn: {"id": "task_add"}
+      - takeScreenshot: "newtask"
+      - tapOn: {"id": "task_save"}
+      - takeScreenshot: "validation"
+      - tapOn: {"id": "task_title"}
+      - inputText: "Latihan"
+      - hideKeyboard
+      - doubleTapOn: {"id": "task_save"}
+- runFlow:
+    when:
+      'true': ${PART == "empty" || PART == "empty6"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_task"}
+      - tapOn: {"id": "task_row_.*"}
+      - takeScreenshot: "edit"
+      - scrollUntilVisible: {"element": {"id": "task_mit"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "task_mit"}
+      - tapOn: {"id": "task_save"}
+- runFlow:
+    when:
+      'true': ${PART == "empty" || PART == "empty7" || PART == "habit"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_task"}
+      - tapOn: {"id": "task_habits"}
+      - takeScreenshot: "habit0"
+      - tapOn: {"id": "habit_add"}
+      - takeScreenshot: "newhabit"
+      - tapOn: {"id": "habit_name"}
+      - inputText: "Musik"
+      - hideKeyboard
+      - scrollUntilVisible: {"element": {"id": "habit_save"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "habit_save"}
+- runFlow:
+    when:
+      'true': ${PART == "empty" || PART == "empty8"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_fitness"}
+      - takeScreenshot: "workout0"
+      - tapOn: {"id": "workout_new"}
+      - takeScreenshot: "workoutadd"
+- runFlow:
+    when:
+      'true': ${PART == "empty" || PART == "empty9"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_fitness"}
+      - tapOn: {"id": "fitness_nutrition"}
+      - takeScreenshot: "nutrition0"
+      - tapOn: {"id": "nutrition_main_action"}
+      - takeScreenshot: "food0"
+      - tapOn: {"id": "food_name"}
+      - inputText: "Ayam"
+      - hideKeyboard
+      - tapOn: {"id": "food_favorite"}
+      - scrollUntilVisible: {"element": {"id": "nutrition_food_save"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "nutrition_food_save"}
+- runFlow:
+    when:
+      'true': ${PART == "empty" || PART == "empty10"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_fitness"}
+      - tapOn: {"id": "fitness_steps"}
+      - takeScreenshot: "steps0"
+- runFlow:
+    when:
+      'true': ${PART == "empty" || PART == "empty11"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_you"}
+      - takeScreenshot: "you0"
+      - scrollUntilVisible: {"element": {"id": "you_apps"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "you_apps"}
+      - takeScreenshot: "apps0"
+      - tapOn: {"id": "apps_edit"}
+      - takeScreenshot: "appsedit0"
+      - scrollUntilVisible: {"element": {"id": "apps_add"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "apps_add"}
+      - takeScreenshot: "picker"
+- runFlow:
+    when:
+      'true': ${PART == "empty" || PART == "empty12"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_you"}
+      - scrollUntilVisible: {"element": {"id": "you_chat"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "you_chat"}
+      - takeScreenshot: "chat0"
+      - tapOn: {"id": "you_chat_add"}
+      - takeScreenshot: "contact"
+      - tapOn: {"id": "you_chat_name"}
+      - inputText: "Astra"
+      - hideKeyboard
+      - tapOn: {"id": "you_chat_address"}
+      - inputText: "62800000000"
+      - hideKeyboard
+      - scrollUntilVisible: {"element": {"id": "you_chat_save"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "you_chat_save"}
+- runFlow:
+    when:
+      'true': ${PART == "empty" || PART == "empty13"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "home_academic_card"}
+      - takeScreenshot: "timer"
+      - tapOn: {"id": "focus_manual_log"}
+      - takeScreenshot: "manual"
+      - scrollUntilVisible: {"element": {"id": "focus_finish"}, "direction": "DOWN", "timeout": 12000}
+      - doubleTapOn: {"id": "focus_finish"}
+- runFlow:
+    when:
+      'true': ${PART == "empty" || PART == "empty14"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "home_insight_save"}
+      - tapOn: {"id": "home_insight_save"}
+      - tapOn: {"id": "home_bank"}
+      - takeScreenshot: "bank"
+      - tapOn: {"id": "bank_add"}
+      - takeScreenshot: "addinsight"
+      - tapOn: {"id": "ins_title"}
+      - inputText: "Mulai"
+      - hideKeyboard
+      - tapOn: {"id": "ins_body"}
+      - inputText: "Latihan"
+      - hideKeyboard
+      - scrollUntilVisible: {"element": {"id": "bank_create"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "bank_create"}
+- runFlow:
+    when:
+      'true': ${PART == "empty" || PART == "empty15" || PART == "habit"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_task"}
+      - tapOn: {"id": "task_habits"}
+      - tapOn: {"id": "habit_edit_.*"}
+      - takeScreenshot: "edithabit"
+      - tapOn: {"id": "habit_delete"}
+      - takeScreenshot: "delhabit"
+      - tapOn: {"id": "habit_confirm_delete"}
+- runFlow:
+    when:
+      'true': ${PART == "empty" || PART == "empty16"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_task"}
+      - tapOn: {"id": "task_row_.*"}
+      - scrollUntilVisible: {"element": {"id": "task_delete"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "task_delete"}
+      - takeScreenshot: "deltask"
+      - tapOn: {"id": "task_keep"}
+      - scrollUntilVisible: {"element": {"id": "task_delete"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "task_delete"}
+      - tapOn: {"id": "task_confirm"}
+- runFlow:
+    when:
+      'true': ${PART == "empty" || PART == "empty17"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_you"}
+      - scrollUntilVisible: {"element": {"id": "you_chat"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "you_chat"}
+      - tapOn: {"id": "you_chat_delete_.*"}
+      - takeScreenshot: "delcontact"
+      - tapOn: {"id": "you_chat_delete_confirm"}
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded1"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - takeScreenshot: "home"
+      - tapOn: {"id": "daily_streak"}
+      - takeScreenshot: "streak"
+      - pressKey: "Back"
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded2"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "home_history"}
+      - takeScreenshot: "history"
+      - pressKey: "Back"
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded3"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - scroll
+      - takeScreenshot: "quick"
+      - scrollUntilVisible: {"element": {"id": "home_task_input"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "home_task_input"}
+      - inputText: "Belajar"
+      - takeScreenshot: "quickime"
+      - hideKeyboard
+      - takeScreenshot: "quickform"
+      - scrollUntilVisible: {"element": {"id": "home_task_cancel"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "home_task_cancel"}
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded4"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "home_focus_toggle"}
+      - tapOn: {"id": "home_category_4"}
+      - takeScreenshot: "focusmode"
+      - tapOn: {"id": "home_app_9"}
+      - takeScreenshot: "pause"
+      - tapOn: {"id": "focus_cancel"}
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded5"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_journal"}
+      - takeScreenshot: "journal"
+      - tapOn: {"id": "journal_filter"}
+      - takeScreenshot: "journalfilter"
+      - pressKey: "Back"
+      - tapOn: {"id": "journal_search"}
+      - inputText: "Zzzz"
+      - hideKeyboard
+      - takeScreenshot: "search"
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded6"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_journal"}
+      - tapOn: {"id": "reading_manage"}
+      - takeScreenshot: "books"
+      - tapOn: {"id": "book_finish"}
+      - takeScreenshot: "finishbook"
+      - pressKey: "Back"
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded7"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_journal"}
+      - tapOn: {"id": "reading_timer"}
+      - takeScreenshot: "readtimer"
+      - pressKey: "Back"
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded8"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_journal"}
+      - tapOn: {"id": "journal_new"}
+      - tapOn: {"id": "journal_template_1"}
+      - takeScreenshot: "til"
+      - tapOn: {"id": "journal_block_0"}
+      - inputText: "Kotlin"
+      - hideKeyboard
+      - tapOn: {"id": "editor_back"}
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded9"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_journal"}
+      - tapOn: {"id": "journal_new"}
+      - tapOn: {"id": "journal_template_2"}
+      - takeScreenshot: "review"
+      - tapOn: {"id": "journal_block_0"}
+      - inputText: "Algoritma"
+      - hideKeyboard
+      - tapOn: {"id": "editor_back"}
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded10"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_journal"}
+      - tapOn: {"id": "journal_new"}
+      - tapOn: {"id": "journal_template_3"}
+      - takeScreenshot: "summary"
+      - tapOn: {"id": "journal_block_0"}
+      - inputText: "Bumi"
+      - hideKeyboard
+      - tapOn: {"id": "editor_back"}
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded11"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_task"}
+      - takeScreenshot: "task"
+      - tapOn: {"id": "task_tab_upcoming"}
+      - takeScreenshot: "upcoming"
+      - tapOn: {"id": "task_tab_done"}
+      - takeScreenshot: "done"
+      - tapOn: {"id": "task_filter"}
+      - takeScreenshot: "filter"
+      - pressKey: "Back"
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded12"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_task"}
+      - tapOn: {"id": "task_habits"}
+      - takeScreenshot: "habit"
+      - tapOn: {"id": "habit_streak_1"}
+      - takeScreenshot: "habitstreak"
+      - pressKey: "Back"
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded13"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_fitness"}
+      - takeScreenshot: "workout"
+      - scrollUntilVisible: {"element": {"id": "workout_row_1"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "workout_row_1"}
+      - takeScreenshot: "session"
+      - scrollUntilVisible: {"element": {"id": "workout_edit_1"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "workout_edit_1"}
+      - takeScreenshot: "sessionedit"
+      - pressKey: "Back"
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded14"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_fitness"}
+      - tapOn: {"id": "workout_manual"}
+      - takeScreenshot: "log"
+      - tapOn: {"id": "exercise_0"}
+      - inputText: "Squat"
+      - hideKeyboard
+      - scrollUntilVisible: {"element": {"id": "workout_save"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "workout_save"}
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded15"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_fitness"}
+      - tapOn: {"id": "fitness_steps"}
+      - takeScreenshot: "steps"
+      - tapOn: {"id": "rest_break_3"}
+      - takeScreenshot: "stretch"
+      - pressKey: "Back"
+      - scroll
+      - takeScreenshot: "source"
+      - scrollUntilVisible: {"element": {"id": "fitness_route_detail"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "fitness_route_detail"}
+      - takeScreenshot: "route"
+      - pressKey: "Back"
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded16"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_fitness"}
+      - tapOn: {"id": "fitness_nutrition"}
+      - takeScreenshot: "nutrition"
+      - tapOn: {"id": "nutrition_main_action"}
+      - takeScreenshot: "food"
+      - tapOn: {"id": "food_details"}
+      - scroll
+      - takeScreenshot: "details"
+      - pressKey: "Back"
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded17"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_fitness"}
+      - tapOn: {"id": "fitness_nutrition"}
+      - tapOn: {"id": "water_total"}
+      - takeScreenshot: "water"
+      - pressKey: "Back"
+      - tapOn: {"id": "nutrition_pillar_0"}
+      - takeScreenshot: "pillar"
+      - pressKey: "Back"
+      - scroll
+      - takeScreenshot: "week"
+      - scrollUntilVisible: {"element": {"id": "nutrition_day_6"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "nutrition_day_6"}
+      - takeScreenshot: "day"
+      - pressKey: "Back"
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded18"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_you"}
+      - takeScreenshot: "you"
+      - tapOn: {"id": "you_profile"}
+      - takeScreenshot: "profile"
+      - tapOn: {"id": "profile_name"}
+      - inputText: "A"
+      - hideKeyboard
+      - tapOn: {"id": "profile_save"}
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded19"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_you"}
+      - scroll
+      - takeScreenshot: "youbottom"
+      - scrollUntilVisible: {"element": {"id": "you_chat"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "you_chat"}
+      - takeScreenshot: "chat"
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded20"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_you"}
+      - scrollUntilVisible: {"element": {"id": "you_apps"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "you_apps"}
+      - takeScreenshot: "apps"
+      - tapOn: {"id": "apps_edit"}
+      - takeScreenshot: "appsedit"
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded21"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_you"}
+      - tapOn: {"id": "you_settings"}
+      - takeScreenshot: "settings"
+      - tapOn: {"id": "go_look"}
+      - takeScreenshot: "theme"
+      - pressKey: "Back"
+      - tapOn: {"id": "go_permissions"}
+      - takeScreenshot: "permissions"
+      - pressKey: "Back"
+      - scrollUntilVisible: {"element": {"id": "go_battery"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "go_battery"}
+      - takeScreenshot: "battery"
+      - pressKey: "Back"
+      - scrollUntilVisible: {"element": {"id": "you_backup_open"}, "direction": "DOWN", "timeout": 12000}
+      - tapOn: {"id": "you_backup_open"}
+      - takeScreenshot: "backup"
+- runFlow:
+    when:
+      'true': ${PART == "seeded" || PART == "seeded22"}
+    commands:
+      - stopApp: "com.personallife.app.debug"
+      - launchApp: {"appId": "com.personallife.app.debug", "permissions": {}}
+      - extendedWaitUntil: {"visible": {"id": "tab_home"}, "timeout": 20000}
+      - tapOn: {"id": "tab_fitness"}
+      - tapOn: {"id": "workout_preset_0"}
+      - takeScreenshot: "live"
+      - tapOn: {"id": "workout_set"}
+      - takeScreenshot: "rest"
+      - tapOn: {"id": "workout_skip"}
+      - tapOn: {"id": "workout_pause"}
+      - takeScreenshot: "paused"

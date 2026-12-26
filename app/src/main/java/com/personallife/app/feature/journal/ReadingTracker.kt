@@ -74,13 +74,12 @@ fun ReadingSheet(model: PillarViewModel, initial: String, close: () -> Unit, tim
             val size = total.toIntOrNull() ?: 0
             val at = page.toIntOrNull() ?: 0
             LifeCta("Mulai membaca", "book_save", enabled = title.isNotBlank() && at < size) {
-                model.add(Book(title = title.trim(), total = size, page = at))
-                close()
+                model.add(Book(title = title.trim(), total = size, page = at), close)
             }
         }
         screen == "finish" && b != null -> FormSheet("Selesaikan buku?", close) {
             Text("Catat ${b.total-b.page} halaman tersisa ke log hari ini dan tandai buku selesai.")
-            LifeCta("Catat dan selesaikan", "book_confirm_finish") { model.read(b, b.total-b.page, eventId = eventId); close() }
+            LifeCta("Catat dan selesaikan", "book_confirm_finish") { model.read(b, b.total-b.page, eventId = eventId, onSaved = close) }
             TextButton(close) { Text("Batal") }
         }
         screen == "log" && b != null -> key(b.id, b.page) {
@@ -123,8 +122,7 @@ fun ReadingSheet(model: PillarViewModel, initial: String, close: () -> Unit, tim
                 val valid = amount in 0..left && (end.isBlank() || end.toIntOrNull() == amount+b.page)
                 if (!valid || duration > 1440) Text("Batas ${b.page}–${b.total} halaman dan 1.440 menit.", color = MaterialTheme.colorScheme.error)
                 LifeCta("Simpan", "read_save", enabled = valid && duration <= 1440 && (amount > 0 || duration > 0)) {
-                    model.read(b, amount, duration, note, eventId)
-                    close()
+                    model.read(b, amount, duration, note, eventId, close)
                 }
                 TextButton(timer, Modifier.align(Alignment.CenterHorizontally).testTag("read_timer")) {
                     SymbolIcon(Symbol.TIMER, size = Spacing.iconSmall)
@@ -143,7 +141,7 @@ fun ReadingSheet(model: PillarViewModel, initial: String, close: () -> Unit, tim
                     when {
                         book.done -> Text("Selesai")
                         book.active -> TextButton({ screen = "finish" }, Modifier.testTag("book_finish")) { Text("Selesaikan") }
-                        else -> TextButton({ model.select(book); close() }, Modifier.testTag("book_select_${book.id}")) { Text("Pilih") }
+                        else -> TextButton({ model.select(book, close) }, Modifier.testTag("book_select_${book.id}")) { Text("Pilih") }
                     }
                 }
             }

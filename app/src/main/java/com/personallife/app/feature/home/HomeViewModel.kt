@@ -91,8 +91,9 @@ class HomeViewModel @Inject constructor(
             current.copy(index = Math.floorMod(current.index + step, library.value.size))
         }
     }
-    fun create(category: InsightCategory, title: String, body: String, action: String) = write {
+    fun create(category: InsightCategory, title: String, body: String, action: String, onSaved: () -> Unit) = write {
         insights.addPersonal(PersonalInsight(0, category, title.trim(), body.trim(), action.trim()))
+        onSaved()
         "Insight pribadi ditambahkan."
     }
     fun deletePersonal(id: Int) = write {

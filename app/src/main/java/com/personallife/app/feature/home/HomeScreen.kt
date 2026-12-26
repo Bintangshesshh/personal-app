@@ -58,6 +58,11 @@ fun HomeScreen(
     LaunchedEffect(state.expanded) {
         if (!state.expanded) input = ""
     }
+    val scroll = rememberScrollState()
+    val keyboard = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current)
+    LaunchedEffect(state.expanded, keyboard, scroll.maxValue) {
+        if (state.expanded && keyboard > 0) scroll.scrollTo(scroll.maxValue)
+    }
     val colors = MaterialTheme.colorScheme
     val large = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.2f
     Column(Modifier.fillMaxSize().padding(horizontal = Spacing.margin).padding(top = 24.dp),
@@ -73,10 +78,10 @@ fun HomeScreen(
             Spacer(Modifier.width(Spacing.half))
             ProfileAvatar(Modifier.testTag(TestTags.HOME_AVATAR).clickable(onClick = openYou))
         }
-        Column(Modifier.imePadding().verticalScroll(rememberScrollState())) {
+        Column(Modifier.imePadding().verticalScroll(scroll)) {
             DailyInsight(insight, homeModel, openBank)
             PillarOverview(pillars, onPillar, read)
-            HomeShortcuts(dashboard, homeModel, insight.busy)
+            HomeShortcuts(dashboard, homeModel, insight.busy, pillars)
             Spacer(Modifier.height(Spacing.gap))
             AppCard {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -134,7 +139,7 @@ fun HomeScreen(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         TextButton({ send(TaskEvent.CancelQuick) }, Modifier.testTag(TestTags.QUICK_CANCEL)) { Text("Batal") }
                         Button({ send(TaskEvent.QuickAdd) }, Modifier.testTag(TestTags.HOME_TASK_SEND), enabled = !state.busy) {
-                            Text("Kirim")
+                            Text("Tambah tugas")
                         }
                     }
                     Spacer(Modifier.height(Spacing.unit))

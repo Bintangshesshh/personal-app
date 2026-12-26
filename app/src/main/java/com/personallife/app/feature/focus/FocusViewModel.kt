@@ -194,7 +194,7 @@ class FocusViewModel @Inject constructor(
         val now = clock.now()
         val next = if (draft.running) draft.pause(now) else {
             val configured = if (draft.source == FocusSource.TIMER && draft.startedAt == 0L) {
-                require(draft.inputMinutes in 1..240) { "Isi durasi 1?240 menit." }
+                require(draft.inputMinutes in 1..240) { "Isi durasi 1 sampai 240 menit." }
                 draft.copy(limitSec = draft.inputMinutes * 60L)
             } else draft
             val day = configured.startDay ?: now.day
@@ -219,7 +219,7 @@ class FocusViewModel @Inject constructor(
             draft.pages
         } else 0
         val seconds = if (draft.source == FocusSource.MANUAL) {
-            require(draft.inputMinutes in 1..240) { "Isi durasi 1?240 menit." }
+            require(draft.inputMinutes in 1..240) { "Isi durasi 1 sampai 240 menit." }
             draft.inputMinutes * 60L
         } else draft.elapsedMillis(now) / 1000L
         require(seconds > 0) { "Catat durasi terlebih dahulu." }

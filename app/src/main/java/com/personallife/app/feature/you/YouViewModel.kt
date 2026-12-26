@@ -104,14 +104,11 @@ class YouViewModel @Inject constructor(
         }
         null
     }
-    fun saveContact(name: String, messenger: Messenger, address: String) = write {
-        val value = address.trim().removePrefix("@").removePrefix("+")
-        val valid = when (messenger) {
-            Messenger.WHATSAPP -> value.matches(Regex("[0-9]{6,15}"))
-            Messenger.TELEGRAM -> value.matches(Regex("[A-Za-z0-9_]{5,32}"))
-        }
-        require(name.isNotBlank() && valid)
+    fun saveContact(name: String, messenger: Messenger, address: String, onSaved: () -> Unit) = write {
+        val value = requireNotNull(contactAddress(messenger, address))
+        require(name.isNotBlank())
         contacts.save(FavoriteContact(name = name.trim(), messenger = messenger, address = value))
+        onSaved()
         "Kontak ditambahkan."
     }
     fun removeContact(id: Long) = write { contacts.delete(id); "Kontak dihapus." }
@@ -202,4 +199,11 @@ class YouViewModel @Inject constructor(
         val interval = json.getInt("intervalSeconds").also { require(it in 1..3600) }
         return SettingsSnapshot(profile, theme, material, targets, water, json.getBoolean("focusMode"), interval, BackupSettings())
     }
+}
+
+internal fun contactAddress(messenger: Messenger, address: String): String? = when (messenger) {
+    Messenger.WHATSAPP -> address.trim().removePrefix("+").filterNot { it in " -()" }
+        .takeIf { it.matches(Regex("[0-9]{6,15}")) }
+    Messenger.TELEGRAM -> address.trim().removePrefix("@")
+        .takeIf { it.matches(Regex("[A-Za-z0-9_]{5,32}")) }
 }

@@ -8,6 +8,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.personallife.app.core.data.growth.*
@@ -20,10 +22,11 @@ import com.personallife.app.feature.focus.*
 fun HabitList(model: PillarViewModel, start: (Pillar) -> Unit, editing: Long?, edit: (Long?) -> Unit) {
     val s by model.state.collectAsStateWithLifecycle()
     var detail by rememberSaveable { mutableStateOf<Long?>(null) }
+    var initial by rememberSaveable { mutableStateOf(Pillar.NONE) }
     val today = s.today
     val count = s.checked.values.count { today in it }
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-        AppCard(tinted = true, hero = true, padding = PaddingValues(Spacing.margin)) {
+        if (s.habits.isNotEmpty()) AppCard(tinted = true, hero = true, padding = PaddingValues(Spacing.margin)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Habit hari ini", style = MaterialTheme.typography.labelMedium)
@@ -33,8 +36,25 @@ fun HabitList(model: PillarViewModel, start: (Pillar) -> Unit, editing: Long?, e
             }
         }
         if (s.habits.isEmpty()) {
-            EmptyState("Belum ada habit", TestTags.task("habit_empty"))
-            LifeCta("Tambah habit", "habit_new") { edit(0L) }
+            AppCard(tinted = true, padding = PaddingValues(Spacing.margin)) {
+                EmptyCards(Modifier.align(Alignment.CenterHorizontally))
+                Text("Belum ada habit", Modifier.testTag(TestTags.task("habit_empty")), style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.height(Spacing.unit))
+                Text("Pilih pilar agar habit tercentang otomatis saat targetnya tercapai.",
+                    style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(Spacing.gap))
+                Pillar.entries.filter { it != Pillar.NONE }.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+                        pair.forEach { pillar ->
+                            FilledTonalButton({ initial = pillar; edit(0L) },
+                                Modifier.weight(1f).testTag("habit_from_${pillar.name.lowercase()}")) {
+                                Text(pillar.label)
+                            }
+                        }
+                    }
+                }
+            }
+            LifeCta("Tambah habit manual", "habit_new") { initial = Pillar.NONE; edit(0L) }
         } else Text("7 hari terakhir · ${shortDate(today-6)} – ${shortDate(today)}", style = MaterialTheme.typography.labelMedium)
         s.habits.forEach { habit ->
             val id = habit.id
@@ -45,13 +65,20 @@ fun HabitList(model: PillarViewModel, start: (Pillar) -> Unit, editing: Long?, e
                     RoundCheckbox(today in days, habit.name, "habit_check_$id", Modifier.size(Spacing.circle), enabled = manual) { model.check(habit, it) }
                     Column(Modifier.weight(1f).testTag("habit_edit_$id").clickable { edit(id) }.padding(vertical = Spacing.unit)) {
                         Text(habit.name, style = MaterialTheme.typography.titleSmall)
-                        Text(if (manual) "Manual" else "${s.values.value(habit.pillar)}/${habit.target} ${pillarUnit(habit.pillar)}",
+                        val left = habit.target - s.values.value(habit.pillar)
+                        Text(when {
+                            today in days -> "Tuntas hari ini"
+                            manual -> "Centang manual"
+                            else -> "$left ${pillarUnit(habit.pillar)} lagi"
+                        },
                             style = MaterialTheme.typography.labelSmall)
                     }
-                    SymbolIcon(Symbol.CHEVRON_RIGHT, size = 16.dp)
-                    TextButton({ start(habit.pillar) }, Modifier.testTag("habit_start_$id"), contentPadding = PaddingValues(Spacing.half)) {
-                        V3Glyph(com.personallife.app.R.drawable.v3_play, modifier = Modifier.size(14.dp))
-                        Text(" Mulai", style = MaterialTheme.typography.titleSmall)
+                    TextButton({
+                        if (manual) model.check(habit, today !in days) else start(habit.pillar)
+                    }, Modifier.testTag("habit_start_$id"), contentPadding = PaddingValues(Spacing.half)) {
+                        if (!manual) V3Glyph(com.personallife.app.R.drawable.v3_play, modifier = Modifier.size(14.dp))
+                        Text(if (!manual) " Mulai" else if (today in days) "Urungkan" else "Centang",
+                            style = MaterialTheme.typography.titleSmall)
                     }
                     StreakBadge(streak(days, today), "habit_streak_$id") { detail = id }
                 }
@@ -72,10 +99,11 @@ fun HabitList(model: PillarViewModel, start: (Pillar) -> Unit, editing: Long?, e
     detail?.let { id -> StreakDetail(s, if (id == 0L) s.earned else s.checked[id].orEmpty(),
         s.habits.find { it.id == id }?.name ?: "Streak") { detail = null } }
     editing?.let { id ->
-        val h = s.habits.find { it.id == id } ?: Habit(name = "", since = today)
+        val h = s.habits.find { it.id == id } ?: Habit(name = "", since = today, pillar = initial,
+            target = if (initial == Pillar.NONE) 1 else s.targets.forPillar(initial))
         if (id == 0L && s.habits.size >= 5) FormSheet("Maksimal 5 habit", { edit(null) }) {
             Text("Hapus salah satu habit untuk menambah rutinitas baru.")
-        } else key(id) { HabitForm(h, model) { edit(null) } }
+        } else key(id) { HabitForm(h, model) { initial = Pillar.NONE; edit(null) } }
     }
 }
 
@@ -100,11 +128,10 @@ private fun HabitForm(h: Habit, model: PillarViewModel, close: () -> Unit) {
         if (pillar != Pillar.NONE) NumberInput("Target otomatis (${pillarUnit(pillar)})", "habit_target", target, 4) { target = it }
         val limit = if (pillar == Pillar.NONE) 1 else target.toIntOrNull() ?: 0
         LifeCta("Simpan habit", "habit_save", enabled = name.isNotBlank() && limit > 0) {
-            model.save(h.copy(name = name.trim(), pillar = pillar, target = limit))
-            close()
+            model.save(h.copy(name = name.trim(), pillar = pillar, target = limit), close)
         }
         if (h.id != 0L) TextButton({ deleting = true }, Modifier.testTag("habit_delete")) { Text("Hapus habit") }
-        if (deleting) AlertDialog(onDismissRequest = { deleting = false }, title = { Text("Hapus habit?") },
+        if (deleting) AlertDialog(modifier = Modifier.semantics { testTagsAsResourceId = true }, onDismissRequest = { deleting = false }, title = { Text("Hapus habit?") },
             text = { Text("Riwayat centang habit ini juga akan dihapus.") },
             dismissButton = { TextButton({ deleting = false }) { Text("Batal") } },
             confirmButton = { TextButton({ model.delete(h); close() }, Modifier.testTag("habit_confirm_delete")) { Text("Hapus habit") } })

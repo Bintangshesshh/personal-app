@@ -89,31 +89,35 @@ class PillarViewModel @Inject constructor(
         follow(note.id, task)
     }
     val error = MutableStateFlow<String?>(null)
-    private fun write(operation: suspend GrowthRepository.() -> Unit) {
+    private var savingForm = false
+    private fun write(onSaved: (() -> Unit)? = null, operation: suspend GrowthRepository.() -> Unit) {
+        if (onSaved != null && savingForm) return
+        if (onSaved != null) savingForm = true
         viewModelScope.launch {
-            try { growth.operation() }
+            try { growth.operation(); onSaved?.invoke() }
             catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (_: Exception) { error.value = "Perubahan gagal disimpan. Periksa data dan coba lagi." }
+            finally { if (onSaved != null) savingForm = false }
         }
     }
 
-    fun save(habit: Habit) {
+    fun save(habit: Habit, onSaved: () -> Unit) {
         val today = java.time.LocalDate.now().toEpochDay()
         val current = state.value
         val old = current.habits.find { it.id == habit.id }
         val changed = old == null || old.target != habit.target || old.pillar != habit.pillar
         val frozen = if (old != null && changed) current.checked[habit.id].orEmpty()
             .filter { it < today }.map { HabitLog(habit.id, it) } else null
-        write { saveHabit(if (changed) habit.copy(since = today) else habit, frozen) }
+        write(onSaved) { saveHabit(if (changed) habit.copy(since = today) else habit, frozen) }
     }
     fun delete(habit: Habit) = write { removeHabit(habit.id) }
     fun check(habit: Habit, done: Boolean) {
         val day = java.time.LocalDate.now().toEpochDay()
         if (habit.pillar == Pillar.NONE) write { checkHabit(HabitLog(habit.id, day), done) }
     }
-    fun add(book: Book) = write { addBook(book) }
-    fun select(book: Book) = write { selectBook(book.id) }
-    fun read(book: Book, pages: Int, minutes: Int = 0, note: String = "", eventId: Long) = write {
+    fun add(book: Book, onSaved: () -> Unit) = write(onSaved) { addBook(book) }
+    fun select(book: Book, onSaved: () -> Unit) = write(onSaved) { selectBook(book.id) }
+    fun read(book: Book, pages: Int, minutes: Int = 0, note: String = "", eventId: Long, onSaved: () -> Unit) = write(onSaved) {
         log(book, ReadingLog(id = eventId, bookId = book.id, day = java.time.LocalDate.now().toEpochDay(), time = System.currentTimeMillis(),
             pages = pages, seconds = minutes * 60L), note.trim())
     }

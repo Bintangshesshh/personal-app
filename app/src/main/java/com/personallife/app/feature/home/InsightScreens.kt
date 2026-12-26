@@ -111,12 +111,13 @@ fun BankInsightScreen(model: HomeViewModel, back: () -> Unit) {
         OutlinedTextField(body, { body = it.take(400) }, Modifier.fillMaxWidth().testTag("ins_body"), minLines = 4, label = { Text("Isi") })
         OutlinedTextField(action, { action = it.take(30) }, Modifier.fillMaxWidth().testTag("ins_action"), label = { Text("Coba hari ini (opsional)") })
         LifeCta("Simpan insight", "bank_create", enabled = title.isNotBlank() && body.isNotBlank() && !state.busy) {
-            model.create(type, title, body, action)
-            adding = false
-            category = null
-            query = ""
-            favorites = false
-            savedOnly = false
+            model.create(type, title, body, action) {
+                adding = false
+                category = null
+                query = ""
+                favorites = false
+                savedOnly = false
+            }
         }
     }
     removing?.let { id ->

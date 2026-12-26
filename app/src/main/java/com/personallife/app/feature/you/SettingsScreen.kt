@@ -143,7 +143,7 @@ fun SettingsScreen(model: YouViewModel, back: () -> Unit, openProfile: () -> Uni
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Ringan", style = MaterialTheme.typography.titleMedium)
-                            Text("Sembunyikan hiburan & jeda 5 dtk", style = MaterialTheme.typography.bodySmall)
+                            Text("Jeda 5 detik sebelum membuka hiburan", style = MaterialTheme.typography.bodySmall)
                         }
                         Switch(state.focusMode, model::setFocusMode, Modifier.testTag("settings_focus"))
                     }
@@ -224,8 +224,8 @@ private fun PermissionsPage(model: YouViewModel, back: () -> Unit) {
     ParityPage("Izin", back, "permissions_screen") {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
             AppCard(hero = true, tinted = true, padding = PaddingValues(Spacing.margin)) {
-                Text("${enabled.take(3).count { it }} dari 3 izin aktif", style = MaterialTheme.typography.titleLarge)
-                Text(labels.take(3).mapIndexed { i, l -> l.first + if (enabled[i]) " aktif" else " belum aktif" }
+                Text("${enabled.count { it }} dari ${enabled.size} izin aktif", style = MaterialTheme.typography.titleLarge)
+                Text(labels.mapIndexed { i, l -> l.first + if (enabled[i]) " aktif" else " belum aktif" }
                     .joinToString(" · "), style = MaterialTheme.typography.bodySmall)
             }
             Text("Akses perangkat", style = MaterialTheme.typography.titleLarge)

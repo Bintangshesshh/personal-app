@@ -44,11 +44,14 @@ fun AppsScreen(model: YouViewModel, pillars: com.personallife.app.feature.focus.
     var pending by remember { mutableStateOf<QuickApp?>(null) }
     var deleting by remember { mutableStateOf<QuickApp?>(null) }
     var search by rememberSaveable { mutableStateOf("") }
-    val installed = launcherApplications()
+    val loadedApps = launcherApplications()
+    val installed = loadedApps.orEmpty()
     val shortcuts = remember(state.apps) { state.apps.associateBy { it.packageName } }
     val apps = (installed.map { shortcuts[it.packageName] ?: it } +
         state.apps.filter { app -> installed.none { it.packageName == app.packageName } })
-        .filter { it.name.contains(search.trim(), true) }.sortedBy { it.name.lowercase() }
+        .filter { it.name.contains(search.trim(), true) || it.packageName.contains(search.trim(), true) }
+        .sortedWith(compareBy<QuickApp> { shortcuts[it.packageName]?.position ?: Int.MAX_VALUE }
+            .thenBy { it.name.lowercase() })
     fun open(app: QuickApp) {
         if ((context as? Activity)?.launchShortcut(app) != true)
             Toast.makeText(context, "Aplikasi tidak terpasang. Periksa pintasan.", Toast.LENGTH_SHORT).show()
@@ -61,7 +64,7 @@ fun AppsScreen(model: YouViewModel, pillars: com.personallife.app.feature.focus.
         }
     }) {
         if (editing) {
-            Text("Geser pegangan atau gunakan panah untuk mengurutkan pintasan di Home.", style = MaterialTheme.typography.bodyMedium)
+            if (state.apps.size > 1) Text("Geser pegangan atau gunakan panah untuk mengurutkan pintasan di Home.", style = MaterialTheme.typography.bodyMedium)
         } else {
             Box(Modifier.testTag("drawer_search")) {
                 OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth().testTag("app_search"),
@@ -79,6 +82,15 @@ fun AppsScreen(model: YouViewModel, pillars: com.personallife.app.feature.focus.
                 Switch(state.focusMode, model::setFocusMode, Modifier.testTag("drawer_focus_toggle"))
             }
         }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Pintasan · ${state.apps.size}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Box(Modifier.testTag(TestTags.YOU_APPS_ADD)) {
+                FilledTonalButton({ showPicker = true }, Modifier.testTag("apps_add"), enabled = !state.busy) {
+                    SymbolIcon(Symbol.ADD)
+                    Text(" Tambah")
+                }
+            }
+        }
         AppCard(Modifier.weight(1f, fill = false).testTag("you_apps_grid")) {
             LazyColumn(Modifier.fillMaxWidth().testTag(TestTags.YOU_APPS_LIST).padding(horizontal = Spacing.gap)) {
                 if (editing) {
@@ -86,15 +98,19 @@ fun AppsScreen(model: YouViewModel, pillars: com.personallife.app.feature.focus.
                         AppManagementRow(app, { model.moveApp(app.id, it) }, { deleting = app })
                         HorizontalDivider()
                     }
-                    item {
-                        Box(Modifier.testTag(TestTags.YOU_APPS_ADD)) {
-                            LifeCta("Tambah pintasan", "apps_add", enabled = !state.busy) { showPicker = true }
+                    if (state.apps.isEmpty()) item {
+                        Column(Modifier.fillMaxWidth().padding(Spacing.margin), horizontalAlignment = Alignment.CenterHorizontally) {
+                            EmptyCards()
+                            Text("Pilih aplikasi pertamamu", style = MaterialTheme.typography.titleMedium)
+                            Text("Ketuk Tambah untuk menaruhnya di Home.", style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 } else {
-                    item { Box(Modifier.fillMaxWidth()) {
-                        if (apps.isEmpty()) EmptyState("Belum ada aplikasi", TestTags.YOU_APPS_EMPTY)
-                    } }
+                    item {
+                        if (loadedApps == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        else if (apps.isEmpty()) EmptyState(if (search.isBlank()) "Belum ada aplikasi"
+                            else "Tidak ada aplikasi yang cocok", TestTags.YOU_APPS_EMPTY)
+                    }
                     items(apps, key = { it.packageName }) { app ->
                         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("drawer_app_${app.packageName}").clickable {
                             if (needsFocusConfirmation(state.focusMode, app.category)) pending = app else open(app)
@@ -102,8 +118,10 @@ fun AppsScreen(model: YouViewModel, pillars: com.personallife.app.feature.focus.
                             AppIcon(app.packageName)
                             Column(Modifier.weight(1f)) {
                                 Text(app.name, style = MaterialTheme.typography.titleSmall)
-                                if (installed.none { it.packageName == app.packageName })
+                                if (loadedApps != null && installed.none { it.packageName == app.packageName })
                                     Text("Tidak terpasang", style = MaterialTheme.typography.labelSmall)
+                                else if (app.packageName in shortcuts)
+                                    Text("Pintasan Home", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                             }
                             if (app.category == QuickAppCategory.HIBURAN)
                                 Text("Hiburan", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
@@ -120,31 +138,7 @@ fun AppsScreen(model: YouViewModel, pillars: com.personallife.app.feature.focus.
     }
     pending?.let { app ->
         val progress by pillars.state.collectAsStateWithLifecycle()
-        var remaining by remember(app.packageName) { mutableIntStateOf(5) }
-        LaunchedEffect(app.packageName) { while (remaining > 0) { kotlinx.coroutines.delay(1000); remaining-- } }
-        FormSheet("Jeda sejenak", { pending = null }) {
-            Row(Modifier.align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(app.packageName)
-                Text("  ${app.name}", style = MaterialTheme.typography.titleLarge)
-            }
-            Text("Yakin mau buka sekarang? Cek dulu target hari ini.")
-            AppCard {
-                Column(Modifier.fillMaxWidth().padding(Spacing.gap), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-                    Pillar.entries.filter { it != Pillar.NONE }.forEach { p ->
-                        val unit = when(p) { Pillar.BACA -> "hal"; Pillar.OLAHRAGA -> "set"; else -> "mnt" }
-                        Row { Text(p.label, Modifier.weight(1f))
-                            Text("${progress.values.value(p)} / ${progress.targets.forPillar(p)} $unit") }
-                    }
-                }
-            }
-            Text("Jeda $remaining detik", Modifier.align(Alignment.CenterHorizontally))
-            Box(Modifier.testTag(TestTags.HOME_APPS_CANCEL)) {
-                LifeCta("Batal & Kembali Fokus", "focus_cancel") { pending = null }
-            }
-            Box(Modifier.testTag(TestTags.HOME_APPS_CONFIRM)) {
-                LifeCta("Tetap Buka", "focus_open_anyway", enabled = remaining == 0) { pending = null; open(app) }
-            }
-        }
+        FocusPause(app, progress, { pending = null }) { pending = null; open(app) }
     }
     deleting?.let { app -> AlertDialog(modifier = Modifier.semantics { testTagsAsResourceId = true }, onDismissRequest = { deleting = null }, title = { Text("Hapus pintasan?") },
         text = { Text("${app.name} akan dihapus dari daftar pintasan.") },
@@ -177,7 +171,7 @@ private fun AppManagementRow(app: QuickApp, move: (Int) -> Unit, delete: () -> U
 }
 
 @Composable
-private fun launcherApplications(): List<QuickApp> {
+private fun launcherApplications(): List<QuickApp>? {
     val context = LocalContext.current
     val launcher = remember(context) { context.getSystemService(LauncherApps::class.java) }
     var version by remember { mutableIntStateOf(0) }
@@ -192,7 +186,7 @@ private fun launcherApplications(): List<QuickApp> {
         launcher.registerCallback(listener)
         onDispose { launcher.unregisterCallback(listener) }
     }
-    return produceState<List<QuickApp>>(emptyList(), version, com.personallife.app.core.ui.packageRevision()) {
+    return produceState<List<QuickApp>?>(null, version, com.personallife.app.core.ui.packageRevision()) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             launcher.getActivityList(null, android.os.Process.myUserHandle())
                 .distinctBy { it.componentName.packageName }.filter { it.componentName.packageName != context.packageName }
@@ -247,55 +241,88 @@ fun ChatScreen(model: YouViewModel, back: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var address by rememberSaveable { mutableStateOf("") }
     var messenger by rememberSaveable { mutableStateOf(Messenger.WHATSAPP) }
+    if (adding) FormSheet("Kontak baru", { adding = false }) {
+        val phone = messenger == Messenger.WHATSAPP
+        val valid = contactAddress(messenger, address) != null
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+            Messenger.entries.forEachIndexed { i, item ->
+                LifeChip(if (item == Messenger.WHATSAPP) "WhatsApp" else "Telegram",
+                    messenger == item, TestTags.youChatMessenger(i)) { messenger = item }
+            }
+        }
+        OutlinedTextField(name, { name = it.take(80) }, Modifier.fillMaxWidth().testTag(TestTags.YOU_CHAT_NAME),
+            label = { Text("Nama") }, singleLine = true)
+        OutlinedTextField(address, { address = it.take(40) }, Modifier.fillMaxWidth().testTag(TestTags.YOU_CHAT_ADDRESS),
+            label = { Text(if (phone) "Nomor telepon" else "Username Telegram") },
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType =
+                if (phone) androidx.compose.ui.text.input.KeyboardType.Phone else androidx.compose.ui.text.input.KeyboardType.Text),
+            isError = address.isNotEmpty() && !valid, singleLine = true,
+            supportingText = { Text(if (phone) "6–15 digit dengan kode negara, misalnya +62."
+                else "5–32 huruf, angka atau garis bawah. Boleh diawali @.") })
+        LifeCta("Simpan kontak", TestTags.YOU_CHAT_SAVE, enabled = !state.busy && name.isNotBlank() && valid) {
+            model.saveContact(name, messenger, address) { name = ""; address = ""; adding = false }
+        }
+    }
     ParityPage("Chat", back, TestTags.YOU_CHAT_SCREEN) {
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-            val messaging = listOf("WhatsApp" to "com.whatsapp", "Telegram" to "org.telegram.messenger").map { (label, pkg) ->
-                state.apps.find { it.packageName == pkg || it.name == label } ?:
-                    QuickApp(name = label, packageName = pkg, category = QuickAppCategory.KOMUNIKASI, position = 0)
-            }
-            (messaging + state.apps.filter { it.category == QuickAppCategory.KOMUNIKASI && it !in messaging })
-                .forEachIndexed { index, app ->
-                AppCard(Modifier.fillMaxWidth().testTag("chat_open_${index + 1}").clickable {
-                    if ((context as? Activity)?.launchShortcut(app) != true) Toast.makeText(context, "Aplikasi tidak tersedia. Periksa instalasi atau hapus pintasannya.", Toast.LENGTH_SHORT).show()
-                }) { Row(Modifier.padding(Spacing.gap), verticalAlignment = Alignment.CenterVertically) { AppIcon(app.packageName); Spacer(Modifier.width(Spacing.gap)); Text(app.name, Modifier.weight(1f)); SymbolIcon(Symbol.CHEVRON_RIGHT) } }
-            }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Kontak favorit", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                FilledTonalButton({ adding = !adding }, Modifier.testTag(TestTags.YOU_CHAT_ADD)) { SymbolIcon(Symbol.ADD); Spacer(Modifier.width(Spacing.half)); Text("Tambah") }
-            }
-            if (adding) AppCard {
-                Column(Modifier.fillMaxWidth().padding(Spacing.gap), verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
-                    OutlinedTextField(name, { name = it.take(80) }, Modifier.fillMaxWidth().testTag(TestTags.YOU_CHAT_NAME), label = { Text("Nama") }, singleLine = true)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
-                        Messenger.entries.forEachIndexed { i, item -> LifeChip(if (item == Messenger.WHATSAPP) "WhatsApp" else "Telegram", messenger == item, TestTags.youChatMessenger(i)) { messenger = item } }
-                    }
-                    OutlinedTextField(address, { address = it.take(40) }, Modifier.fillMaxWidth().testTag(TestTags.YOU_CHAT_ADDRESS), label = { Text(if (messenger == Messenger.WHATSAPP) "Nomor telepon" else "Username Telegram") }, singleLine = true)
-                    Text("Membuka tautan chat. Pesan tidak dikirim otomatis.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(onClick = { model.saveContact(name, messenger, address); name = ""; address = ""; adding = false }, Modifier.testTag(TestTags.YOU_CHAT_SAVE), enabled = !state.busy && name.isNotBlank() && address.isNotBlank()) { Text("Simpan kontak") }
-                }
-            }
-            if (state.contacts.isEmpty()) EmptyState("Belum ada kontak favorit", TestTags.YOU_CONTACTS_EMPTY)
-            else LazyColumn(Modifier.fillMaxWidth()) {
-                items(state.contacts, key = { it.id }) { contact ->
-                    Surface(Modifier.fillMaxWidth().testTag("chat_contact_${contact.id}").clickable {
-                        if ((context as? Activity)?.openChat(contact) != true)
-                            Toast.makeText(context, "Tautan chat tidak dapat dibuka.", Toast.LENGTH_SHORT).show()
-                    }, shape = MaterialTheme.shapes.medium) { Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.gap, vertical = Spacing.unit), verticalAlignment = Alignment.CenterVertically) {
-                        Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                            Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
-                                Text(contact.name.split(" ").take(2).joinToString("") { it.take(1).uppercase() })
+        val messaging = listOf("WhatsApp" to "com.whatsapp", "Telegram" to "org.telegram.messenger").map { (label, pkg) ->
+            QuickApp(name = label, packageName = pkg, category = QuickAppCategory.KOMUNIKASI, position = 0)
+        }
+        val others = state.apps.filter { app -> app.category == QuickAppCategory.KOMUNIKASI &&
+            messaging.none { it.packageName == app.packageName || it.name == app.name } }
+        LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+            item {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+                    (messaging + others).forEachIndexed { index, app ->
+                        AppCard(Modifier.width(158.dp).testTag("chat_open_${index + 1}").clickable {
+                            if ((context as? Activity)?.launchShortcut(app) != true)
+                                Toast.makeText(context, "Aplikasi tidak tersedia.", Toast.LENGTH_SHORT).show()
+                        }, padding = PaddingValues(Spacing.gap)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                AppIcon(app.packageName)
+                                Spacer(Modifier.width(Spacing.unit))
+                                Text(app.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                             }
                         }
-                        Spacer(Modifier.width(Spacing.half))
-                        Column(Modifier.weight(1f)) { Text(contact.name, style = MaterialTheme.typography.titleMedium); Text(if (contact.messenger == Messenger.WHATSAPP) "WhatsApp" else "Telegram", style = MaterialTheme.typography.bodySmall) }
-                        IconButton(onClick = { if ((context as? Activity)?.openChat(contact) != true) Toast.makeText(context, "Tautan chat tidak dapat dibuka.", Toast.LENGTH_SHORT).show() }, modifier = Modifier.testTag(TestTags.youChatAction("open", contact.id))) { SymbolIcon(Symbol.CHAT_BUBBLE, description = "Buka") }
-                        IconButton({ deleting = contact }, Modifier.testTag(TestTags.youChatAction("delete", contact.id))) { SymbolIcon(Symbol.DELETE, description = "Hapus") }
-                    } }
-                    HorizontalDivider()
+                    }
                 }
-                item { Text("Hanya pintasan, isi chat tidak dibaca.", Modifier.padding(vertical = Spacing.gap),
-                    style = MaterialTheme.typography.bodySmall) }
             }
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Kontak favorit", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    FilledTonalButton({ adding = true }, Modifier.testTag(TestTags.YOU_CHAT_ADD)) {
+                        SymbolIcon(Symbol.ADD)
+                        Text(" Tambah")
+                    }
+                }
+            }
+            if (state.contacts.isEmpty()) item {
+                AppCard(padding = PaddingValues(Spacing.margin)) {
+                    EmptyCards(Modifier.align(Alignment.CenterHorizontally), chat = true)
+                    EmptyState("Belum ada kontak favorit", TestTags.YOU_CONTACTS_EMPTY)
+                    Text("Tambahkan orang yang sering kamu hubungi. Ketuk namanya untuk membuka chat tanpa mengirim pesan.",
+                        style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            items(state.contacts, key = { it.id }) { contact ->
+                Surface(Modifier.fillMaxWidth().testTag("chat_contact_${contact.id}").clickable {
+                    if ((context as? Activity)?.openChat(contact) != true)
+                        Toast.makeText(context, "Tautan chat tidak dapat dibuka.", Toast.LENGTH_SHORT).show()
+                }, shape = MaterialTheme.shapes.medium) { Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.gap, vertical = Spacing.unit), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                        Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                            Text(contact.name.split(" ").take(2).joinToString("") { it.take(1).uppercase() })
+                        }
+                    }
+                    Spacer(Modifier.width(Spacing.half))
+                    Column(Modifier.weight(1f)) { Text(contact.name, style = MaterialTheme.typography.titleMedium); Text(if (contact.messenger == Messenger.WHATSAPP) "WhatsApp" else "Telegram", style = MaterialTheme.typography.bodySmall) }
+                    IconButton(onClick = { if ((context as? Activity)?.openChat(contact) != true) Toast.makeText(context, "Tautan chat tidak dapat dibuka.", Toast.LENGTH_SHORT).show() }, modifier = Modifier.testTag(TestTags.youChatAction("open", contact.id))) { SymbolIcon(Symbol.CHAT_BUBBLE, description = "Buka") }
+                    IconButton({ deleting = contact }, Modifier.testTag(TestTags.youChatAction("delete", contact.id))) { SymbolIcon(Symbol.DELETE, description = "Hapus") }
+                } }
+                HorizontalDivider()
+            }
+            item { Text("Hanya pintasan, isi chat tidak dibaca.", Modifier.padding(vertical = Spacing.gap),
+                style = MaterialTheme.typography.bodySmall) }
         }
     }
     deleting?.let { contact -> AlertDialog(modifier = Modifier.semantics { testTagsAsResourceId = true }, onDismissRequest = { deleting = null }, title = { Text("Hapus kontak?") },
@@ -309,4 +336,38 @@ private fun AppIcon(packageName: String) {
     val context = LocalContext.current
     val icon = remember(packageName) { runCatching { context.packageManager.getApplicationIcon(packageName).toBitmap().asImageBitmap() }.getOrNull() }
     if (icon != null) Image(icon, null, Modifier.size(Spacing.circle)) else Surface(Modifier.size(Spacing.circle), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) { Box(contentAlignment = Alignment.Center) { SymbolIcon(Symbol.SMARTPHONE) } }
+}
+
+@Composable
+internal fun FocusPause(
+    app: QuickApp,
+    progress: com.personallife.app.feature.focus.PillarUiState,
+    cancel: () -> Unit,
+    open: () -> Unit,
+) {
+    var remaining by remember(app.packageName) { mutableIntStateOf(5) }
+    LaunchedEffect(app.packageName) { while (remaining > 0) { kotlinx.coroutines.delay(1000); remaining-- } }
+    FormSheet("Mode Fokus aktif", cancel) {
+        Row(Modifier.align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+            AppIcon(app.packageName)
+            Text("  ${app.name}", style = MaterialTheme.typography.titleLarge)
+        }
+        Text("Yakin mau buka sekarang? Cek dulu target hari ini.")
+        AppCard {
+            Column(Modifier.fillMaxWidth().padding(Spacing.gap), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+                Pillar.entries.filter { it != Pillar.NONE }.forEach { p ->
+                    val unit = when(p) { Pillar.BACA -> "hal"; Pillar.OLAHRAGA -> "set"; else -> "mnt" }
+                    Row { Text(p.label, Modifier.weight(1f))
+                        Text("${progress.values.value(p)} / ${progress.targets.forPillar(p)} $unit") }
+                }
+            }
+        }
+        Text(if (remaining > 0) "Jeda $remaining detik" else "Siap dibuka", Modifier.align(Alignment.CenterHorizontally))
+        Box(Modifier.testTag(TestTags.HOME_APPS_CANCEL)) {
+            LifeCta("Batal & Kembali Fokus", "focus_cancel", onClick = cancel)
+        }
+        Box(Modifier.testTag(TestTags.HOME_APPS_CONFIRM)) {
+            LifeCta("Tetap Buka", "focus_open_anyway", enabled = remaining == 0) { open() }
+        }
+    }
 }

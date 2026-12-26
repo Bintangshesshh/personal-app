@@ -73,10 +73,11 @@ fun ColumnScope.StepsScreen(pillars: com.personallife.app.feature.focus.PillarVi
     ) {
         MovementCard(pillars)
         Text("Langkah & Rute Jalan", style = MaterialTheme.typography.titleLarge)
+        if (!state.today.recorded) StepsSource(state, act)
         StepsHero(state)
         StepsChart(state, selected) { selected = it }
         RouteCard(model, state.day)
-        StepsSource(state, act)
+        if (state.today.recorded) StepsSource(state, act)
     }
 }
 
@@ -101,6 +102,7 @@ private fun StepsHero(state: StepsUiState) {
                 centerSymbol = Symbol.FOOTPRINT,
             )
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
+                if (!today.recorded) Text("Belum ada data hari ini", style = MaterialTheme.typography.labelMedium)
                 Text(
                     "${formatCount(today.steps)} langkah",
                     Modifier.testTag(TestTags.STEPS_TODAY),
