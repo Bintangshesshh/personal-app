@@ -104,7 +104,7 @@ class YouViewModel @Inject constructor(
         }
         null
     }
-    fun saveContact(name: String, messenger: Messenger, address: String) = write {
+    fun saveContact(name: String, messenger: Messenger, address: String, onSaved: () -> Unit) = write {
         val value = address.trim().removePrefix("@").removePrefix("+")
         val valid = when (messenger) {
             Messenger.WHATSAPP -> value.matches(Regex("[0-9]{6,15}"))
@@ -112,6 +112,7 @@ class YouViewModel @Inject constructor(
         }
         require(name.isNotBlank() && valid)
         contacts.save(FavoriteContact(name = name.trim(), messenger = messenger, address = value))
+        onSaved()
         "Kontak ditambahkan."
     }
     fun removeContact(id: Long) = write { contacts.delete(id); "Kontak dihapus." }

@@ -250,7 +250,7 @@ fun ChatScreen(model: YouViewModel, back: () -> Unit) {
     ParityPage("Chat", back, TestTags.YOU_CHAT_SCREEN) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
             val messaging = listOf("WhatsApp" to "com.whatsapp", "Telegram" to "org.telegram.messenger").map { (label, pkg) ->
-                state.apps.find { it.packageName == pkg || it.name == label } ?:
+                state.apps.find { it.packageName == pkg } ?:
                     QuickApp(name = label, packageName = pkg, category = QuickAppCategory.KOMUNIKASI, position = 0)
             }
             (messaging + state.apps.filter { it.category == QuickAppCategory.KOMUNIKASI && it !in messaging })
@@ -271,7 +271,7 @@ fun ChatScreen(model: YouViewModel, back: () -> Unit) {
                     }
                     OutlinedTextField(address, { address = it.take(40) }, Modifier.fillMaxWidth().testTag(TestTags.YOU_CHAT_ADDRESS), label = { Text(if (messenger == Messenger.WHATSAPP) "Nomor telepon" else "Username Telegram") }, singleLine = true)
                     Text("Membuka tautan chat. Pesan tidak dikirim otomatis.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(onClick = { model.saveContact(name, messenger, address); name = ""; address = ""; adding = false }, Modifier.testTag(TestTags.YOU_CHAT_SAVE), enabled = !state.busy && name.isNotBlank() && address.isNotBlank()) { Text("Simpan kontak") }
+                    Button(onClick = { model.saveContact(name, messenger, address) { name = ""; address = ""; adding = false } }, Modifier.testTag(TestTags.YOU_CHAT_SAVE), enabled = !state.busy && name.isNotBlank() && address.isNotBlank()) { Text("Simpan kontak") }
                 }
             }
             if (state.contacts.isEmpty()) EmptyState("Belum ada kontak favorit", TestTags.YOU_CONTACTS_EMPTY)

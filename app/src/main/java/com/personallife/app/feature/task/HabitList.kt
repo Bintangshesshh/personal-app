@@ -8,6 +8,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.personallife.app.core.data.growth.*
@@ -100,11 +102,10 @@ private fun HabitForm(h: Habit, model: PillarViewModel, close: () -> Unit) {
         if (pillar != Pillar.NONE) NumberInput("Target otomatis (${pillarUnit(pillar)})", "habit_target", target, 4) { target = it }
         val limit = if (pillar == Pillar.NONE) 1 else target.toIntOrNull() ?: 0
         LifeCta("Simpan habit", "habit_save", enabled = name.isNotBlank() && limit > 0) {
-            model.save(h.copy(name = name.trim(), pillar = pillar, target = limit))
-            close()
+            model.save(h.copy(name = name.trim(), pillar = pillar, target = limit), close)
         }
         if (h.id != 0L) TextButton({ deleting = true }, Modifier.testTag("habit_delete")) { Text("Hapus habit") }
-        if (deleting) AlertDialog(onDismissRequest = { deleting = false }, title = { Text("Hapus habit?") },
+        if (deleting) AlertDialog(modifier = Modifier.semantics { testTagsAsResourceId = true }, onDismissRequest = { deleting = false }, title = { Text("Hapus habit?") },
             text = { Text("Riwayat centang habit ini juga akan dihapus.") },
             dismissButton = { TextButton({ deleting = false }) { Text("Batal") } },
             confirmButton = { TextButton({ model.delete(h); close() }, Modifier.testTag("habit_confirm_delete")) { Text("Hapus habit") } })
