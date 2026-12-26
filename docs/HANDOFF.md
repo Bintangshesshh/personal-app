@@ -169,3 +169,4 @@ Log lokal `build/builder-logs/` (diabaikan Git). Seluruh verifikasi perangkat me
 - A01–02, A08, A14, A17. Form menunggu sukses, dialog ekspor ID, ringkasan izin menghitung seluruh daftar.
 - A03–04. Nilai manual dan kustom mengikuti input 1–240 menit. Kedua daftar memakai jeda dan konfirmasi yang sama.
 - A01, A14. Sheet kontak bergulir dengan keyboard, validasi per layanan, dua pintu utama berdasarkan paket serta ilustrasi vektor lokal.
+- A05–07. Aksi tambah tersedia di kedua mode. Habit manual dapat langsung dicentang. Target awal otomatis disalin dari pilar.

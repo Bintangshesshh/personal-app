@@ -44,11 +44,14 @@ fun AppsScreen(model: YouViewModel, pillars: com.personallife.app.feature.focus.
     var pending by remember { mutableStateOf<QuickApp?>(null) }
     var deleting by remember { mutableStateOf<QuickApp?>(null) }
     var search by rememberSaveable { mutableStateOf("") }
-    val installed = launcherApplications()
+    val loadedApps = launcherApplications()
+    val installed = loadedApps.orEmpty()
     val shortcuts = remember(state.apps) { state.apps.associateBy { it.packageName } }
     val apps = (installed.map { shortcuts[it.packageName] ?: it } +
         state.apps.filter { app -> installed.none { it.packageName == app.packageName } })
-        .filter { it.name.contains(search.trim(), true) }.sortedBy { it.name.lowercase() }
+        .filter { it.name.contains(search.trim(), true) || it.packageName.contains(search.trim(), true) }
+        .sortedWith(compareBy<QuickApp> { shortcuts[it.packageName]?.position ?: Int.MAX_VALUE }
+            .thenBy { it.name.lowercase() })
     fun open(app: QuickApp) {
         if ((context as? Activity)?.launchShortcut(app) != true)
             Toast.makeText(context, "Aplikasi tidak terpasang. Periksa pintasan.", Toast.LENGTH_SHORT).show()
@@ -61,7 +64,7 @@ fun AppsScreen(model: YouViewModel, pillars: com.personallife.app.feature.focus.
         }
     }) {
         if (editing) {
-            Text("Geser pegangan atau gunakan panah untuk mengurutkan pintasan di Home.", style = MaterialTheme.typography.bodyMedium)
+            if (state.apps.size > 1) Text("Geser pegangan atau gunakan panah untuk mengurutkan pintasan di Home.", style = MaterialTheme.typography.bodyMedium)
         } else {
             Box(Modifier.testTag("drawer_search")) {
                 OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth().testTag("app_search"),
@@ -79,6 +82,15 @@ fun AppsScreen(model: YouViewModel, pillars: com.personallife.app.feature.focus.
                 Switch(state.focusMode, model::setFocusMode, Modifier.testTag("drawer_focus_toggle"))
             }
         }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Pintasan · ${state.apps.size}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Box(Modifier.testTag(TestTags.YOU_APPS_ADD)) {
+                FilledTonalButton({ showPicker = true }, Modifier.testTag("apps_add"), enabled = !state.busy) {
+                    SymbolIcon(Symbol.ADD)
+                    Text(" Tambah")
+                }
+            }
+        }
         AppCard(Modifier.weight(1f, fill = false).testTag("you_apps_grid")) {
             LazyColumn(Modifier.fillMaxWidth().testTag(TestTags.YOU_APPS_LIST).padding(horizontal = Spacing.gap)) {
                 if (editing) {
@@ -86,15 +98,19 @@ fun AppsScreen(model: YouViewModel, pillars: com.personallife.app.feature.focus.
                         AppManagementRow(app, { model.moveApp(app.id, it) }, { deleting = app })
                         HorizontalDivider()
                     }
-                    item {
-                        Box(Modifier.testTag(TestTags.YOU_APPS_ADD)) {
-                            LifeCta("Tambah pintasan", "apps_add", enabled = !state.busy) { showPicker = true }
+                    if (state.apps.isEmpty()) item {
+                        Column(Modifier.fillMaxWidth().padding(Spacing.margin), horizontalAlignment = Alignment.CenterHorizontally) {
+                            EmptyCards()
+                            Text("Pilih aplikasi pertamamu", style = MaterialTheme.typography.titleMedium)
+                            Text("Ketuk Tambah untuk menaruhnya di Home.", style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 } else {
-                    item { Box(Modifier.fillMaxWidth()) {
-                        if (apps.isEmpty()) EmptyState("Belum ada aplikasi", TestTags.YOU_APPS_EMPTY)
-                    } }
+                    item {
+                        if (loadedApps == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+                        else if (apps.isEmpty()) EmptyState(if (search.isBlank()) "Belum ada aplikasi"
+                            else "Tidak ada aplikasi yang cocok", TestTags.YOU_APPS_EMPTY)
+                    }
                     items(apps, key = { it.packageName }) { app ->
                         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("drawer_app_${app.packageName}").clickable {
                             if (needsFocusConfirmation(state.focusMode, app.category)) pending = app else open(app)
@@ -102,8 +118,10 @@ fun AppsScreen(model: YouViewModel, pillars: com.personallife.app.feature.focus.
                             AppIcon(app.packageName)
                             Column(Modifier.weight(1f)) {
                                 Text(app.name, style = MaterialTheme.typography.titleSmall)
-                                if (installed.none { it.packageName == app.packageName })
+                                if (loadedApps != null && installed.none { it.packageName == app.packageName })
                                     Text("Tidak terpasang", style = MaterialTheme.typography.labelSmall)
+                                else if (app.packageName in shortcuts)
+                                    Text("Pintasan Home", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                             }
                             if (app.category == QuickAppCategory.HIBURAN)
                                 Text("Hiburan", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
@@ -153,7 +171,7 @@ private fun AppManagementRow(app: QuickApp, move: (Int) -> Unit, delete: () -> U
 }
 
 @Composable
-private fun launcherApplications(): List<QuickApp> {
+private fun launcherApplications(): List<QuickApp>? {
     val context = LocalContext.current
     val launcher = remember(context) { context.getSystemService(LauncherApps::class.java) }
     var version by remember { mutableIntStateOf(0) }
@@ -168,7 +186,7 @@ private fun launcherApplications(): List<QuickApp> {
         launcher.registerCallback(listener)
         onDispose { launcher.unregisterCallback(listener) }
     }
-    return produceState<List<QuickApp>>(emptyList(), version, com.personallife.app.core.ui.packageRevision()) {
+    return produceState<List<QuickApp>?>(null, version, com.personallife.app.core.ui.packageRevision()) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             launcher.getActivityList(null, android.os.Process.myUserHandle())
                 .distinctBy { it.componentName.packageName }.filter { it.componentName.packageName != context.packageName }
