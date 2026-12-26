@@ -133,7 +133,7 @@ fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewMode
                         state.minutes, model::minutes,
                         isError = configured == null,
                         supportingText = if (configured == null) ({ Text("Isi 1 sampai 240 menit.") }) else null,
-                        Modifier.fillMaxWidth().testTag(TestTags.FOCUS_MINUTES),
+                        modifier = Modifier.fillMaxWidth().testTag(TestTags.FOCUS_MINUTES),
                         label = { Text("Durasi dalam menit") }, singleLine = true, enabled = !state.busy,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     )

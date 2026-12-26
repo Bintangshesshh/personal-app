@@ -223,55 +223,88 @@ fun ChatScreen(model: YouViewModel, back: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var address by rememberSaveable { mutableStateOf("") }
     var messenger by rememberSaveable { mutableStateOf(Messenger.WHATSAPP) }
+    if (adding) FormSheet("Kontak baru", { adding = false }) {
+        val phone = messenger == Messenger.WHATSAPP
+        val valid = contactAddress(messenger, address) != null
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+            Messenger.entries.forEachIndexed { i, item ->
+                LifeChip(if (item == Messenger.WHATSAPP) "WhatsApp" else "Telegram",
+                    messenger == item, TestTags.youChatMessenger(i)) { messenger = item }
+            }
+        }
+        OutlinedTextField(name, { name = it.take(80) }, Modifier.fillMaxWidth().testTag(TestTags.YOU_CHAT_NAME),
+            label = { Text("Nama") }, singleLine = true)
+        OutlinedTextField(address, { address = it.take(40) }, Modifier.fillMaxWidth().testTag(TestTags.YOU_CHAT_ADDRESS),
+            label = { Text(if (phone) "Nomor telepon" else "Username Telegram") },
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType =
+                if (phone) androidx.compose.ui.text.input.KeyboardType.Phone else androidx.compose.ui.text.input.KeyboardType.Text),
+            isError = address.isNotEmpty() && !valid, singleLine = true,
+            supportingText = { Text(if (phone) "6–15 digit dengan kode negara, misalnya +62."
+                else "5–32 huruf, angka atau garis bawah. Boleh diawali @.") })
+        LifeCta("Simpan kontak", TestTags.YOU_CHAT_SAVE, enabled = !state.busy && name.isNotBlank() && valid) {
+            model.saveContact(name, messenger, address) { name = ""; address = ""; adding = false }
+        }
+    }
     ParityPage("Chat", back, TestTags.YOU_CHAT_SCREEN) {
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-            val messaging = listOf("WhatsApp" to "com.whatsapp", "Telegram" to "org.telegram.messenger").map { (label, pkg) ->
-                state.apps.find { it.packageName == pkg } ?:
-                    QuickApp(name = label, packageName = pkg, category = QuickAppCategory.KOMUNIKASI, position = 0)
-            }
-            (messaging + state.apps.filter { it.category == QuickAppCategory.KOMUNIKASI && it !in messaging })
-                .forEachIndexed { index, app ->
-                AppCard(Modifier.fillMaxWidth().testTag("chat_open_${index + 1}").clickable {
-                    if ((context as? Activity)?.launchShortcut(app) != true) Toast.makeText(context, "Aplikasi tidak tersedia. Periksa instalasi atau hapus pintasannya.", Toast.LENGTH_SHORT).show()
-                }) { Row(Modifier.padding(Spacing.gap), verticalAlignment = Alignment.CenterVertically) { AppIcon(app.packageName); Spacer(Modifier.width(Spacing.gap)); Text(app.name, Modifier.weight(1f)); SymbolIcon(Symbol.CHEVRON_RIGHT) } }
-            }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Kontak favorit", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                FilledTonalButton({ adding = !adding }, Modifier.testTag(TestTags.YOU_CHAT_ADD)) { SymbolIcon(Symbol.ADD); Spacer(Modifier.width(Spacing.half)); Text("Tambah") }
-            }
-            if (adding) AppCard {
-                Column(Modifier.fillMaxWidth().padding(Spacing.gap), verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
-                    OutlinedTextField(name, { name = it.take(80) }, Modifier.fillMaxWidth().testTag(TestTags.YOU_CHAT_NAME), label = { Text("Nama") }, singleLine = true)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
-                        Messenger.entries.forEachIndexed { i, item -> LifeChip(if (item == Messenger.WHATSAPP) "WhatsApp" else "Telegram", messenger == item, TestTags.youChatMessenger(i)) { messenger = item } }
-                    }
-                    OutlinedTextField(address, { address = it.take(40) }, Modifier.fillMaxWidth().testTag(TestTags.YOU_CHAT_ADDRESS), label = { Text(if (messenger == Messenger.WHATSAPP) "Nomor telepon" else "Username Telegram") }, singleLine = true)
-                    Text("Membuka tautan chat. Pesan tidak dikirim otomatis.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Button(onClick = { model.saveContact(name, messenger, address) { name = ""; address = ""; adding = false } }, Modifier.testTag(TestTags.YOU_CHAT_SAVE), enabled = !state.busy && name.isNotBlank() && address.isNotBlank()) { Text("Simpan kontak") }
-                }
-            }
-            if (state.contacts.isEmpty()) EmptyState("Belum ada kontak favorit", TestTags.YOU_CONTACTS_EMPTY)
-            else LazyColumn(Modifier.fillMaxWidth()) {
-                items(state.contacts, key = { it.id }) { contact ->
-                    Surface(Modifier.fillMaxWidth().testTag("chat_contact_${contact.id}").clickable {
-                        if ((context as? Activity)?.openChat(contact) != true)
-                            Toast.makeText(context, "Tautan chat tidak dapat dibuka.", Toast.LENGTH_SHORT).show()
-                    }, shape = MaterialTheme.shapes.medium) { Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.gap, vertical = Spacing.unit), verticalAlignment = Alignment.CenterVertically) {
-                        Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                            Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
-                                Text(contact.name.split(" ").take(2).joinToString("") { it.take(1).uppercase() })
+        val messaging = listOf("WhatsApp" to "com.whatsapp", "Telegram" to "org.telegram.messenger").map { (label, pkg) ->
+            QuickApp(name = label, packageName = pkg, category = QuickAppCategory.KOMUNIKASI, position = 0)
+        }
+        val others = state.apps.filter { app -> app.category == QuickAppCategory.KOMUNIKASI &&
+            messaging.none { it.packageName == app.packageName || it.name == app.name } }
+        LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+            item {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+                    (messaging + others).forEachIndexed { index, app ->
+                        AppCard(Modifier.width(158.dp).testTag("chat_open_${index + 1}").clickable {
+                            if ((context as? Activity)?.launchShortcut(app) != true)
+                                Toast.makeText(context, "Aplikasi tidak tersedia.", Toast.LENGTH_SHORT).show()
+                        }, padding = PaddingValues(Spacing.gap)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                AppIcon(app.packageName)
+                                Spacer(Modifier.width(Spacing.unit))
+                                Text(app.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                             }
                         }
-                        Spacer(Modifier.width(Spacing.half))
-                        Column(Modifier.weight(1f)) { Text(contact.name, style = MaterialTheme.typography.titleMedium); Text(if (contact.messenger == Messenger.WHATSAPP) "WhatsApp" else "Telegram", style = MaterialTheme.typography.bodySmall) }
-                        IconButton(onClick = { if ((context as? Activity)?.openChat(contact) != true) Toast.makeText(context, "Tautan chat tidak dapat dibuka.", Toast.LENGTH_SHORT).show() }, modifier = Modifier.testTag(TestTags.youChatAction("open", contact.id))) { SymbolIcon(Symbol.CHAT_BUBBLE, description = "Buka") }
-                        IconButton({ deleting = contact }, Modifier.testTag(TestTags.youChatAction("delete", contact.id))) { SymbolIcon(Symbol.DELETE, description = "Hapus") }
-                    } }
-                    HorizontalDivider()
+                    }
                 }
-                item { Text("Hanya pintasan, isi chat tidak dibaca.", Modifier.padding(vertical = Spacing.gap),
-                    style = MaterialTheme.typography.bodySmall) }
             }
+            item {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Kontak favorit", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    FilledTonalButton({ adding = true }, Modifier.testTag(TestTags.YOU_CHAT_ADD)) {
+                        SymbolIcon(Symbol.ADD)
+                        Text(" Tambah")
+                    }
+                }
+            }
+            if (state.contacts.isEmpty()) item {
+                AppCard(padding = PaddingValues(Spacing.margin)) {
+                    EmptyCards(Modifier.align(Alignment.CenterHorizontally), chat = true)
+                    EmptyState("Belum ada kontak favorit", TestTags.YOU_CONTACTS_EMPTY)
+                    Text("Tambahkan orang yang sering kamu hubungi. Ketuk namanya untuk membuka chat tanpa mengirim pesan.",
+                        style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            items(state.contacts, key = { it.id }) { contact ->
+                Surface(Modifier.fillMaxWidth().testTag("chat_contact_${contact.id}").clickable {
+                    if ((context as? Activity)?.openChat(contact) != true)
+                        Toast.makeText(context, "Tautan chat tidak dapat dibuka.", Toast.LENGTH_SHORT).show()
+                }, shape = MaterialTheme.shapes.medium) { Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.gap, vertical = Spacing.unit), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(shape = androidx.compose.foundation.shape.CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                        Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                            Text(contact.name.split(" ").take(2).joinToString("") { it.take(1).uppercase() })
+                        }
+                    }
+                    Spacer(Modifier.width(Spacing.half))
+                    Column(Modifier.weight(1f)) { Text(contact.name, style = MaterialTheme.typography.titleMedium); Text(if (contact.messenger == Messenger.WHATSAPP) "WhatsApp" else "Telegram", style = MaterialTheme.typography.bodySmall) }
+                    IconButton(onClick = { if ((context as? Activity)?.openChat(contact) != true) Toast.makeText(context, "Tautan chat tidak dapat dibuka.", Toast.LENGTH_SHORT).show() }, modifier = Modifier.testTag(TestTags.youChatAction("open", contact.id))) { SymbolIcon(Symbol.CHAT_BUBBLE, description = "Buka") }
+                    IconButton({ deleting = contact }, Modifier.testTag(TestTags.youChatAction("delete", contact.id))) { SymbolIcon(Symbol.DELETE, description = "Hapus") }
+                } }
+                HorizontalDivider()
+            }
+            item { Text("Hanya pintasan, isi chat tidak dibaca.", Modifier.padding(vertical = Spacing.gap),
+                style = MaterialTheme.typography.bodySmall) }
         }
     }
     deleting?.let { contact -> AlertDialog(modifier = Modifier.semantics { testTagsAsResourceId = true }, onDismissRequest = { deleting = null }, title = { Text("Hapus kontak?") },
@@ -313,7 +346,7 @@ internal fun FocusPause(
         }
         Text(if (remaining > 0) "Jeda $remaining detik" else "Siap dibuka", Modifier.align(Alignment.CenterHorizontally))
         Box(Modifier.testTag(TestTags.HOME_APPS_CANCEL)) {
-            LifeCta("Batal & Kembali Fokus", "focus_cancel") cancel
+            LifeCta("Batal & Kembali Fokus", "focus_cancel", onClick = cancel)
         }
         Box(Modifier.testTag(TestTags.HOME_APPS_CONFIRM)) {
             LifeCta("Tetap Buka", "focus_open_anyway", enabled = remaining == 0) { open() }
