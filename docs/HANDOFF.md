@@ -173,3 +173,4 @@ Log lokal `build/builder-logs/` (diabaikan Git). Seluruh verifikasi perangkat me
 - A09–13, A15–16. Saran Home memakai proporsi tersisa. Cincin penuh, getar centang, konteks persen, waktu berlaku target, sumber langkah dan inset diperbarui.
 - Build debug dan APK instrumentasi lulus. 76 tes unit, 25 tes Android di emulator-5554, tanpa perubahan skema.
 - Flow .maestro/astra.yaml dijalankan di luar suite rutin dengan PART=empty, seeded, atau habit. Jalankan dari build/ untuk gambar lokal pada instalasi debug uji. Empat flow regresi dan konfirmasi hapus habit di emulator lulus.
+- Laporan akhir di docs/ASTRA_REPORT.md. Data contoh debug HP dibersihkan. 85 pasangan dan satu tampilan baru hanya di build/report/index.html dan build/Astra-Xiaomi.zip. A02, A11 dan A14 sebagian. Telegram standar tidak memiliki aktivitas peluncur yang terdeteksi.

@@ -1,4 +1,4 @@
-﻿# Audit Astra · 26 Desember 2026
+# Audit Astra · 26 Desember 2026
 
 Basis `ae08834`, Xiaomi, APK debug baru, tema gelap mengikuti sistem. Tidak ada keluhan spesifik yang terisi. Dampak 3 berarti risiko data atau hambatan utama, 2 berarti alur membingungkan, 1 berarti detail pengalaman. Nama gambar merujuk ke arsip lokal di `build/astra/before`. Tidak ada gambar HP di Git.
 
