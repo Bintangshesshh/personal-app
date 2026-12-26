@@ -172,3 +172,4 @@ Log lokal `build/builder-logs/` (diabaikan Git). Seluruh verifikasi perangkat me
 - A05–07. Aksi tambah tersedia di kedua mode. Habit manual dapat langsung dicentang. Target awal otomatis disalin dari pilar.
 - A09–13, A15–16. Saran Home memakai proporsi tersisa. Cincin penuh, getar centang, konteks persen, waktu berlaku target, sumber langkah dan inset diperbarui.
 - Build debug dan APK instrumentasi lulus. 76 tes unit, 25 tes Android di emulator-5554, tanpa perubahan skema.
+- Flow .maestro/astra.yaml dijalankan di luar suite rutin dengan PART=empty, seeded, atau habit. Jalankan dari build/ untuk gambar lokal pada instalasi debug uji. Empat flow regresi dan konfirmasi hapus habit di emulator lulus.
