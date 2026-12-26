@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.room)
+    alias(libs.plugins.protobuf)
 }
 
 android {
@@ -60,6 +61,12 @@ tasks.configureEach {
 
 kotlin { jvmToolchain(17) }
 room { schemaDirectory("$projectDir/schemas") }
+protobuf {
+    protoc { artifact = "com.google.protobuf:protoc:4.28.3" }
+    generateProtoTasks {
+        all().forEach { task -> task.builtins { create("java") { option("lite") } } }
+    }
+}
 
 dependencies {
     implementation(libs.activity.compose)
@@ -68,6 +75,8 @@ dependencies {
     implementation(libs.compose.preview)
     debugImplementation(libs.compose.tooling)
     implementation(libs.health)
+    implementation(libs.protobuf.javalite)
+    implementation(libs.bcprov)
     debugImplementation(libs.location)
     implementation(libs.material3)
     implementation(libs.navigation)
