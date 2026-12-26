@@ -167,3 +167,4 @@ Log lokal `build/builder-logs/` (diabaikan Git). Seluruh verifikasi perangkat me
 
 - Audit awal di docs/AUDIT.md. A01–A17, dua kondisi data, gambar hanya di build/.
 - A01–02, A08, A14, A17. Form menunggu sukses, dialog ekspor ID, ringkasan izin menghitung seluruh daftar.
+- A03–04. Nilai manual dan kustom mengikuti input 1–240 menit. Kedua daftar memakai jeda dan konfirmasi yang sama.

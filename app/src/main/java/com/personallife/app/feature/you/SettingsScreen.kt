@@ -143,7 +143,7 @@ fun SettingsScreen(model: YouViewModel, back: () -> Unit, openProfile: () -> Uni
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Ringan", style = MaterialTheme.typography.titleMedium)
-                            Text("Sembunyikan hiburan & jeda 5 dtk", style = MaterialTheme.typography.bodySmall)
+                            Text("Jeda 5 detik sebelum membuka hiburan", style = MaterialTheme.typography.bodySmall)
                         }
                         Switch(state.focusMode, model::setFocusMode, Modifier.testTag("settings_focus"))
                     }

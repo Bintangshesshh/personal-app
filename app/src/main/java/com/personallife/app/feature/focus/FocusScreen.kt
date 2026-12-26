@@ -51,7 +51,7 @@ fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewMode
             verticalArrangement = Arrangement.spacedBy(Spacing.gap),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (reading) "Fokus Baca" else "Focus Timer", Modifier.weight(1f).testTag(TestTags.FOCUS_SCREEN),
+                Text(if (reading) "Fokus Baca" else "Timer fokus", Modifier.weight(1f).testTag(TestTags.FOCUS_SCREEN),
                     style = MaterialTheme.typography.titleLarge)
                 SheetClose(back, TestTags.FOCUS_CLOSE)
             }
@@ -62,8 +62,14 @@ fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewMode
                 if (state.busy) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
             } else {
                 val elapsedSeconds = state.elapsedMillis / 1000
-                val face = if (draft.source == FocusSource.TIMER) (draft.limitSec - elapsedSeconds).coerceAtLeast(0) else elapsedSeconds
                 val changed = draft.startedAt != 0L
+                val preview = !changed && (draft.custom || draft.source == FocusSource.MANUAL)
+                val configured = state.minutes.toIntOrNull()?.takeIf { it in 1..240 }
+                val face = when {
+                    preview -> configured?.let { focusDisplay(it * 60L) } ?: "—"
+                    draft.source == FocusSource.TIMER -> focusDisplay((draft.limitSec - elapsedSeconds).coerceAtLeast(0))
+                    else -> focusDisplay(elapsedSeconds)
+                }
                 val running = draft.running && !state.timerComplete
                 if (reading) {
                     val progress by pillars.state.collectAsStateWithLifecycle()
@@ -79,7 +85,7 @@ fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewMode
                 }
                 AppCard(tinted = true, padding = PaddingValues(Spacing.margin)) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(focusDisplay(face), Modifier.testTag(TestTags.FOCUS_TIME),
+                        Text(face, Modifier.testTag(TestTags.FOCUS_TIME),
                             style = MaterialTheme.typography.headlineLarge.copy(fontSize = 48.sp, lineHeight = 56.sp))
                         if (draft.source == FocusSource.TIMER) {
                             Spacer(Modifier.height(Spacing.unit))
@@ -125,6 +131,8 @@ fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewMode
                 if (draft.source == FocusSource.MANUAL || (presetIndex == 2 && !changed)) {
                     OutlinedTextField(
                         state.minutes, model::minutes,
+                        isError = configured == null,
+                        supportingText = if (configured == null) ({ Text("Isi 1 sampai 240 menit.") }) else null,
                         Modifier.fillMaxWidth().testTag(TestTags.FOCUS_MINUTES),
                         label = { Text("Durasi dalam menit") }, singleLine = true, enabled = !state.busy,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -158,7 +166,7 @@ fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewMode
                         LifeCta(
                             if (running) "Jeda" else if (changed) "Lanjutkan" else "Mulai",
                             TestTags.FOCUS_START, modifier = Modifier.weight(1f),
-                            enabled = !state.busy && !state.timerComplete,
+                            enabled = !state.busy && !state.timerComplete && (!preview || configured != null),
                         ) {
                             model.toggle()
                         }

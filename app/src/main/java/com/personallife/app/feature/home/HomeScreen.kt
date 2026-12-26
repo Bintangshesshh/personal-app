@@ -76,7 +76,7 @@ fun HomeScreen(
         Column(Modifier.imePadding().verticalScroll(rememberScrollState())) {
             DailyInsight(insight, homeModel, openBank)
             PillarOverview(pillars, onPillar, read)
-            HomeShortcuts(dashboard, homeModel, insight.busy)
+            HomeShortcuts(dashboard, homeModel, insight.busy, pillars)
             Spacer(Modifier.height(Spacing.gap))
             AppCard {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

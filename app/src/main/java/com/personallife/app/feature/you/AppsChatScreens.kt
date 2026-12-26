@@ -120,31 +120,7 @@ fun AppsScreen(model: YouViewModel, pillars: com.personallife.app.feature.focus.
     }
     pending?.let { app ->
         val progress by pillars.state.collectAsStateWithLifecycle()
-        var remaining by remember(app.packageName) { mutableIntStateOf(5) }
-        LaunchedEffect(app.packageName) { while (remaining > 0) { kotlinx.coroutines.delay(1000); remaining-- } }
-        FormSheet("Jeda sejenak", { pending = null }) {
-            Row(Modifier.align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(app.packageName)
-                Text("  ${app.name}", style = MaterialTheme.typography.titleLarge)
-            }
-            Text("Yakin mau buka sekarang? Cek dulu target hari ini.")
-            AppCard {
-                Column(Modifier.fillMaxWidth().padding(Spacing.gap), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-                    Pillar.entries.filter { it != Pillar.NONE }.forEach { p ->
-                        val unit = when(p) { Pillar.BACA -> "hal"; Pillar.OLAHRAGA -> "set"; else -> "mnt" }
-                        Row { Text(p.label, Modifier.weight(1f))
-                            Text("${progress.values.value(p)} / ${progress.targets.forPillar(p)} $unit") }
-                    }
-                }
-            }
-            Text("Jeda $remaining detik", Modifier.align(Alignment.CenterHorizontally))
-            Box(Modifier.testTag(TestTags.HOME_APPS_CANCEL)) {
-                LifeCta("Batal & Kembali Fokus", "focus_cancel") { pending = null }
-            }
-            Box(Modifier.testTag(TestTags.HOME_APPS_CONFIRM)) {
-                LifeCta("Tetap Buka", "focus_open_anyway", enabled = remaining == 0) { pending = null; open(app) }
-            }
-        }
+        FocusPause(app, progress, { pending = null }) { pending = null; open(app) }
     }
     deleting?.let { app -> AlertDialog(modifier = Modifier.semantics { testTagsAsResourceId = true }, onDismissRequest = { deleting = null }, title = { Text("Hapus pintasan?") },
         text = { Text("${app.name} akan dihapus dari daftar pintasan.") },
@@ -309,4 +285,38 @@ private fun AppIcon(packageName: String) {
     val context = LocalContext.current
     val icon = remember(packageName) { runCatching { context.packageManager.getApplicationIcon(packageName).toBitmap().asImageBitmap() }.getOrNull() }
     if (icon != null) Image(icon, null, Modifier.size(Spacing.circle)) else Surface(Modifier.size(Spacing.circle), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) { Box(contentAlignment = Alignment.Center) { SymbolIcon(Symbol.SMARTPHONE) } }
+}
+
+@Composable
+internal fun FocusPause(
+    app: QuickApp,
+    progress: com.personallife.app.feature.focus.PillarUiState,
+    cancel: () -> Unit,
+    open: () -> Unit,
+) {
+    var remaining by remember(app.packageName) { mutableIntStateOf(5) }
+    LaunchedEffect(app.packageName) { while (remaining > 0) { kotlinx.coroutines.delay(1000); remaining-- } }
+    FormSheet("Mode Fokus aktif", cancel) {
+        Row(Modifier.align(Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+            AppIcon(app.packageName)
+            Text("  ${app.name}", style = MaterialTheme.typography.titleLarge)
+        }
+        Text("Yakin mau buka sekarang? Cek dulu target hari ini.")
+        AppCard {
+            Column(Modifier.fillMaxWidth().padding(Spacing.gap), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+                Pillar.entries.filter { it != Pillar.NONE }.forEach { p ->
+                    val unit = when(p) { Pillar.BACA -> "hal"; Pillar.OLAHRAGA -> "set"; else -> "mnt" }
+                    Row { Text(p.label, Modifier.weight(1f))
+                        Text("${progress.values.value(p)} / ${progress.targets.forPillar(p)} $unit") }
+                }
+            }
+        }
+        Text(if (remaining > 0) "Jeda $remaining detik" else "Siap dibuka", Modifier.align(Alignment.CenterHorizontally))
+        Box(Modifier.testTag(TestTags.HOME_APPS_CANCEL)) {
+            LifeCta("Batal & Kembali Fokus", "focus_cancel") cancel
+        }
+        Box(Modifier.testTag(TestTags.HOME_APPS_CONFIRM)) {
+            LifeCta("Tetap Buka", "focus_open_anyway", enabled = remaining == 0) { open() }
+        }
+    }
 }

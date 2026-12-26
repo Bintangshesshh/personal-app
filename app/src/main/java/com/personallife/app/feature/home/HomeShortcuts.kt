@@ -35,12 +35,19 @@ import kotlinx.coroutines.withContext
 fun needsFocusConfirmation(enabled: Boolean, category: QuickAppCategory): Boolean = enabled && category == QuickAppCategory.HIBURAN
 
 @Composable
-fun HomeShortcuts(state: DashboardState, model: HomeViewModel, busy: Boolean) {
+fun HomeShortcuts(state: DashboardState, model: HomeViewModel, busy: Boolean, progress: com.personallife.app.feature.focus.PillarUiState) {
     val context = LocalContext.current
     var selected by rememberSaveable { mutableStateOf<QuickAppCategory?>(null) }
     var picker by rememberSaveable { mutableStateOf(false) }
+    var pending by remember { mutableStateOf<QuickApp?>(null) }
     fun launch(app: QuickApp) {
         if ((context as? Activity)?.launchShortcut(app) != true) Toast.makeText(context, "Aplikasi tidak tersedia. Periksa pintasan di You.", Toast.LENGTH_SHORT).show()
+    }
+    pending?.let { app ->
+        com.personallife.app.feature.you.FocusPause(app, progress, { pending = null }) {
+            pending = null
+            launch(app)
+        }
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -62,17 +69,17 @@ fun HomeShortcuts(state: DashboardState, model: HomeViewModel, busy: Boolean) {
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag(TestTags.HOME_APPS_STRIP),
             horizontalArrangement = Arrangement.spacedBy(Spacing.gap), verticalAlignment = Alignment.CenterVertically) {
-            val visible = state.apps.filter { (selected == null || it.category == selected) && !needsFocusConfirmation(state.focusMode, it.category) }
+            val visible = state.apps.filter { selected == null || it.category == selected }
             visible.forEach { app ->
                 Column(Modifier.width(60.dp).testTag(TestTags.homeApp(app.id)).clickable {
-                    launch(app)
+                    if (needsFocusConfirmation(state.focusMode, app.category)) pending = app else launch(app)
                 }, horizontalAlignment = Alignment.CenterHorizontally) {
                     InstalledIcon(app.packageName, app.name)
                     Spacer(Modifier.height(Spacing.half))
                     Text(app.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            if (visible.isEmpty()) Text(if (state.focusMode && selected == QuickAppCategory.HIBURAN) "Hiburan disembunyikan selama Mode Fokus." else "Belum ada pintasan", style = MaterialTheme.typography.bodySmall,
+            if (visible.isEmpty()) Text("Belum ada pintasan", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Column(Modifier.width(60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 RoundIconButton(Symbol.ADD, "Tambah aplikasi", TestTags.HOME_APPS_ADD, enabled = !busy) { picker = true }
