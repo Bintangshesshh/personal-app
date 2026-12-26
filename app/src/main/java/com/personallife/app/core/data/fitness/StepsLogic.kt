@@ -59,7 +59,7 @@ fun advancePhoneCounter(previous: PhoneCounterState?, day: Long, total: Long): P
     return next to next.accumulated
 }
 
-enum class StepAction { REQUEST_HEALTH, REQUEST_ACTIVITY, SYNC }
+enum class StepAction { REQUEST_HEALTH, REQUEST_ACTIVITY, CONFIGURE_WATCH, SYNC }
 
 data class StepSourceDecision(
     val kind: StepSource? = null,
@@ -84,12 +84,24 @@ fun resolveStepSource(
     today: StepsDaily?,
     readiness: StepReadiness,
     zone: ZoneId = ZoneId.systemDefault(),
+    watchConfigured: Boolean = false,
 ): StepSourceDecision {
     val healthAvailable = readiness.health == HealthAvailability.AVAILABLE
     val healthGranted = healthAvailable && readiness.healthSteps
     val sensorReady = readiness.sensor == PhoneSensorState.AVAILABLE
     val healthCache = today?.takeIf { it.source == StepSource.HEALTH_CONNECT }
     val sensorCache = today?.takeIf { it.source == StepSource.PHONE_SENSOR }
+    val watchCache = today?.takeIf { it.source == StepSource.REDMI_WATCH_DIRECT }
+    if (watchCache != null) return StepSourceDecision(
+        kind = StepSource.REDMI_WATCH_DIRECT, syncedAt = watchCache.syncedAt,
+        title = "Redmi Watch 5 Lite langsung",
+        detail = "Tersinkron ${formatStepTime(watchCache.syncedAt, zone)}",
+        action = StepAction.SYNC, actionLabel = "Sinkronkan sekarang", synced = true,
+    )
+    if (watchConfigured) return StepSourceDecision(
+        title = "Redmi Watch 5 Lite langsung", detail = "Belum sinkron hari ini",
+        action = StepAction.SYNC, actionLabel = "Sinkronkan sekarang",
+    )
     val unavailable = if (readiness.health == HealthAvailability.UPDATE_REQUIRED) {
         "Health Connect perlu diperbarui"
     } else {

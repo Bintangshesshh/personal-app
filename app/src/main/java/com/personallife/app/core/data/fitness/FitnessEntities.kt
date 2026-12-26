@@ -75,7 +75,7 @@ data class WorkoutExercise(
     @ColumnInfo(defaultValue = "0") val durationSec: Int = 0,
 )
 
-enum class StepSource { HEALTH_CONNECT, PHONE_SENSOR }
+enum class StepSource { HEALTH_CONNECT, PHONE_SENSOR, REDMI_WATCH_DIRECT }
 
 @Entity(tableName = "steps_daily")
 data class StepsDaily(

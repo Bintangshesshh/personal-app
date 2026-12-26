@@ -17,6 +17,10 @@ class StepsLogicTest {
         day = 20000, steps = 5120, distanceMeters = null,
         source = StepSource.PHONE_SENSOR, syncedAt = syncedAt,
     )
+    private val watchRecord = StepsDaily(
+        day = 20000, steps = 7040, distanceMeters = 5380.0,
+        source = StepSource.REDMI_WATCH_DIRECT, syncedAt = syncedAt,
+    )
 
     @Test fun weekFillsMissingDaysAndClampsNegatives() {
         val today = 20000L
@@ -168,5 +172,18 @@ class StepsLogicTest {
         assertEquals("Sensor langkah HP juga tidak tersedia di perangkat ini.", unavailable.warning)
         assertEquals(StepAction.SYNC, unavailable.action)
         assertEquals("Coba lagi", unavailable.actionLabel)
+    }
+
+    @Test fun directWatchDataIsPrimaryAndReportsItsSource() {
+        val cached = resolveStepSource(watchRecord, StepReadiness(), zone)
+        assertEquals(StepSource.REDMI_WATCH_DIRECT, cached.kind)
+        assertEquals("Redmi Watch 5 Lite langsung", cached.title)
+        assertEquals("Tersinkron 08.05", cached.detail)
+        assertTrue(cached.synced)
+
+        val configured = resolveStepSource(null, StepReadiness(), zone, watchConfigured = true)
+        assertEquals("Redmi Watch 5 Lite langsung", configured.title)
+        assertEquals("Belum sinkron hari ini", configured.detail)
+        assertEquals(StepAction.SYNC, configured.action)
     }
 }

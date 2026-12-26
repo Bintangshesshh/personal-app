@@ -1,6 +1,11 @@
 package com.personallife.app.feature.fitness
 
+import android.annotation.SuppressLint
 import android.Manifest
+import android.bluetooth.BluetoothManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -11,9 +16,12 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -51,18 +59,59 @@ private val stepDate = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.forLangu
 fun ColumnScope.StepsScreen(pillars: com.personallife.app.feature.focus.PillarViewModel, model: StepsViewModel = hiltViewModel()) {
     val state by model.state.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableIntStateOf(6) }
+    var watchSetupOpen by rememberSaveable { mutableStateOf(false) }
+    var watchMac by rememberSaveable { mutableStateOf("") }
+    var watchKey by rememberSaveable { mutableStateOf("") }
+    var watchSetupError by rememberSaveable { mutableStateOf<String?>(null) }
+    var watchSetupPending by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val bluetoothLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (watchSetupPending) {
+            watchSetupPending = false
+            watchMac = if (granted) pairedRedmiWatchMac(context).orEmpty() else ""
+            watchSetupOpen = true
+            if (!granted) watchSetupError = "Izin perangkat sekitar diperlukan untuk menemukan jam yang sudah dipasangkan."
+        } else if (granted) model.sync()
+    }
     val healthLauncher = rememberLauncherForActivityResult(
         PermissionController.createRequestPermissionResultContract(),
     ) { model.sync() }
     val activityLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { model.sync() }
+    val watchLogPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) runCatching {
+            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                ?: error("File log tidak bisa dibaca")
+        }.onSuccess { log ->
+            val key = Regex("(?i)\\\"?encryptKey\\\"?\\s*[:=]\\s*\\\"?([0-9a-f]{32,})").find(log)?.groupValues?.get(1)
+            val mac = Regex("(?i)\\\"?(?:address|macAddress|mac)\\\"?\\s*[:=]\\s*\\\"?([0-9a-f]{2}(?::[0-9a-f]{2}){5})").find(log)?.groupValues?.get(1)
+                ?: pairedRedmiWatchMac(context)
+            if (key == null) watchSetupError = "Auth key tidak ditemukan di log itu."
+            else if (mac == null) {
+                watchKey = key
+                watchSetupError = "Auth key ditemukan. Alamat jam tidak ada di log; izinkan perangkat sekitar dan pastikan jam sudah dipasangkan lewat Bluetooth."
+            } else { watchKey = key; watchMac = mac; watchSetupError = null }
+        }.onFailure { watchSetupError = "Log Mi Fitness tidak bisa dibaca." }
+    }
     LaunchedEffect(Unit) { model.sync() }
+
+    val openWatchSetup = {
+        watchSetupError = null
+        if (Build.VERSION.SDK_INT >= 31 && context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+            watchSetupPending = true
+            bluetoothLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+        } else {
+            watchMac = pairedRedmiWatchMac(context).orEmpty()
+            watchSetupOpen = true
+        }
+    }
 
     val act: (StepAction) -> Unit = { action ->
         when (action) {
             StepAction.REQUEST_HEALTH -> healthLauncher.launch(model.healthPermissions)
             StepAction.REQUEST_ACTIVITY -> activityLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+            StepAction.CONFIGURE_WATCH -> openWatchSetup()
             StepAction.SYNC -> model.sync()
         }
     }
@@ -73,12 +122,48 @@ fun ColumnScope.StepsScreen(pillars: com.personallife.app.feature.focus.PillarVi
     ) {
         MovementCard(pillars)
         Text("Langkah & Rute Jalan", style = MaterialTheme.typography.titleLarge)
-        if (!state.today.recorded) StepsSource(state, act)
+        if (!state.today.recorded) StepsSource(state, act, openWatchSetup)
         StepsHero(state)
         StepsChart(state, selected) { selected = it }
         RouteCard(model, state.day)
-        if (state.today.recorded) StepsSource(state, act)
+        if (state.today.recorded) StepsSource(state, act, openWatchSetup)
     }
+    if (watchSetupOpen) AlertDialog(
+        onDismissRequest = { watchSetupOpen = false },
+        title = { Text("Sambungkan Redmi Watch 5 Lite") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+                Text("Masukkan alamat Bluetooth dan auth key dari log Mi Fitness. Key disimpan terenkripsi di HP.")
+                OutlinedTextField(watchMac, { watchMac = it }, Modifier.testTag(TestTags.STEPS_WATCH_MAC), label = { Text("Alamat Bluetooth") }, singleLine = true)
+                OutlinedTextField(watchKey, { watchKey = it }, Modifier.testTag(TestTags.STEPS_WATCH_KEY), label = { Text("Auth key") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
+                TextButton(onClick = { watchLogPicker.launch(arrayOf("text/*", "application/octet-stream")) }, Modifier.testTag(TestTags.STEPS_WATCH_LOG_PICKER)) {
+                    Text("Pilih log Mi Fitness")
+                }
+                Text("Di Mi Fitness buka Profil > Tentang, ketuk logo 10 kali lalu pilih log XiaomiFit.main.log.", style = MaterialTheme.typography.bodySmall)
+                watchSetupError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                runCatching { model.configureWatch(watchMac.trim(), watchKey.trim()) }
+                    .onSuccess {
+                        watchSetupOpen = false
+                        watchSetupError = null
+                        if (Build.VERSION.SDK_INT >= 31 && context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+                            bluetoothLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                        } else model.sync()
+                    }.onFailure { watchSetupError = "Alamat jam atau auth key belum valid." }
+            }, enabled = watchMac.isNotBlank() && watchKey.isNotBlank()) { Text("Simpan & sinkronkan") }
+        },
+        dismissButton = { TextButton(onClick = { watchSetupOpen = false }) { Text("Batal") } },
+    )
+}
+
+@SuppressLint("MissingPermission")
+private fun pairedRedmiWatchMac(context: Context): String? {
+    if (Build.VERSION.SDK_INT >= 31 && context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return null
+    val adapter = (context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter ?: return null
+    return adapter.bondedDevices.firstOrNull { it.name?.contains("Redmi Watch 5 Lite", ignoreCase = true) == true }?.address
 }
 
 @Composable
@@ -179,7 +264,7 @@ private fun StepsBar(index: Int, day: StepDay, peak: Long, selected: Boolean, mo
 }
 
 @Composable
-private fun StepsSource(state: StepsUiState, act: (StepAction) -> Unit) {
+private fun StepsSource(state: StepsUiState, act: (StepAction) -> Unit, onWatchSetup: () -> Unit) {
     val source: StepSourceDecision = state.source
     AppCard(padding = PaddingValues(Spacing.margin)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -214,6 +299,9 @@ private fun StepsSource(state: StepsUiState, act: (StepAction) -> Unit) {
                 }
                 Text(source.actionLabel)
             }
+        }
+        TextButton(onClick = onWatchSetup, Modifier.testTag(TestTags.STEPS_WATCH_CONNECT)) {
+            Text(if (state.watchConfigured) "Ubah koneksi jam" else "Sambungkan Redmi Watch 5 Lite")
         }
         state.error?.let { message ->
             Spacer(Modifier.height(Spacing.half))

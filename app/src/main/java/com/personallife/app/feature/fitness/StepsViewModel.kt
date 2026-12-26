@@ -13,6 +13,7 @@ import com.personallife.app.core.data.fitness.StepSource
 import com.personallife.app.core.data.fitness.StepsDaily
 import com.personallife.app.core.data.fitness.StepsRepository
 import com.personallife.app.core.data.fitness.resolveStepSource
+import com.personallife.app.core.data.fitness.watch.RedmiWatchStepsClient
 import com.personallife.app.core.data.fitness.stepWeek
 import com.personallife.app.core.data.you.SettingsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -41,6 +42,7 @@ data class StepsUiState(
     val source: StepSourceDecision = resolveStepSource(null, StepReadiness()),
     val busy: Boolean = false,
     val sensorPermissionRequired: Boolean = false,
+    val watchConfigured: Boolean = false,
     val error: String? = null,
 ) {
     val today: StepDay get() = week.last()
@@ -49,6 +51,7 @@ data class StepsUiState(
 private data class SyncSnapshot(
     val readiness: StepReadiness = StepReadiness(),
     val busy: Boolean = false,
+    val watchConfigured: Boolean = false,
     val error: String? = null,
 )
 
@@ -59,6 +62,7 @@ class StepsViewModel @Inject constructor(
     private val steps: StepsRepository,
     private val locations: com.personallife.app.core.data.fitness.LocationRepository,
     private val health: HealthStepsClient,
+    private val redmiWatch: RedmiWatchStepsClient,
     private val phone: PhoneStepsSource,
     settings: SettingsRepository,
 ) : ViewModel() {
@@ -96,9 +100,10 @@ class StepsViewModel @Inject constructor(
             day = current.day,
             target = profile.steps,
             week = week,
-            source = resolveStepSource(todayRecord, sync.readiness),
+            source = resolveStepSource(todayRecord, sync.readiness, watchConfigured = sync.watchConfigured),
             busy = sync.busy,
             sensorPermissionRequired = sync.readiness.sensor == PhoneSensorState.PERMISSION_REQUIRED,
+            watchConfigured = sync.watchConfigured,
             error = sync.error,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StepsUiState())
@@ -107,14 +112,39 @@ class StepsViewModel @Inject constructor(
         viewModelScope.launch { days.drop(1).collect { sync() } }
     }
 
+    fun configureWatch(mac: String, authKey: String) {
+        redmiWatch.savePairing(mac, authKey)
+        snapshot.update { it.copy(watchConfigured = true) }
+    }
+
+    fun forgetWatch() {
+        redmiWatch.clearPairing()
+        snapshot.update { it.copy(watchConfigured = false) }
+        sync()
+    }
+
     fun sync() {
         if (syncJob?.isActive == true) return
         syncJob = viewModelScope.launch {
             snapshot.update { it.copy(busy = true, error = null) }
             try {
                 val day = LocalDate.now().toEpochDay()
+                var directWatchRead = false
+                if (redmiWatch.isConfigured) {
+                    val read = redmiWatch.readToday()
+                    if (read != null) {
+                        steps.save(StepsDaily(
+                            day = day,
+                            steps = read.steps.coerceAtLeast(0L),
+                            distanceMeters = read.distanceMeters?.takeIf { it.isFinite() && it >= 0.0 },
+                            source = StepSource.REDMI_WATCH_DIRECT,
+                            syncedAt = System.currentTimeMillis(),
+                        ))
+                        directWatchRead = true
+                    }
+                }
                 val healthState = health.readiness()
-                if (healthState.availability == HealthAvailability.AVAILABLE && healthState.stepsGranted) {
+                if (!directWatchRead && healthState.availability == HealthAvailability.AVAILABLE && healthState.stepsGranted) {
                     val now = System.currentTimeMillis()
                     for (target in day - 6..day) {
                         val read = health.readDay(target) ?: continue
@@ -134,7 +164,7 @@ class StepsViewModel @Inject constructor(
                     sensor = phone.state(),
                 )
                 val todayRecord = steps.range(day, day).first().firstOrNull()
-                snapshot.value = SyncSnapshot(readiness = readiness, busy = false, error = null)
+                snapshot.value = SyncSnapshot(readiness = readiness, busy = false, watchConfigured = redmiWatch.isConfigured, error = null)
                 updateSensor(readiness, todayRecord)
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -145,7 +175,8 @@ class StepsViewModel @Inject constructor(
     }
 
     private fun updateSensor(readiness: StepReadiness, todayRecord: StepsDaily?) {
-        val shouldRun = readiness.sensor == PhoneSensorState.AVAILABLE && todayRecord?.source != StepSource.HEALTH_CONNECT
+        val shouldRun = readiness.sensor == PhoneSensorState.AVAILABLE &&
+            todayRecord?.source != StepSource.HEALTH_CONNECT && todayRecord?.source != StepSource.REDMI_WATCH_DIRECT
         if (!shouldRun) {
             sensorJob?.cancel()
             sensorJob = null

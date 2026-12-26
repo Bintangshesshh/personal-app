@@ -18,6 +18,9 @@ location = "21.3.0"
 work = "2.10.3"
 maplibre = "11.11.0"
 androidxHilt = "1.2.0"
+protobufPlugin = "0.9.5"
+protobuf = "4.28.3"
+bcprov = "1.79"
 
 [plugins]
 application = { id = "com.android.application", version.ref = "agp" }
@@ -26,6 +29,7 @@ compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 room = { id = "androidx.room", version.ref = "room" }
+protobuf = { id = "com.google.protobuf", version.ref = "protobufPlugin" }
 
 [libraries]
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
@@ -49,6 +53,8 @@ junit = { module = "junit:junit", version.ref = "junit" }
 runner = { module = "androidx.test:runner", version.ref = "runner" }
 room-testing = { module = "androidx.room:room-testing", version.ref = "room" }
 health = { module = "androidx.health.connect:connect-client", version.ref = "health" }
+protobuf-javalite = { module = "com.google.protobuf:protobuf-javalite", version.ref = "protobuf" }
+bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bcprov" }
 location = { module = "com.google.android.gms:play-services-location", version.ref = "location" }
 work = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 maplibre = { module = "org.maplibre.gl:android-sdk", version.ref = "maplibre" }
