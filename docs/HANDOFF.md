@@ -170,3 +170,4 @@ Log lokal `build/builder-logs/` (diabaikan Git). Seluruh verifikasi perangkat me
 - A03–04. Nilai manual dan kustom mengikuti input 1–240 menit. Kedua daftar memakai jeda dan konfirmasi yang sama.
 - A01, A14. Sheet kontak bergulir dengan keyboard, validasi per layanan, dua pintu utama berdasarkan paket serta ilustrasi vektor lokal.
 - A05–07. Aksi tambah tersedia di kedua mode. Habit manual dapat langsung dicentang. Target awal otomatis disalin dari pilar.
+- A09–13, A15–16. Saran Home memakai proporsi tersisa. Cincin penuh, getar centang, konteks persen, waktu berlaku target, sumber langkah dan inset diperbarui.

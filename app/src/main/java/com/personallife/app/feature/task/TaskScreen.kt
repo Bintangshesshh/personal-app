@@ -195,6 +195,15 @@ private fun ContextProgress(state: TaskUiState) {
                 color = lifePalette.action, trackColor = lifePalette.action.copy(alpha = .18f),
             )
         }
+        if (progress.total > 0) {
+            val period = when (state.group) {
+                TaskGroup.TODAY -> "Hari ini"
+                TaskGroup.FUTURE -> "7 hari ke depan"
+                TaskGroup.COMPLETED -> "Semua"
+            }
+            Text("$period · ${progress.completed} dari ${progress.total} selesai",
+                style = MaterialTheme.typography.labelMedium)
+        }
     }
 }
 

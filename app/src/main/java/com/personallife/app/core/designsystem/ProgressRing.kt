@@ -72,7 +72,9 @@ fun ProgressRing(
                 )
             }
         }
-        if (centerVector != null) {
+        if ((centerVector != null || centerSymbol != null) && fraction == 1f && progress >= .999f) {
+            SymbolIcon(Symbol.CHECK_CIRCLE, tint = color, filled = true, size = diameter / 2)
+        } else if (centerVector != null) {
             V3Glyph(centerVector, modifier = Modifier.size(diameter / 2), color = color)
         } else if (centerSymbol != null) {
             SymbolIcon(centerSymbol, tint = color, filled = true, size = diameter / 2)
