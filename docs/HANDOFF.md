@@ -162,3 +162,7 @@ Log lokal `build/builder-logs/` (diabaikan Git). Seluruh verifikasi perangkat me
 - Hardening release: task release Gradle gagal jika signing/version env atau keystore hilang; workflow menerima tag semver dan menghitung versionCode deterministik, checkout tidak menyimpan kredensial git, dan path contoh keystore digenerikkan. R8 tetap nonaktif karena APK minified belum diverifikasi. Actions belum dipin SHA; versi tag action yang ada dipertahankan karena commit SHA resminya belum diverifikasi.
 - `active_focus` tetap dianggap draf sementara dan dihapus ketika restore; ini didokumentasikan sebagai kebijakan. State pengaturan dan penjadwalan reminder tetap lintas subsistem, sehingga error proses setelah commit Room tidak dapat dijamin rollback global; UI tidak lagi mengklaim data lama dipertahankan. Pemilik melaporkan tidak ada flow gagal selain temuan reviewer. Build/unit, 21 tes Room, backup/smoke Maestro, dan guard release tanpa env dicatat di `docs/BUILDER_LOG.md`; semua pemeriksaan akhir lulus sesuai hasil yang diharapkan.
 - PR #18 (`fix/backup-review-v1`) terbuka terhadap `main`; dua run CI debug lulus dan release job dilewati karena tidak ada tag.
+
+## Astra · feat/device-polish · 26 Desember 2026
+
+- Audit awal di docs/AUDIT.md. A01–A17, dua kondisi data, gambar hanya di build/.
