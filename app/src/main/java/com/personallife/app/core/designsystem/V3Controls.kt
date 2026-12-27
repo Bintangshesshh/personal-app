@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -141,8 +142,12 @@ fun LifeSheet(
         onDismissRequest = onDismissRequest,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         dragHandle = {
+            val width = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(.55f) }
+            androidx.compose.runtime.LaunchedEffect(width) {
+                width.animateTo(1f, androidx.compose.animation.core.tween(260))
+            }
             Box(Modifier.fillMaxWidth().height(20.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(38.dp, 5.dp).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .55f), CircleShape))
+                Box(Modifier.size(38.dp, 5.dp).graphicsLayer { scaleX = width.value }.background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .55f), CircleShape))
             }
         },
         containerColor = MaterialTheme.colorScheme.surface,

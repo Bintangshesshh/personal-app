@@ -12,6 +12,24 @@ class MigrationTest {
         InstrumentationRegistry.getInstrumentation(), LifeDatabase::class.java,
     )
 
+    @Test fun reopenReleaseV100WithCurrentRoomDatabase() {
+        // The published v1.0.0 schema and this release both use version 12.
+        val file = "release-v100.db"
+        helper.createDatabase(file, 12).use {
+            it.execSQL("INSERT INTO tasks (title, dueDay, minute, category, priority, notes, recurrence, completed) VALUES ('Persist', 20000, 870, 'STUDY', 'MEDIUM', '', 'NONE', 0)")
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val room = androidx.room.Room.databaseBuilder(context, LifeDatabase::class.java, file).build()
+        try {
+            room.openHelper.writableDatabase.query("SELECT title FROM tasks").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("Persist", it.getString(0))
+            }
+        } finally {
+            room.close()
+        }
+    }
+
     @Test fun preservesTaskWithoutEnablingReminder() {
         val file = "migration-test.db"
         helper.createDatabase(file, 1).apply {

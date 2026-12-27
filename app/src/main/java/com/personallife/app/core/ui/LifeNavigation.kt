@@ -48,6 +48,20 @@ import com.personallife.app.feature.you.ChatScreen
 import com.personallife.app.feature.you.SettingsScreen
 import com.personallife.app.feature.you.BackupScreen
 
+private fun AnimatedContentTransitionScope<androidx.navigation.NavBackStackEntry>.direction(back: Boolean): AnimatedContentTransitionScope.SlideDirection {
+    val from = Tab.entries.indexOfFirst { it.route == initialState.destination.route }
+    val to = Tab.entries.indexOfFirst { it.route == targetState.destination.route }
+    val reverse = if (from >= 0 && to >= 0) to < from else back
+    return if (reverse) AnimatedContentTransitionScope.SlideDirection.Right else AnimatedContentTransitionScope.SlideDirection.Left
+}
+
+private fun androidx.navigation.NavGraphBuilder.tabScreen(tab: Tab, content: @Composable () -> Unit) {
+    composable(tab.route) {
+        LifeTheme(darkMode = lifeDarkMode, tab = tab,
+            materialMode = com.personallife.app.core.designsystem.lifeMaterialMode, content = content)
+    }
+}
+
 @Composable
 fun LifeNavigation(
     tasks: TaskViewModel,
@@ -98,6 +112,7 @@ fun LifeNavigation(
             onStepsOpened()
         }
     }
+    com.personallife.app.core.designsystem.FeedbackHost {
     LifeTheme(darkMode = lifeDarkMode, tab = selected,
         materialMode = com.personallife.app.core.designsystem.lifeMaterialMode) {
         androidx.activity.compose.BackHandler(launcher && route == Tab.HOME.route) { }
@@ -119,25 +134,25 @@ fun LifeNavigation(
                 nav, startDestination = Tab.HOME.route,
                 enterTransition = {
                     fadeIn(tween(180)) + slideIntoContainer(
-                        AnimatedContentTransitionScope.SlideDirection.Left,
+                        direction(false),
                         tween(220, easing = FastOutSlowInEasing),
                     ) { it / 12 }
                 },
                 exitTransition = {
                     fadeOut(tween(150)) + slideOutOfContainer(
-                        AnimatedContentTransitionScope.SlideDirection.Left,
+                        direction(false),
                         tween(190, easing = FastOutSlowInEasing),
                     ) { it / 12 }
                 },
                 popEnterTransition = {
                     fadeIn(tween(180)) + slideIntoContainer(
-                        AnimatedContentTransitionScope.SlideDirection.Right,
+                        direction(true),
                         tween(220, easing = FastOutSlowInEasing),
                     ) { it / 12 }
                 },
                 popExitTransition = {
                     fadeOut(tween(150)) + slideOutOfContainer(
-                        AnimatedContentTransitionScope.SlideDirection.Right,
+                        direction(true),
                         tween(190, easing = FastOutSlowInEasing),
                     ) { it / 12 }
                 },
@@ -147,7 +162,7 @@ fun LifeNavigation(
                         drawLayer(layer)
                     }),
             ) {
-                composable(Tab.HOME.route) {
+                tabScreen(Tab.HOME) {
                     if (readingOpen) com.personallife.app.feature.journal.ReadingSheet(pillars, "log",
                         { readingOpen = false }, { readingOpen = false; startPillar(Pillar.BACA) })
                     HomeScreen(state, tasks::onEvent, { open(Destination.FOCUS, it.id) }, onPillar = { pillar ->
@@ -160,13 +175,13 @@ fun LifeNavigation(
                         select(Tab.TASK)
                     }
                 }
-                composable(Tab.JOURNAL.route) { JournalScreen(pillars, { startPillar(Pillar.BACA) }) { open(Destination.NOTE, it) } }
-                composable(Tab.TASK.route) { TaskScreen(state, tasks::onEvent, pillars, { pillar ->
+                tabScreen(Tab.JOURNAL) { JournalScreen(pillars, { startPillar(Pillar.BACA) }) { open(Destination.NOTE, it) } }
+                tabScreen(Tab.TASK) { TaskScreen(state, tasks::onEvent, pillars, { pillar ->
                     launchPlan = pillar == Pillar.OLAHRAGA
                     startPillar(pillar)
                 }) { open(Destination.FOCUS, it.id) } }
-                composable(Tab.FITNESS.route) { FitnessScreen(::open, requestedFitness, pillars, launchPlan, { launchPlan = false }) { requestedFitness = null } }
-                composable(Tab.YOU.route) { YouScreen(pillars, ::open, { startPillar(Pillar.BACA) }) }
+                tabScreen(Tab.FITNESS) { FitnessScreen(::open, requestedFitness, pillars, launchPlan, { launchPlan = false }) { requestedFitness = null } }
+                tabScreen(Tab.YOU) { YouScreen(pillars, ::open, { startPillar(Pillar.BACA) }) }
                 composable(Destination.NOTE.pattern, arguments = listOf(navArgument("id") {
                     type = NavType.LongType
                     defaultValue = 0L
@@ -216,4 +231,5 @@ fun LifeNavigation(
             }
         }
     }
+}
 }

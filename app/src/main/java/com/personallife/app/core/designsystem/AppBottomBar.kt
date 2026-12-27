@@ -46,6 +46,7 @@ fun AppBottomBar(
     preview: Boolean = false,
     onSelect: (Tab) -> Unit,
 ) {
+    val view = androidx.compose.ui.platform.LocalView.current
     val palette = sectionPalette(selected)
     val glass = if (android.os.Build.VERSION.SDK_INT >= 31 && androidx.compose.ui.platform.LocalView.current.isHardwareAccelerated)
         lifeMaterialMode else MaterialMode.SOLID
@@ -85,7 +86,7 @@ fun AppBottomBar(
                     palette.tint(lifeDarkMode), tween(Motion.controlMillis), label = "Tab color",
                 )
                 Box(
-                    Modifier.offset(x = offset).width(slot).fillMaxHeight()
+                    Modifier.offset { androidx.compose.ui.unit.IntOffset(offset.roundToPx(), 0) }.width(slot).fillMaxHeight()
                         .background(indicator, CircleShape),
                 )
                 Row(Modifier.fillMaxSize().selectableGroup()) {
@@ -94,7 +95,10 @@ fun AppBottomBar(
                         val tint = if (active) palette.ink(lifeDarkMode) else MaterialTheme.colorScheme.onSurface
                         Column(
                             Modifier.weight(1f).fillMaxHeight().testTag(testTag(tab))
-                                .selectable(active, role = Role.Tab) { onSelect(tab) },
+                                .selectable(active, role = Role.Tab) {
+                                    if (!active && !preview) view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                                    onSelect(tab)
+                                },
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {

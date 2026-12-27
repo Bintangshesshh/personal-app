@@ -1,6 +1,9 @@
 package com.personallife.app.feature.focus
 
 import android.widget.Toast
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -70,6 +73,18 @@ fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewMode
                     draft.source == FocusSource.TIMER -> focusDisplay((draft.limitSec - elapsedSeconds).coerceAtLeast(0))
                     else -> focusDisplay(elapsedSeconds)
                 }
+                val pulse = remember(draft.token) { Animatable(1f) }
+                val feedback = completionFeedback()
+                var wasRunning by remember(draft.token) { mutableStateOf(false) }
+                LaunchedEffect(draft.token, draft.running, state.timerComplete) {
+                    val ended = wasRunning && state.timerComplete
+                    wasRunning = draft.running && !state.timerComplete
+                    if (ended && draft.source == FocusSource.TIMER) {
+                        feedback(true)
+                        pulse.animateTo(1.07f, tween(110))
+                        pulse.animateTo(1f, tween(220))
+                    }
+                }
                 val running = draft.running && !state.timerComplete
                 if (reading) {
                     val progress by pillars.state.collectAsStateWithLifecycle()
@@ -84,7 +99,7 @@ fun FocusScreen(back: () -> Unit, pillars: PillarViewModel, model: FocusViewMode
                 }
                 AppCard(tinted = true, padding = PaddingValues(Spacing.margin)) {
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(face, Modifier.testTag(TestTags.FOCUS_TIME),
+                        Text(face, Modifier.testTag(TestTags.FOCUS_TIME).graphicsLayer { scaleX = pulse.value; scaleY = pulse.value },
                             style = MaterialTheme.typography.headlineLarge.copy(fontSize = 48.sp, lineHeight = 56.sp))
                         if (draft.source == FocusSource.TIMER) {
                             Spacer(Modifier.height(Spacing.unit))

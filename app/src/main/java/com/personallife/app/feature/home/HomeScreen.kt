@@ -90,11 +90,24 @@ fun HomeScreen(
                         style = MaterialTheme.typography.titleLarge)
                     TextButton(allTasks, Modifier.testTag(TestTags.ALL_TASKS)) { Text("Semua", color = colors.secondary) }
                 }
-                val upcoming = nextFocusTasks(state.tasks, state.today)
+                val next = remember(state.tasks, state.today) { nextFocusTasks(state.tasks, state.today) }
+                var visible by remember(state.today) { mutableStateOf(next) }
+                val upcoming = visible.map { old -> state.tasks.find { it.id == old.id } ?: old }
+                LaunchedEffect(next) {
+                    if (upcoming.any { it.completed }) {
+                        // Compose applies the system duration scale, including zero.
+                        androidx.compose.animation.core.Animatable(0f).animateTo(
+                            1f, androidx.compose.animation.core.tween(240)
+                        )
+                    }
+                    visible = next
+                }
                 if (upcoming.isEmpty()) EmptyState("Tidak ada tugas hari ini.", TestTags.HOME_TASK_EMPTY)
                 upcoming.forEach { task ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TaskRow(task, state.today, compact = true, send, onFocus)
+                    key(task.id) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TaskRow(task, state.today, compact = true, send, onFocus)
+                        }
                     }
                 }
                 HorizontalDivider()

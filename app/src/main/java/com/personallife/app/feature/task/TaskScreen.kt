@@ -111,7 +111,9 @@ internal fun RowScope.TaskRow(
     val late = !task.completed && task.dueDay < today
     val deadline = if (late) "Terlambat, " + dayLabel(task.dueDay, today) else dayLabel(task.dueDay, today)
     val deadlineColor = if (late) colors.error else colors.onSurfaceVariant
+    val feedback = com.personallife.app.core.designsystem.completionFeedback()
     RoundCheckbox(task.completed, task.title, if (compact) TestTags.homeTaskCheck(task.id) else TestTags.taskCheck(task.id)) {
+        if (it) feedback(false)
         send(TaskEvent.Toggle(task.id, it))
     }
     Column(

@@ -134,6 +134,8 @@ fun SettingsScreen(model: YouViewModel, back: () -> Unit, openProfile: () -> Uni
                 AppCard {
                     MenuItem("Profil dan target", state.profile.name, Symbol.PERSON, "go_profile", openProfile)
                     HorizontalDivider()
+                    SoundSetting()
+                    HorizontalDivider()
                     MenuItem("Tampilan", label, Symbol.DARK_MODE, "go_look") { page = "look" }
                     HorizontalDivider()
                     MenuItem("Izin", "Lokasi, Health Connect, Notifikasi", Symbol.CHECK_CIRCLE, "go_permissions") { page = "permissions" }
