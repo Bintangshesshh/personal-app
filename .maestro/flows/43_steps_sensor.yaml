@@ -3,9 +3,17 @@ name: Langkah fallback sensor langkah HP
 ---
 - runFlow: _common/open_steps_sensor.yaml
 - assertVisible: "5.120 langkah"
-- assertVisible: "Jarak belum tersedia · Hari ini"
+- assertVisible: "Jarak belum tersedia, Hari ini"
+- scrollUntilVisible:
+    element:
+      id: steps_source
+    direction: DOWN
 - assertVisible: "Sensor langkah HP"
 - assertVisible: "Health Connect belum tersedia; memakai sensor langkah HP."
+- scrollUntilVisible:
+    element:
+      id: fitness_sync
+    direction: DOWN
 - assertVisible:
     id: fitness_sync
 - assertVisible: "Sinkronkan sekarang"

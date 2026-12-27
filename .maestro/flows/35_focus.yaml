@@ -14,7 +14,9 @@ name: Catat fokus dari tombol play
     id: tab_home
 - scrollUntilVisible:
     element:
-      text: ".*15/60.*"
+      text: "Akademik, 15 dari 60, menit"
     direction: UP
-- assertVisible: ".*15/60.*"
+- assertVisible:
+    id: home_academic_card_ring
+    text: "Akademik, 15 dari 60, menit"
 - takeScreenshot: focus_logged
