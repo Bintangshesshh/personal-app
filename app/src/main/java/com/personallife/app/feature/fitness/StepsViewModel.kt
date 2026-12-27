@@ -126,13 +126,24 @@ class StepsViewModel @Inject constructor(
     fun sync() {
         if (syncJob?.isActive == true) return
         syncJob = viewModelScope.launch {
-            snapshot.update { it.copy(busy = true, error = null) }
+            snapshot.update { it.copy(busy = true, error = null, watchConfigured = redmiWatch.isConfigured) }
             try {
                 val day = LocalDate.now().toEpochDay()
                 var directWatchRead = false
+                var watchFailed = false
                 if (redmiWatch.isConfigured) {
-                    val read = redmiWatch.readToday()
+                    val read = try {
+                        redmiWatch.readToday()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        null
+                    }
+                    watchFailed = read == null
                     if (read != null) {
+                        sensorJob?.cancel()
+                        sensorJob?.join()
+                        sensorJob = null
                         steps.save(StepsDaily(
                             day = day,
                             steps = read.steps.coerceAtLeast(0L),
@@ -147,7 +158,12 @@ class StepsViewModel @Inject constructor(
                 if (!directWatchRead && healthState.availability == HealthAvailability.AVAILABLE && healthState.stepsGranted) {
                     val now = System.currentTimeMillis()
                     for (target in day - 6..day) {
+                        val cached = steps.range(target, target).first().firstOrNull()
+                        if (cached?.source == StepSource.REDMI_WATCH_DIRECT) continue
                         val read = health.readDay(target) ?: continue
+                        sensorJob?.cancel()
+                        sensorJob?.join()
+                        sensorJob = null
                         steps.save(StepsDaily(
                             day = target,
                             steps = read.steps.coerceAtLeast(0L),
@@ -164,7 +180,10 @@ class StepsViewModel @Inject constructor(
                     sensor = phone.state(),
                 )
                 val todayRecord = steps.range(day, day).first().firstOrNull()
-                snapshot.value = SyncSnapshot(readiness = readiness, busy = false, watchConfigured = redmiWatch.isConfigured, error = null)
+                snapshot.value = SyncSnapshot(
+                    readiness = readiness, busy = false, watchConfigured = redmiWatch.isConfigured,
+                    error = if (watchFailed) "Jam belum tersambung. Data terakhir atau sumber cadangan ditampilkan." else null,
+                )
                 updateSensor(readiness, todayRecord)
             } catch (cancelled: CancellationException) {
                 throw cancelled

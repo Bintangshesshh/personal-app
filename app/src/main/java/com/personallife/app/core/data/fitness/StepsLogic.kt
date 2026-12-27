@@ -98,7 +98,7 @@ fun resolveStepSource(
         detail = "Tersinkron ${formatStepTime(watchCache.syncedAt, zone)}",
         action = StepAction.SYNC, actionLabel = "Sinkronkan sekarang", synced = true,
     )
-    if (watchConfigured) return StepSourceDecision(
+    if (watchConfigured && today == null && !sensorReady) return StepSourceDecision(
         title = "Redmi Watch 5 Lite langsung", detail = "Belum sinkron hari ini",
         action = StepAction.SYNC, actionLabel = "Sinkronkan sekarang",
     )

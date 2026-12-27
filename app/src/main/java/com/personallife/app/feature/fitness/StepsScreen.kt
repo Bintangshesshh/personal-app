@@ -2,6 +2,8 @@ package com.personallife.app.feature.fitness
 
 import android.annotation.SuppressLint
 import android.Manifest
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.pm.PackageManager
@@ -61,7 +63,7 @@ fun ColumnScope.StepsScreen(pillars: com.personallife.app.feature.focus.PillarVi
     var selected by rememberSaveable { mutableIntStateOf(6) }
     var watchSetupOpen by rememberSaveable { mutableStateOf(false) }
     var watchMac by rememberSaveable { mutableStateOf("") }
-    var watchKey by rememberSaveable { mutableStateOf("") }
+    var watchKey by remember { mutableStateOf("") }
     var watchSetupError by rememberSaveable { mutableStateOf<String?>(null) }
     var watchSetupPending by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -79,22 +81,38 @@ fun ColumnScope.StepsScreen(pillars: com.personallife.app.feature.focus.PillarVi
     val activityLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { model.sync() }
+    val setupScope = rememberCoroutineScope()
     val watchLogPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) runCatching {
-            context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                ?: error("File log tidak bisa dibaca")
-        }.onSuccess { log ->
-            val key = Regex("(?i)\\\"?encryptKey\\\"?\\s*[:=]\\s*\\\"?([0-9a-f]{32,})").find(log)?.groupValues?.get(1)
-            val mac = Regex("(?i)\\\"?(?:address|macAddress|mac)\\\"?\\s*[:=]\\s*\\\"?([0-9a-f]{2}(?::[0-9a-f]{2}){5})").find(log)?.groupValues?.get(1)
-                ?: pairedRedmiWatchMac(context)
-            if (key == null) watchSetupError = "Auth key tidak ditemukan di log itu."
-            else if (mac == null) {
-                watchKey = key
-                watchSetupError = "Auth key ditemukan. Alamat jam tidak ada di log; izinkan perangkat sekitar dan pastikan jam sudah dipasangkan lewat Bluetooth."
-            } else { watchKey = key; watchMac = mac; watchSetupError = null }
-        }.onFailure { watchSetupError = "Log Mi Fitness tidak bisa dibaca." }
+        if (uri != null) setupScope.launch {
+            runCatching {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                        ?: error("File log tidak bisa dibaca")
+                }
+            }.onSuccess { log ->
+                val key = Regex("(?i)\\\"?encryptKey\\\"?\\s*[:=]\\s*\\\"?([0-9a-f]{32,})").find(log)?.groupValues?.get(1)
+                val mac = Regex("(?i)\\\"?(?:address|macAddress|mac)\\\"?\\s*[:=]\\s*\\\"?([0-9a-f]{2}(?::[0-9a-f]{2}){5})").find(log)?.groupValues?.get(1)
+                    ?: pairedRedmiWatchMac(context)
+                if (key == null) watchSetupError = "Auth key tidak ditemukan di log itu."
+                else if (mac == null) {
+                    watchKey = key
+                    watchSetupError = "Auth key ditemukan. Alamat jam tidak ada di log; izinkan perangkat sekitar dan pastikan jam sudah dipasangkan lewat Bluetooth."
+                } else { watchKey = key; watchMac = mac; watchSetupError = null }
+            }.onFailure {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                watchSetupError = "Log Mi Fitness tidak bisa dibaca."
+            }
+        }
     }
-    LaunchedEffect(Unit) { model.sync() }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(model, lifecycle) {
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            while (true) {
+                model.sync()
+                kotlinx.coroutines.delay(120_000)
+            }
+        }
+    }
 
     val openWatchSetup = {
         watchSetupError = null
@@ -124,9 +142,9 @@ fun ColumnScope.StepsScreen(pillars: com.personallife.app.feature.focus.PillarVi
         Text("Langkah & Rute Jalan", style = MaterialTheme.typography.titleLarge)
         if (!state.today.recorded) StepsSource(state, act, openWatchSetup)
         StepsHero(state)
+        if (state.today.recorded) StepsSource(state, act, openWatchSetup)
         StepsChart(state, selected) { selected = it }
         RouteCard(model, state.day)
-        if (state.today.recorded) StepsSource(state, act, openWatchSetup)
     }
     if (watchSetupOpen) AlertDialog(
         onDismissRequest = { watchSetupOpen = false },

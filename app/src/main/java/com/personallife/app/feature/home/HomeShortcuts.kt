@@ -2,7 +2,6 @@ package com.personallife.app.feature.home
 
 import android.app.Activity
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.ui.unit.dp
@@ -17,13 +16,11 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.core.graphics.drawable.toBitmap
 import com.personallife.app.core.data.you.QuickApp
 import com.personallife.app.core.data.you.QuickAppCategory
 import com.personallife.app.core.data.you.launchShortcut
@@ -145,11 +142,7 @@ private fun AddShortcutSheet(
 
 @Composable
 private fun InstalledIcon(packageName: String, name: String? = null) {
-    val context = LocalContext.current
-    val bitmap = remember(packageName, context) {
-        try { context.packageManager.getApplicationIcon(packageName).toBitmap().asImageBitmap() }
-        catch (_: PackageManager.NameNotFoundException) { null }
-    }
+    val bitmap = installedAppImage(packageName)
     if (bitmap != null) Image(bitmap, contentDescription = null, Modifier.size(52.dp))
     else Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(52.dp)) {
         Box(contentAlignment = Alignment.Center) {

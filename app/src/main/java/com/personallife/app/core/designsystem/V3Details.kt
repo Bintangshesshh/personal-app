@@ -28,10 +28,22 @@ import com.personallife.app.R
 @Composable
 fun ProfileAvatar(modifier: Modifier = Modifier, photoUri: String? = null, size: Dp = 50.dp) {
     val context = LocalContext.current.applicationContext
-    val bitmap = produceState<android.graphics.Bitmap?>(null, photoUri) {
+    val pixels = with(androidx.compose.ui.platform.LocalDensity.current) { size.roundToPx() }.coerceAtLeast(1)
+    val bitmap = produceState<android.graphics.Bitmap?>(null, photoUri, pixels) {
+        value = null
         value = photoUri?.let { uri ->
             withContext(Dispatchers.IO) {
-                runCatching { context.contentResolver.openInputStream(Uri.parse(uri))?.use(BitmapFactory::decodeStream) }.getOrNull()
+                runCatching {
+                    val source = Uri.parse(uri)
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    context.contentResolver.openInputStream(source)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                    val options = BitmapFactory.Options().apply {
+                        var sample = 1
+                        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > pixels * 2) sample *= 2
+                        inSampleSize = sample
+                    }
+                    context.contentResolver.openInputStream(source)?.use { BitmapFactory.decodeStream(it, null, options) }
+                }.getOrNull()
             }
         }
     }.value

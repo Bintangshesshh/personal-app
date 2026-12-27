@@ -186,4 +186,12 @@ class StepsLogicTest {
         assertEquals("Belum sinkron hari ini", configured.detail)
         assertEquals(StepAction.SYNC, configured.action)
     }
+    @Test fun configuredWatchStillShowsActualSensorFallback() {
+        val decision = resolveStepSource(
+            sensorRecord,
+            StepReadiness(sensor = PhoneSensorState.AVAILABLE),
+            zone, watchConfigured = true,
+        )
+        assertEquals(StepSource.PHONE_SENSOR, decision.kind)
+    }
 }

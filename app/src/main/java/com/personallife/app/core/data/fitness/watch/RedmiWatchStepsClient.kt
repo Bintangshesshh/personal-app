@@ -59,11 +59,11 @@ class RedmiWatchStepsClient @Inject constructor(@ApplicationContext private val 
                 onDailySummary = { summary ->
                     val date = Instant.ofEpochSecond(summary.date).atZone(zone).toLocalDate()
                     if (date == LocalDate.now(zone)) {
-                        if (summary.steps > 0) daySteps = summary.steps.toLong()
-                        if (summary.distanceM > 0) dayDistance = summary.distanceM.toDouble()
+                        daySteps = summary.steps.toLong().coerceAtLeast(0)
+                        if (summary.distanceM >= 0) dayDistance = summary.distanceM.toDouble()
                     }
                 },
-                onSyncCompleted = { received.complete(HealthDayRead(daySteps ?: 0L, dayDistance)) },
+                onSyncCompleted = { received.complete(daySteps?.let { HealthDayRead(it, dayDistance) }) },
             )
             sync?.requestToday()
         }

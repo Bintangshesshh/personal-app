@@ -25,8 +25,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.core.graphics.drawable.toBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.Image
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -209,10 +207,12 @@ private fun InstalledAppPicker(current: List<QuickApp>, close: () -> Unit, add: 
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf(QuickAppCategory.UTILITAS) }
-    val installed = remember(context, com.personallife.app.core.ui.packageRevision()) {
-        context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
-            .map { it.loadLabel(context.packageManager).toString() to it.activityInfo.packageName }
-            .filter { it.second != context.packageName }.distinctBy { it.second }.sortedBy { it.first.lowercase() }
+    val installed by produceState<List<Pair<String, String>>?>(null, context, com.personallife.app.core.ui.packageRevision()) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+                .map { it.loadLabel(context.packageManager).toString() to it.activityInfo.packageName }
+                .filter { it.second != context.packageName }.distinctBy { it.second }.sortedBy { it.first.lowercase() }
+        }
     }
     LifeSheet(onDismissRequest = close) {
         Column(Modifier.fillMaxWidth().padding(Spacing.margin).semantics { testTagsAsResourceId = true }, verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
@@ -221,8 +221,9 @@ private fun InstalledAppPicker(current: List<QuickApp>, close: () -> Unit, add: 
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
                 QuickAppCategory.entries.forEachIndexed { i, item -> LifeChip(item.label, category == item, TestTags.youAppPickCategory(i)) { category = item } }
             }
-            val results = installed.filter { (name, pkg) -> current.none { it.packageName == pkg } && (name.contains(query, true) || pkg.contains(query, true)) }
-            if (results.isEmpty()) EmptyState("Belum ada aplikasi yang cocok", TestTags.YOU_APPS_PICKER_EMPTY)
+            val results = installed.orEmpty().filter { (name, pkg) -> current.none { it.packageName == pkg } && (name.contains(query, true) || pkg.contains(query, true)) }
+            if (installed == null) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+            else if (results.isEmpty()) EmptyState("Belum ada aplikasi yang cocok", TestTags.YOU_APPS_PICKER_EMPTY)
             else LazyColumn(Modifier.fillMaxWidth().heightIn(max = 440.dp), verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
                 items(results, key = { it.second }) { (name, pkg) -> Row(Modifier.fillMaxWidth().testTag(TestTags.youAppPick(pkg)).clickable { add(name, pkg, category) }.padding(vertical = Spacing.half), verticalAlignment = Alignment.CenterVertically) {
                     AppIcon(pkg); Spacer(Modifier.width(Spacing.gap)); Text(name, Modifier.weight(1f)); SymbolIcon(Symbol.ADD, description = "Tambah $name")
@@ -301,8 +302,7 @@ fun ChatScreen(model: YouViewModel, back: () -> Unit) {
 
 @Composable
 private fun AppIcon(packageName: String) {
-    val context = LocalContext.current
-    val icon = remember(packageName) { runCatching { context.packageManager.getApplicationIcon(packageName).toBitmap().asImageBitmap() }.getOrNull() }
+    val icon = installedAppImage(packageName)
     if (icon != null) Image(icon, null, Modifier.size(Spacing.circle)) else Surface(Modifier.size(Spacing.circle), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) { Box(contentAlignment = Alignment.Center) { SymbolIcon(Symbol.SMARTPHONE) } }
 }
 

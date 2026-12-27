@@ -92,7 +92,7 @@ fun HomeScreen(
                 }
                 val next = remember(state.tasks, state.today) { nextFocusTasks(state.tasks, state.today) }
                 var visible by remember(state.today) { mutableStateOf(next) }
-                val upcoming = visible.map { old -> state.tasks.find { it.id == old.id } ?: old }
+                val upcoming = visible.mapNotNull { old -> state.tasks.find { it.id == old.id } }
                 LaunchedEffect(next) {
                     if (upcoming.any { it.completed }) {
                         // Compose applies the system duration scale, including zero.
