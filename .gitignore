@@ -30,3 +30,27 @@ build/
 *.jks.b64
 keystore.properties
 signing.properties
+
+# Local development notes and generated review material
+/AGENTS.md
+/docs/ASTRA_REPORT.md
+/docs/AUDIT.md
+/docs/BLOCKERS.md
+/docs/BUILDER_LOG.md
+/docs/DECISIONS.md
+/docs/DESIGN_COVERAGE.md
+/docs/EXECUTOR.md
+/docs/HANDOFF.md
+/docs/IDEAS.md
+/docs/PARITY_LOG.md
+/docs/PARITY_REPORT.md
+/docs/RASA.md
+/docs/SLOP.md
+/docs/tasks
+/docs/parity
+/docs/polish
+/docs/design/DESIGN-HANDOFF.md
+/.maestro/astra.yaml
+/docs/*_PROMPT.md
+/personal-life-v3.html
+/docs/UI_V3_DELTA.md
