@@ -80,7 +80,9 @@ fun ColumnScope.NutritionScreen(model: NutritionViewModel = hiltViewModel()) {
             if (state.recordedMeals < 3 && snack?.foods.isNullOrEmpty()) {
                 TextButton({ editor = FoodEditor(MealSlot.SNACK) }, Modifier.testTag(TestTags.NUTRITION_SNACK), enabled = !state.busy) { Text("Catat camilan") }
             }
-            NutritionWeek(state) { historyDay = it }
+            if ((state.day - 6..state.day).any { state.mealsOn(it).isNotEmpty() || (state.water[it] ?: 0) > 0 }) {
+                NutritionWeek(state) { historyDay = it }
+            }
         }
     }
     if (state.undoId != null && state.currentMeals.any { meal -> meal.foods.any { it.id == state.undoId } }) {
@@ -320,7 +322,7 @@ private fun FoodComposer(editor: FoodEditor, state: NutritionUiState, close: () 
                     listOf("Kecil", "Normal", "Besar").forEachIndexed { index, item -> LifeChip(item, portion == item, TestTags.foodPortion(index)) { portion = if (portion == item) null else item } }
                 }
                 Text("Perkiraan kalori", Modifier.testTag(TestTags.NUTRITION_ESTIMATE), style = MaterialTheme.typography.titleSmall)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
+                ChipGroup {
                     listOf(250, 500, 750).forEachIndexed { index, amount -> LifeChip("~$amount kkal", calories == amount, TestTags.foodEstimate(index)) { calories = if (calories == amount) null else amount } }
                 }
             }
@@ -344,7 +346,7 @@ private fun FoodComposer(editor: FoodEditor, state: NutritionUiState, close: () 
 private fun QuickFoodRow(label: String, foods: List<Food>, tag: String, add: (Food) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
         Text(label, style = MaterialTheme.typography.labelMedium)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
+        ChipGroup {
             foods.forEachIndexed { index, food ->
                 Surface(onClick = { add(food) }, modifier = Modifier.heightIn(min = Spacing.circle).testTag(TestTags.quickFood(tag, index)),
                     shape = MaterialTheme.shapes.small) {

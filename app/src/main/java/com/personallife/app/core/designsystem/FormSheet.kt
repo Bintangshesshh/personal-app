@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.personallife.app.core.designsystem
 
 import androidx.compose.foundation.*
@@ -18,9 +20,15 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun FormSheet(title: String, close: () -> Unit, body: @Composable ColumnScope.() -> Unit) {
-    LifeSheet(close) {
+    FormSheet(title, close, null, body)
+}
+
+@Composable
+fun FormSheet(title: String, close: () -> Unit, state: androidx.compose.material3.SheetState?, body: @Composable ColumnScope.() -> Unit) {
+    LifeSheet(close, state) {
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState())
             .padding(horizontal = Spacing.margin).padding(bottom = Spacing.unit).semantics { testTagsAsResourceId = true },
             verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
@@ -44,7 +52,7 @@ fun FormInput(
     multiline: Boolean = false, change: (String) -> Unit,
 ) {
     val palette = MaterialTheme.colorScheme
-    val shape = CircleShape
+    val shape = MaterialTheme.shapes.extraSmall
     var focused by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = palette.onSurfaceVariant)

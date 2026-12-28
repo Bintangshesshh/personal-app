@@ -49,7 +49,7 @@ fun EditProfilePage(model: YouViewModel, back: () -> Unit) {
     ParityPage("Profil dan target", back, "you_profile_edit_screen") {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-            ProfileAvatar(Modifier.align(Alignment.CenterHorizontally).size(76.dp), photoUri = state.profile.photoUri, size = 76.dp)
+            ProfileAvatar(Modifier.align(Alignment.CenterHorizontally).size(76.dp), name = state.profile.name, photoUri = state.profile.photoUri, size = 76.dp)
             TextButton(
                 onClick = { photoPicker.launch(arrayOf("image/*")) },
                 modifier = Modifier.align(Alignment.CenterHorizontally).testTag("you_profile_change_photo"),

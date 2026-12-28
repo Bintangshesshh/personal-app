@@ -43,11 +43,6 @@ fun InsightNotice(model: HomeViewModel, message: String?) {
 fun DailyInsight(state: HomeInsightState, model: HomeViewModel) {
     val insight = state.insight ?: return
     val saved = state.states[insight.id]
-    val progress by animateFloatAsState(
-        targetValue = (state.selected + 1).toFloat() / state.library.size.coerceAtLeast(1),
-        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-        label = "daily-insight-progress",
-    )
     AppCard(hero = true, tinted = true, testTag = TestTags.HOME_INSIGHT,
         padding = PaddingValues(horizontal = Spacing.margin, vertical = Spacing.gap), modifier = Modifier.pointerInput(insight.id) {
             var distance = 0f
@@ -55,9 +50,6 @@ fun DailyInsight(state: HomeInsightState, model: HomeViewModel) {
                 if (abs(distance) > 40.dp.toPx()) model.turn(if (distance > 0) -1 else 1)
             }) { change, amount -> change.consume(); distance += amount }
         }) {
-        Box(Modifier.fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.surfaceVariant)) {
-            Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().background(MaterialTheme.colorScheme.primary))
-        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Daily Insight, ${insight.category.label}", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
             IconButton({ model.makeTask(insight.id) }, Modifier.size(Spacing.circle).testTag(TestTags.HOME_INSIGHT_TASK), enabled = !state.busy) {
@@ -69,7 +61,7 @@ fun DailyInsight(state: HomeInsightState, model: HomeViewModel) {
                 else Icon(painterResource(R.drawable.ic_insight_bookmark), contentDescription = "Simpan ke Jurnal")
             }
         }
-        Text(insight.headline, Modifier.fillMaxWidth(if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.1f) 1f else .70f), style = MaterialTheme.typography.headlineMedium,
+        Text(insight.headline, Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineMedium,
             color = if (lifeDarkMode) LocalContentColor.current else androidx.compose.ui.graphics.Color(0xFF19345E))
         Spacer(Modifier.height(Spacing.gap))
         Text("Coba hari ini: ${insight.action}", style = MaterialTheme.typography.bodySmall)
@@ -91,7 +83,7 @@ fun BankInsightScreen(model: HomeViewModel, back: () -> Unit) {
         var title by rememberSaveable { mutableStateOf("") }
         var body by rememberSaveable { mutableStateOf("") }
         var action by rememberSaveable { mutableStateOf("") }
-        Row(Modifier.horizontalScroll(rememberScrollState()).testTag("ins_cat")) {
+        ChipGroup(Modifier.testTag("ins_cat")) {
             InsightCategory.entries.forEach { c -> LifeChip(c.label, c == type, "ins_cat_${c.ordinal}") { type = c } }
         }
         OutlinedTextField(title, { title = it.take(70) }, Modifier.fillMaxWidth().testTag("ins_title"), label = { Text("Judul") })
@@ -127,8 +119,8 @@ fun BankInsightScreen(model: HomeViewModel, back: () -> Unit) {
             placeholder = { Text("Cari insight") }, leadingIcon = { SymbolIcon(Symbol.SEARCH) },
             trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }, Modifier.testTag("bank_clear")) {
                 SymbolIcon(Symbol.CLOSE, description = "Hapus pencarian")
-            } }, shape = androidx.compose.foundation.shape.CircleShape, singleLine = true)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
+            } }, shape = MaterialTheme.shapes.extraSmall, singleLine = true)
+        ChipGroup {
             LifeChip("Semua", category == null, "bankcat_0") { category = null }
             InsightCategory.entries.forEachIndexed { index, item -> LifeChip(item.label, category == item, "bankcat_${index + 1}") { category = item } }
         }

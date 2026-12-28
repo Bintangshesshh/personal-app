@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
@@ -98,6 +99,7 @@ fun EditorScreen(
         if (uri != null) model.onEvent(EditorEvent.Attach(uri.toString()))
     }
     val scope = rememberCoroutineScope()
+    var menu by remember { mutableStateOf(false) }
     var showTags by remember { mutableStateOf(false) }
     var customTag by remember { mutableStateOf("") }
     val leave: () -> Unit = {
@@ -122,19 +124,32 @@ fun EditorScreen(
     }
 
     Column(Modifier.fillMaxSize().testTag(TestTags.link(Destination.NOTE) + "_screen")
-        .padding(horizontal = Spacing.margin).padding(top = Spacing.section), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+        .padding(horizontal = Spacing.margin).padding(top = Spacing.unit), verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             ParityBack(leave, "Jurnal", TestTags.EDITOR_BACK)
             Spacer(Modifier.weight(1f))
             Box(Modifier.testTag(TestTags.EDITOR_PIN)) {
                 androidx.compose.material3.IconToggleButton(state.note.pinned, { model.onEvent(EditorEvent.Pin(it)) },
-                    Modifier.testTag("journal_pin")) { SymbolIcon(Symbol.PUSH_PIN, description = "Sematkan", filled = state.note.pinned) }
+                    Modifier.size(Spacing.touch).testTag("journal_pin")) { SymbolIcon(Symbol.PUSH_PIN, description = "Sematkan", filled = state.note.pinned) }
             }
-            androidx.compose.material3.Button({ scope.launch { model.flush(); editing = !editing } },
-                Modifier.testTag(if (editing) "journal_finish" else "journal_edit"),
-                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = lifePalette.action, contentColor = lifePalette.onAction)) {
-                SymbolIcon(if (editing) Symbol.CHECK else Symbol.EDIT, size = 16.dp)
-                Text(if (editing) " Selesai" else " Edit", style = MaterialTheme.typography.labelMedium)
+            androidx.compose.material3.FilledIconButton(
+                { scope.launch { model.flush(); editing = !editing } },
+                Modifier.size(Spacing.touch).testTag(if (editing) "journal_finish" else "journal_edit"),
+            ) {
+                SymbolIcon(if (editing) Symbol.CHECK else Symbol.EDIT, description = if (editing) "Selesai" else "Edit")
+            }
+            if (state.note.id != 0L) Box {
+                androidx.compose.material3.IconButton({ menu = true }, Modifier.testTag("journal_more")) {
+                    SymbolIcon(Symbol.MORE_HORIZ, description = "Menu catatan")
+                }
+                androidx.compose.material3.DropdownMenu(menu, { menu = false },
+                    modifier = Modifier.semantics { testTagsAsResourceId = true }) {
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text("Hapus catatan", color = MaterialTheme.colorScheme.error) },
+                        onClick = { menu = false; model.onEvent(EditorEvent.Delete) },
+                        modifier = Modifier.testTag(TestTags.EDITOR_DELETE),
+                    )
+                }
             }
         }
         Column(
@@ -161,18 +176,27 @@ fun EditorScreen(
                 if (editing) OutlinedButton(
                     onClick = { showTags = true },
                     modifier = Modifier.testTag(TestTags.EDITOR_TAG),
+                    contentPadding = PaddingValues(horizontal = Spacing.gap, vertical = Spacing.half),
                 ) {
-                    Text(state.tags.firstOrNull { it.id == state.note.tagId }?.name ?: "Tanpa tag")
+                    Text(state.tags.firstOrNull { it.id == state.note.tagId }?.name ?: "Tanpa tag", style = MaterialTheme.typography.labelSmall)
                 }
             }
             val template = remember(state.note.body) { Template.parse(state.note.body) }
             if (!editing) Text(state.note.title.ifBlank { "Tanpa judul" }, style = MaterialTheme.typography.titleLarge)
-            else OutlinedTextField(
+            else BasicTextField(
                 value = state.note.title,
                 onValueChange = { model.onEvent(EditorEvent.Change(state.note.copy(title = it))) },
                 modifier = Modifier.fillMaxWidth().testTag(TestTags.EDITOR_TITLE),
-                placeholder = { Text("Judul") },
-                singleLine = true,
+                textStyle = MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                decorationBox = { inner ->
+                    Box(Modifier.heightIn(min = Spacing.touch), contentAlignment = Alignment.CenterStart) {
+                        if (state.note.title.isEmpty()) Text("Judul", style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        inner()
+                    }
+                },
+                maxLines = 2,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
             if (!editing || template != null) {
@@ -208,9 +232,9 @@ fun EditorScreen(
                         })
                     }
                     if (state.attachments.isNotEmpty()) PhotoStrip(state.attachments, model.photos, editable = editing) { model.detach(it) }
-                    if (editing) TextButton({ picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
-                        Modifier.testTag("journal_format_photo")) { Text("Lampirkan gambar") }
                 }
+                if (editing) TextButton({ picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
+                    Modifier.testTag("journal_format_photo")) { Text("Lampirkan gambar") }
             } else BodyEditor(
                 body = state.note.body,
                 onChange = { model.onEvent(EditorEvent.Change(state.note.copy(body = it))) },
@@ -221,14 +245,6 @@ fun EditorScreen(
                     }
                 },
             )
-            if (editing && state.note.id != 0L && WindowInsets.ime.getBottom(LocalDensity.current) == 0) {
-                TextButton(
-                    { model.onEvent(EditorEvent.Delete) },
-                    Modifier.fillMaxWidth().testTag(TestTags.EDITOR_DELETE),
-                ) {
-                    Text("Hapus catatan", color = MaterialTheme.colorScheme.error)
-                }
-            }
         }
     }
 
@@ -353,45 +369,49 @@ private fun ColumnScope.BodyEditor(
         keyboard?.show()
     }
 
+    Text("Catatan", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
     Box(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
-        BasicTextField(
-            value = value,
-            onValueChange = { next ->
-                input = next
-                if (next.text != value.text) {
-                    onChange(document.edit(next.text, start, typingBold, next.selection.min).encode())
-                } else if (next.selection != selection) {
-                    typingBold = null
+        Box(Modifier.fillMaxWidth().background(colors.onSurface.copy(alpha = .045f), MaterialTheme.shapes.extraSmall)
+            .padding(Spacing.gap)) {
+            BasicTextField(
+                value = value,
+                onValueChange = { next ->
+                    input = next
+                    if (next.text != value.text) {
+                        onChange(document.edit(next.text, start, typingBold, next.selection.min).encode())
+                    } else if (next.selection != selection) {
+                        typingBold = null
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp)
+                    .padding(start = if (checks.isEmpty()) 0.dp else Spacing.touch)
+                    .focusRequester(focus).testTag(TestTags.EDITOR_BODY),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    color = colors.onSurface, lineHeight = if (checks.isEmpty()) 30.sp else 48.sp,
+                ),
+                cursorBrush = SolidColor(colors.primary),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                visualTransformation = { source ->
+                    TransformedText(if (source.text == styled.text) styled else source, OffsetMapping.Identity)
+                },
+                onTextLayout = { layout = it },
+                decorationBox = { inner ->
+                    Box {
+                        if (value.text.isEmpty()) Text("Tulis catatan", color = colors.onSurfaceVariant)
+                        inner()
+                    }
+                },
+            )
+            val size = with(LocalDensity.current) { Spacing.touch.roundToPx() }
+            layout?.let { result ->
+                checks.forEachIndexed { index, (line, block) ->
+                    val row = result.getLineForOffset(offsets[line])
+                    val top = (result.getLineTop(row) + result.getLineBottom(row) - size) / 2
+                    RoundCheckbox(
+                        block == Block.DONE, "Selesai", TestTags.editorCheck(index),
+                        modifier = Modifier.offset { IntOffset(0, top.toInt().coerceAtLeast(0)) },
+                    ) { onChange(document.check(line).encode()) }
                 }
-            },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp)
-                .padding(start = if (checks.isEmpty()) 0.dp else Spacing.touch)
-                .focusRequester(focus).testTag(TestTags.EDITOR_BODY),
-            textStyle = MaterialTheme.typography.bodyLarge.copy(
-                color = colors.onSurface, lineHeight = if (checks.isEmpty()) 30.sp else 48.sp,
-            ),
-            cursorBrush = SolidColor(colors.primary),
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            visualTransformation = { source ->
-                TransformedText(if (source.text == styled.text) styled else source, OffsetMapping.Identity)
-            },
-            onTextLayout = { layout = it },
-            decorationBox = { inner ->
-                Box {
-                    if (value.text.isEmpty()) Text("Tulis catatan", color = colors.onSurfaceVariant)
-                    inner()
-                }
-            },
-        )
-        val size = with(LocalDensity.current) { Spacing.touch.roundToPx() }
-        layout?.let { result ->
-            checks.forEachIndexed { index, (line, block) ->
-                val row = result.getLineForOffset(offsets[line])
-                val top = (result.getLineTop(row) + result.getLineBottom(row) - size) / 2
-                RoundCheckbox(
-                    block == Block.DONE, "Selesai", TestTags.editorCheck(index),
-                    modifier = Modifier.offset { IntOffset(0, top.toInt().coerceAtLeast(0)) },
-                ) { onChange(document.check(line).encode()) }
             }
         }
     }

@@ -68,14 +68,10 @@ fun ColumnScope.WorkoutScreen(pillars: PillarUiState, model: WorkoutViewModel = 
     var removing by remember { mutableStateOf<WorkoutWithExercises?>(null) }
     LaunchedEffect(state.savedVersion) { if (state.savedVersion > 0) editor = false }
     LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.unit), contentPadding = PaddingValues(bottom = Spacing.margin)) {
-        item { WorkoutSummary(state, pillars.targets.workout) }
-        item {
-            TextButton({ editing = null; editor = true }, Modifier.fillMaxWidth().testTag(TestTags.WORKOUT_MANUAL), enabled = !state.busy) {
-                SymbolIcon(Symbol.EDIT, size = 18.dp)
-                Text(" Catat latihan yang sudah selesai", style = MaterialTheme.typography.titleSmall)
-            }
-        }
-        item { Text("Template latihan", Modifier.padding(vertical = Spacing.half), style = MaterialTheme.typography.titleLarge) }
+        if (state.history.isEmpty()) item {
+            Text("Belum ada sesi latihan.", Modifier.testTag(TestTags.WORKOUT_EMPTY))
+        } else item { WorkoutSummary(state, pillars.targets.workout) }
+        item { Text("Template latihan", style = MaterialTheme.typography.titleLarge) }
         items(workoutPlans.size) { i ->
             val (name, moves) = workoutPlans[i]
             AppCard(Modifier.padding(top = Spacing.unit), padding = PaddingValues(horizontal = 10.dp)) {
@@ -95,8 +91,18 @@ fun ColumnScope.WorkoutScreen(pillars: PillarUiState, model: WorkoutViewModel = 
                 }
             }
         }
-        item { Text("Riwayat sesi", Modifier.padding(top = Spacing.margin), style = MaterialTheme.typography.titleLarge) }
-        if (state.history.isEmpty()) item { EmptyState("Belum ada sesi", TestTags.WORKOUT_EMPTY) }
+        if (session == null) item {
+            TextButton({ begin(-1) }, Modifier.fillMaxWidth().testTag("workout_new"), enabled = loaded) {
+                Text("Susun sendiri")
+            }
+        }
+        item {
+            TextButton({ editing = null; editor = true }, Modifier.fillMaxWidth().testTag(TestTags.WORKOUT_MANUAL), enabled = !state.busy) {
+                SymbolIcon(Symbol.EDIT, size = 18.dp)
+                Text(" Catat latihan yang sudah selesai", style = MaterialTheme.typography.titleSmall)
+            }
+        }
+        if (state.history.isNotEmpty()) item { Text("Riwayat sesi", style = MaterialTheme.typography.titleLarge) }
         items(state.history, key = { it.session.id }) { session ->
             WorkoutHistoryCard(session, { editing = session; editor = true }, { removing = session })
         }
@@ -106,10 +112,6 @@ fun ColumnScope.WorkoutScreen(pillars: PillarUiState, model: WorkoutViewModel = 
     if (session != null) {
         LifeCta(if (session?.finished == true) "Lihat hasil" else "Lanjutkan sesi", "workout_resume") { training = true }
         Spacer(Modifier.height(Spacing.unit))
-    } else Button({ begin(-1) }, Modifier.fillMaxWidth().padding(bottom = Spacing.unit).heightIn(min = Spacing.action).testTag("workout_new"), enabled = loaded,
-        colors = ButtonDefaults.buttonColors(containerColor = lifePalette.action, contentColor = lifePalette.onAction)) {
-        V3Glyph(R.drawable.v3_play)
-        Text(" Mulai latihan")
     }
     if (training) session?.let { TrainingSheet(it, live) { training = false } }
     replace?.let { i ->
@@ -241,7 +243,7 @@ private fun WorkoutEditor(existing: WorkoutWithExercises?, latest: WorkoutWithEx
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (!custom) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
+            ChipGroup {
                 LifeChip("Hari ini", day == today, TestTags.workoutDate(0)) { day = today }
                 LifeChip("Kemarin", day == today - 1, TestTags.workoutDate(1)) { day = today - 1 }
                 LifeChip(if (day < today - 1) LocalDate.ofEpochDay(day).format(dayLabel) else "Pilih tanggal", day < today - 1, TestTags.workoutDate(2)) {

@@ -12,9 +12,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -50,6 +53,25 @@ fun HomeScreen(
     val pillars by pillarModel.state.collectAsStateWithLifecycle()
     val insight by homeModel.state.collectAsStateWithLifecycle()
     val dashboard by homeModel.dashboard.collectAsStateWithLifecycle()
+    if (dashboard.loaded && dashboard.profile.name.isBlank()) {
+        var name by rememberSaveable { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = {},
+            modifier = Modifier.semantics { testTagsAsResourceId = true },
+            title = { Text("Siapa namamu?") },
+            text = {
+                Column {
+                    OutlinedTextField(name, { name = it.take(32) }, Modifier.testTag("first_name"),
+                        label = { Text("Nama panggilan") }, singleLine = true)
+                    insight.message?.let { Text(it) }
+                }
+            },
+            confirmButton = {
+                TextButton({ homeModel.saveName(name) }, Modifier.testTag("first_save"),
+                    enabled = name.isNotBlank() && !insight.busy) { Text("Simpan") }
+            },
+        )
+    }
     var streakOpen by rememberSaveable { mutableStateOf(false) }
     InsightNotice(homeModel, insight.message)
     val context = LocalContext.current
@@ -65,30 +87,29 @@ fun HomeScreen(
     }
     val colors = MaterialTheme.colorScheme
     val large = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.2f
-    Column(Modifier.fillMaxSize().padding(horizontal = Spacing.margin).padding(top = 24.dp),
+    Column(Modifier.fillMaxSize().padding(horizontal = Spacing.margin).padding(top = Spacing.unit),
         verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(bottom = Spacing.half), verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
                 Text("Halo, ${dashboard.profile.name}", Modifier.testTag(TestTags.screen(Tab.HOME)),
-                    style = if (large) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge, maxLines = 2)
+                    style = MaterialTheme.typography.headlineMedium, maxLines = 2)
                 Text(LocalDate.ofEpochDay(state.today).format(DateTimeFormatter.ofPattern(if (large) "EEE, d MMM yyyy" else "EEEE, d MMMM yyyy", Locale.forLanguageTag("id-ID"))),
                     style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
             StreakBadge(pillars.streak) { streakOpen = true }
             Spacer(Modifier.width(Spacing.half))
-            ProfileAvatar(Modifier.testTag(TestTags.HOME_AVATAR).clickable(onClick = openProfile), photoUri = dashboard.profile.photoUri)
+            ProfileAvatar(Modifier.testTag(TestTags.HOME_AVATAR).clickable(onClick = openProfile), name = dashboard.profile.name, photoUri = dashboard.profile.photoUri)
         }
         Column(Modifier.imePadding().verticalScroll(scroll)) {
             DailyInsight(insight, homeModel)
             PillarOverview(pillars, onPillar, read)
-            HomeShortcuts(dashboard, homeModel, insight.busy, pillars)
             Spacer(Modifier.height(Spacing.gap))
-            AppCard {
+            AppCard(padding = PaddingValues(horizontal = Spacing.margin, vertical = Spacing.unit)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("Fokus Berikutnya", Modifier.weight(1f).testTag(TestTags.HOME_TASK_HEADING)
                         .pointerInput(focus) { detectTapGestures { focus.clearFocus() } },
                         style = MaterialTheme.typography.titleLarge)
-                    TextButton(allTasks, Modifier.testTag(TestTags.ALL_TASKS)) { Text("Semua", color = colors.secondary) }
+                    if (state.tasks.isNotEmpty()) TextButton(allTasks, Modifier.testTag(TestTags.ALL_TASKS)) { Text("Semua", color = colors.secondary) }
                 }
                 val next = remember(state.tasks, state.today) { nextFocusTasks(state.tasks, state.today) }
                 var visible by remember(state.today) { mutableStateOf(next) }
@@ -102,15 +123,21 @@ fun HomeScreen(
                     }
                     visible = next
                 }
-                if (upcoming.isEmpty()) EmptyState("Tidak ada tugas hari ini.", TestTags.HOME_TASK_EMPTY)
+                if (upcoming.isEmpty()) Text("Belum ada tugas hari ini.", Modifier.testTag(TestTags.HOME_TASK_EMPTY), style = MaterialTheme.typography.bodySmall)
                 upcoming.forEach { task ->
                     key(task.id) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        val fraction by androidx.compose.animation.core.animateFloatAsState(
+                            if (task.completed) 0f else 1f,
+                            androidx.compose.animation.core.tween(150, delayMillis = if (task.completed) 85 else 0),
+                            label = "Selesaikan tugas",
+                        )
+                        Row(Modifier.graphicsLayer { alpha = fraction; translationX = 12.dp.toPx() * (1 - fraction) },
+                            verticalAlignment = Alignment.CenterVertically) {
                             TaskRow(task, state.today, compact = true, send, onFocus)
                         }
                     }
                 }
-                HorizontalDivider()
+                if (upcoming.isNotEmpty()) HorizontalDivider()
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     BasicTextField(
                         value = input,
@@ -135,7 +162,7 @@ fun HomeScreen(
                 }
                 if (state.expanded) {
                     val day = state.quickDay ?: state.today
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ChipGroup {
                         listOf("Hari ini", "Besok", if (day > state.today + 1) dayLabel(day, state.today) else "Pilih tanggal")
                             .forEachIndexed { index, label ->
                                 LifeChip(
@@ -159,6 +186,8 @@ fun HomeScreen(
                 }
                 if (state.editor == null) state.error?.let { Text(it, color = colors.error) }
             }
+            Spacer(Modifier.height(Spacing.margin))
+            HomeShortcuts(dashboard, homeModel, insight.busy, pillars)
         }
     }
     if (streakOpen) StreakDetail(pillars) { streakOpen = false }

@@ -26,7 +26,7 @@ import android.net.Uri
 import com.personallife.app.R
 
 @Composable
-fun ProfileAvatar(modifier: Modifier = Modifier, photoUri: String? = null, size: Dp = 50.dp) {
+fun ProfileAvatar(modifier: Modifier = Modifier, photoUri: String? = null, name: String, size: Dp = 50.dp) {
     val context = LocalContext.current.applicationContext
     val pixels = with(androidx.compose.ui.platform.LocalDensity.current) { size.roundToPx() }.coerceAtLeast(1)
     val bitmap = produceState<android.graphics.Bitmap?>(null, photoUri, pixels) {
@@ -48,12 +48,12 @@ fun ProfileAvatar(modifier: Modifier = Modifier, photoUri: String? = null, size:
         }
     }.value
     val imageModifier = modifier.size(size).clip(CircleShape).border(2.dp, Color.White, CircleShape)
-    if (bitmap == null) Image(painterResource(R.drawable.v3_avatar), "Foto profil", imageModifier, contentScale = ContentScale.Crop)
+    if (bitmap == null) Initials(name, imageModifier)
     else Image(bitmap.asImageBitmap(), "Foto profil", imageModifier, contentScale = ContentScale.Crop)
 }
 
 @Composable
-fun ProfilePhoto(photoUri: String?, modifier: Modifier = Modifier) {
+fun ProfilePhoto(photoUri: String?, modifier: Modifier = Modifier, name: String) {
     val context = LocalContext.current.applicationContext
     val bitmap = produceState<android.graphics.Bitmap?>(null, photoUri) {
         value = photoUri?.let { uri ->
@@ -62,7 +62,7 @@ fun ProfilePhoto(photoUri: String?, modifier: Modifier = Modifier) {
             }
         }
     }.value
-    if (bitmap == null) Image(painterResource(R.drawable.v3_avatar), "Foto profil", modifier, contentScale = ContentScale.Fit)
+    if (bitmap == null) Initials(name, modifier)
     else Image(bitmap.asImageBitmap(), "Foto profil", modifier, contentScale = ContentScale.Fit)
 }
 
@@ -74,7 +74,7 @@ fun V3Glyph(id: Int, description: String? = null, modifier: Modifier = Modifier,
 @Composable
 fun SearchPill(query: String, placeholder: String, tag: String, clear: String, modifier: Modifier, change: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(modifier, shape = CircleShape, color = colors.surface,
+    Surface(modifier, shape = MaterialTheme.shapes.extraSmall, color = colors.surface,
         border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .5f))) {
         BasicTextField(query, change, Modifier.heightIn(min = Spacing.action).testTag(tag), singleLine = true,
             textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.onSurface),
@@ -91,5 +91,15 @@ fun SearchPill(query: String, placeholder: String, tag: String, clear: String, m
                     }
                 }
             })
+    }
+}
+
+@Composable
+private fun Initials(name: String, modifier: Modifier) {
+    androidx.compose.material3.Surface(modifier, color = lifePalette.action, contentColor = lifePalette.onAction) {
+        androidx.compose.foundation.layout.Box(contentAlignment = androidx.compose.ui.Alignment.Center) {
+            androidx.compose.material3.Text(name.trim().split(' ').filter { it.isNotEmpty() }.take(2)
+                .joinToString("") { it.take(1).uppercase() }, style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+        }
     }
 }

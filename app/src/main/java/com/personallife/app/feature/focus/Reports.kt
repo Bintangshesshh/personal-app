@@ -113,6 +113,14 @@ fun WeeklyReport(s: PillarUiState, read: () -> Unit) {
     val week = (s.today-6..s.today).toList()
     val totals = week.map { s.history[it] ?: PillarValues() }
     val longest = streak(s.earned.intersect(week.toSet()), s.today).longest
+    if (totals.all { it == PillarValues() } && longest == 0 && s.weekWorkouts == 0) {
+        AppCard(testTag = "weekly_report", padding = PaddingValues(Spacing.gap)) {
+            Text("Belum ada aktivitas minggu ini.", style = MaterialTheme.typography.bodyMedium)
+            TextButton({ history = true }, Modifier.testTag("you_focus_history")) { Text("Riwayat fokus") }
+        }
+        if (history) FocusHistory(s, { history = false }) { history = false; read() }
+        return
+    }
     val pillar = Pillar.entries[plot]
     val numbers = totals.map { it.value(pillar) }
     val peak = numbers.max().coerceAtLeast(1)
@@ -145,35 +153,39 @@ fun WeeklyReport(s: PillarUiState, read: () -> Unit) {
         val tags = listOf("academic", "coding", "reading", "workout")
         Spacer(Modifier.height(Spacing.unit))
         SegmentedControl(tags.mapIndexed { i, tag -> Segment(Pillar.entries[i].label, "chart_$tag") }, plot, "chart_pillars") { plot = it }
-        Row(Modifier.padding(vertical = Spacing.margin), verticalAlignment = Alignment.CenterVertically) {
-            Text(LocalDate.ofEpochDay(week[index]).format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale)),
-                Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-            Text("${numbers[index]} ${pillarUnit(pillar)}", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
-        }
-        Box {
-            Column(Modifier.fillMaxWidth().height(96.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                repeat(4) { HorizontalDivider() }
+        if (numbers.all { it == 0L }) {
+            Text("Belum ada aktivitas ${pillar.label} minggu ini.", Modifier.padding(vertical = Spacing.unit))
+        } else {
+            Row(Modifier.padding(vertical = Spacing.margin), verticalAlignment = Alignment.CenterVertically) {
+                Text(LocalDate.ofEpochDay(week[index]).format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale)),
+                    Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                Text("${numbers[index]} ${pillarUnit(pillar)}", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
             }
-            Row(Modifier.fillMaxWidth().selectableGroup(), verticalAlignment = Alignment.Bottom) {
-                week.forEachIndexed { i, day ->
-                    val spokenDay = LocalDate.ofEpochDay(day).format(fullDate)
-                    val amount = numbers[i]
-                    val unit = spokenUnit(pillar)
-                    Column(Modifier.weight(1f).testTag("reportday_column_$i")
-                        .selectable(selected = i == index, role = Role.RadioButton) { index = i }
-                        .semantics { contentDescription = "$spokenDay, ${pillar.label}, $amount $unit" }
-                        .height(148.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-                        Box(Modifier.width(21.dp).height((2f+102f*numbers[i]/peak).dp)
-                            .background(color.copy(alpha = if (i == index) 1f else .36f), MaterialTheme.shapes.small))
-                        Text(dayName(day), Modifier.padding(vertical = Spacing.half).clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall,
-                            textDecoration = if (index == i) androidx.compose.ui.text.style.TextDecoration.Underline else null)
+            Box {
+                Column(Modifier.fillMaxWidth().height(96.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                    repeat(4) { HorizontalDivider() }
+                }
+                Row(Modifier.fillMaxWidth().selectableGroup(), verticalAlignment = Alignment.Bottom) {
+                    week.forEachIndexed { i, day ->
+                        val spokenDay = LocalDate.ofEpochDay(day).format(fullDate)
+                        val amount = numbers[i]
+                        val unit = spokenUnit(pillar)
+                        Column(Modifier.weight(1f).testTag("reportday_column_$i")
+                            .selectable(selected = i == index, role = Role.RadioButton) { index = i }
+                            .semantics { contentDescription = "$spokenDay, ${pillar.label}, $amount $unit" }
+                            .height(148.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+                            Box(Modifier.width(21.dp).height((2f+102f*numbers[i]/peak).dp)
+                                .background(color.copy(alpha = if (i == index) 1f else .36f), MaterialTheme.shapes.small))
+                            Text(dayName(day), Modifier.padding(vertical = Spacing.half).clearAndSetSemantics {}, style = MaterialTheme.typography.labelSmall,
+                                textDecoration = if (index == i) androidx.compose.ui.text.style.TextDecoration.Underline else null)
+                        }
                     }
                 }
             }
+            Text(weeklyComparison(s.history, s.today, pillar),
+                Modifier.fillMaxWidth().padding(top = Spacing.unit).testTag("weekly_comparison"),
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(weeklyComparison(s.history, s.today, pillar),
-            Modifier.fillMaxWidth().padding(top = Spacing.unit).testTag("weekly_comparison"),
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         TextButton({ history = true }, Modifier.fillMaxWidth().testTag("you_focus_history")) {
             Text(" Riwayat fokus", style = MaterialTheme.typography.titleSmall)
             SymbolIcon(Symbol.CHEVRON_RIGHT, size = Spacing.iconSmall)
@@ -195,7 +207,7 @@ fun FocusHistory(s: PillarUiState, close: () -> Unit, read: () -> Unit) {
     }
     FormSheet("Riwayat fokus", close) {
         Text("Hari ini", style = MaterialTheme.typography.titleMedium)
-        Text("Akademik ${s.values.academicSeconds/60} mnt, Coding ${s.values.codingSeconds/60} mnt, Baca ${s.values.readingSeconds/60} mnt")
+        if (s.values != PillarValues()) Text("Akademik ${s.values.academicSeconds/60} mnt, Coding ${s.values.codingSeconds/60} mnt, Baca ${s.values.readingSeconds/60} mnt")
         Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
             .padding(Spacing.gap), verticalArrangement = Arrangement.spacedBy(Spacing.unit)) {
             Text("Target hari ini", style = MaterialTheme.typography.titleSmall)

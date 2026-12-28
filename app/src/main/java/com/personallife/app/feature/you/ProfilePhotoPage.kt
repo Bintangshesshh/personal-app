@@ -17,7 +17,7 @@ fun ProfilePhotoPage(model: YouViewModel, back: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     ParityPage("Foto profil", back, "you_profile_photo_screen") {
         Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            ProfilePhoto(state.profile.photoUri, Modifier.weight(1f).fillMaxWidth())
+            ProfilePhoto(state.profile.photoUri, Modifier.weight(1f).fillMaxWidth(), state.profile.name)
             Text(state.profile.name, style = MaterialTheme.typography.headlineSmall)
         }
     }

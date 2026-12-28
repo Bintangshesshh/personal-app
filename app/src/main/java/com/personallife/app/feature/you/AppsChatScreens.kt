@@ -66,7 +66,7 @@ fun AppsScreen(model: YouViewModel, pillars: com.personallife.app.feature.focus.
         } else {
             Box(Modifier.testTag("drawer_search")) {
                 OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth().testTag("app_search"),
-                    leadingIcon = { SymbolIcon(Symbol.SEARCH) }, shape = androidx.compose.foundation.shape.CircleShape,
+                    leadingIcon = { SymbolIcon(Symbol.SEARCH) }, shape = MaterialTheme.shapes.extraSmall,
                     trailingIcon = { if (search.isNotEmpty()) IconButton({ search = "" }, Modifier.testTag("app_clear")) {
                         SymbolIcon(Symbol.CLOSE, description = "Hapus pencarian")
                     } }, placeholder = { Text("Cari aplikasi") }, singleLine = true)
@@ -218,7 +218,7 @@ private fun InstalledAppPicker(current: List<QuickApp>, close: () -> Unit, add: 
         Column(Modifier.fillMaxWidth().padding(Spacing.margin).semantics { testTagsAsResourceId = true }, verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
             Text("Tambah aplikasi", style = MaterialTheme.typography.titleLarge)
             OutlinedTextField(query, { query = it.take(100) }, Modifier.fillMaxWidth().testTag(TestTags.YOU_APPS_SEARCH), label = { Text("Cari aplikasi") }, singleLine = true)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
+            ChipGroup {
                 QuickAppCategory.entries.forEachIndexed { i, item -> LifeChip(item.label, category == item, TestTags.youAppPickCategory(i)) { category = item } }
             }
             val results = installed.orEmpty().filter { (name, pkg) -> current.none { it.packageName == pkg } && (name.contains(query, true) || pkg.contains(query, true)) }

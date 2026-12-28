@@ -48,17 +48,19 @@ fun HomeShortcuts(state: DashboardState, model: HomeViewModel, busy: Boolean, pr
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Pintasan", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            Text("Mode Fokus", style = MaterialTheme.typography.labelMedium)
-            Spacer(Modifier.width(Spacing.unit))
-            Switch(state.focusMode, model::setFocusMode, Modifier.testTag(TestTags.HOME_FOCUS_TOGGLE), enabled = !busy,
-                thumbContent = {}, colors = SwitchDefaults.colors(
-                    uncheckedTrackColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    uncheckedThumbColor = MaterialTheme.colorScheme.surface,
-                    uncheckedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
-                ))
+            Text(if (state.apps.isEmpty()) "Saran pintasan" else "Pintasan", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            if (state.apps.isNotEmpty()) {
+                Text("Mode Fokus", style = MaterialTheme.typography.labelMedium)
+                Spacer(Modifier.width(Spacing.unit))
+                Switch(state.focusMode, model::setFocusMode, Modifier.testTag(TestTags.HOME_FOCUS_TOGGLE), enabled = !busy,
+                    thumbContent = {}, colors = SwitchDefaults.colors(
+                        uncheckedTrackColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        uncheckedThumbColor = MaterialTheme.colorScheme.surface,
+                        uncheckedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                    ))
+            }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
+        if (state.apps.isNotEmpty()) ChipGroup {
             LifeChip("Semua", selected == null, TestTags.homeCategory(0)) { selected = null }
             QuickAppCategory.entries.forEachIndexed { index, category ->
                 LifeChip(category.label, selected == category, TestTags.homeCategory(index + 1)) { selected = category }
@@ -76,7 +78,18 @@ fun HomeShortcuts(state: DashboardState, model: HomeViewModel, busy: Boolean, pr
                     Text(app.name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
-            if (visible.isEmpty()) Text("Belum ada pintasan", style = MaterialTheme.typography.bodySmall,
+            if (state.apps.isEmpty()) {
+                val suggestions = installedApps().orEmpty().take(3)
+                if (suggestions.isEmpty()) Text("Pilih aplikasi terpasang")
+                suggestions.forEach { app ->
+                    Column(Modifier.width(64.dp).clickable(enabled = !busy) {
+                        model.addShortcut(app.name, app.packageName, QuickAppCategory.UTILITAS)
+                    }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        InstalledIcon(app.packageName, app.name)
+                        Text("+ ${app.name}", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            } else if (visible.isEmpty()) Text("Belum ada pintasan", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Column(Modifier.width(60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 RoundIconButton(Symbol.ADD, "Tambah aplikasi", TestTags.HOME_APPS_ADD, enabled = !busy) { picker = true }
@@ -100,27 +113,19 @@ private fun AddShortcutSheet(
     val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf(initialCategory) }
-    val installed by produceState<List<InstalledApp>?>(null, context, com.personallife.app.core.ui.packageRevision()) {
-        value = withContext(Dispatchers.IO) {
-            val pm = context.packageManager
-            pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
-                .map { InstalledApp(it.loadLabel(pm).toString(), it.activityInfo.packageName) }
-                .filter { it.packageName != context.packageName }
-                .distinctBy { it.packageName }.sortedBy { it.name.lowercase() }
-        }
-    }
+    val installed = installedApps()
     LifeSheet(onDismissRequest = close) {
         Column(Modifier.fillMaxWidth().padding(Spacing.margin).semantics { testTagsAsResourceId = true },
             verticalArrangement = Arrangement.spacedBy(Spacing.gap)) {
             Text("Tambah aplikasi", style = MaterialTheme.typography.titleLarge)
             OutlinedTextField(query, { query = it.take(100) }, Modifier.fillMaxWidth().testTag("apps_search"),
                 label = { Text("Cari aplikasi") }, singleLine = true)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
+            ChipGroup {
                 QuickAppCategory.entries.forEachIndexed { index, item -> LifeChip(item.label, item == category, "apps_category_$index") { category = item } }
             }
             val available = installed.orEmpty().filter { app -> current.none { it.packageName == app.packageName } &&
                 (app.name.contains(query.trim(), true) || app.packageName.contains(query.trim(), true)) }
-            Box(Modifier.fillMaxWidth().height(Spacing.ring * 3), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = Spacing.ring * 3), contentAlignment = Alignment.Center) {
                 if (installed == null) CircularProgressIndicator()
                 else if (available.isEmpty()) EmptyState("Belum ada aplikasi yang cocok", "apps_empty")
                 else LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.half)) {
@@ -151,4 +156,19 @@ private fun InstalledIcon(packageName: String, name: String? = null) {
                 color = MaterialTheme.colorScheme.onPrimaryContainer)
         }
     }
+}
+
+@Composable
+private fun installedApps(): List<InstalledApp>? {
+    val context = LocalContext.current
+    val installed by produceState<List<InstalledApp>?>(null, context, com.personallife.app.core.ui.packageRevision()) {
+        value = withContext(Dispatchers.IO) {
+            val pm = context.packageManager
+            pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+                .map { InstalledApp(it.loadLabel(pm).toString(), it.activityInfo.packageName) }
+                .filter { it.packageName != context.packageName }
+                .distinctBy { it.packageName }.sortedBy { it.name.lowercase() }
+        }
+    }
+    return installed
 }

@@ -36,7 +36,7 @@ enum class MaterialMode { TINTED, SOLID, CLEAR;
     companion object { fun fromStored(value: String?) = entries.find { it.name == value } ?: TINTED }
 }
 
-data class Profile(val name: String = "Nara", val steps: Int = 10_000, val calories: Int = 2_000, val photoUri: String? = null)
+data class Profile(val name: String = "", val steps: Int = 10_000, val calories: Int = 2_000, val photoUri: String? = null)
 data class BackupSettings(val folder: String? = null, val lastSuccess: Long? = null)
 
 interface SettingsRepository {
@@ -88,7 +88,7 @@ class LocalSettings @Inject constructor(
     }
     override val theme = data.map { ThemeMode.fromStored(it[themeKey]) }
     override val material = data.map { MaterialMode.fromStored(it[materialKey]) }
-    override val profile = data.map { Profile(it[name]?.takeIf(String::isNotBlank) ?: "Nara", it[steps] ?: 10_000, it[calories] ?: 2_000, it[profilePhoto]) }
+    override val profile = data.map { Profile(it[name]?.takeIf(String::isNotBlank) ?: "", it[steps] ?: 10_000, it[calories] ?: 2_000, it[profilePhoto]) }
     override val bookCovers = data.map { prefs ->
         val json = runCatching { JSONObject(prefs[bookCoverUris] ?: "{}") }.getOrElse { JSONObject() }
         buildMap {

@@ -1,5 +1,8 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.personallife.app.feature.journal
 
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -104,7 +107,7 @@ private fun orderedTags(tags: List<Tag>): List<Tag> = tags.sortedWith(compareBy<
 
 @Composable
 private fun TagChips(tags: List<Tag>, selected: Long?, onTag: (Long?) -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.half)) {
+    ChipGroup {
         LifeChip("Semua", selected == null, TestTags.JOURNAL_TAG_ALL) { onTag(null) }
         orderedTags(tags).forEach { tag -> LifeChip(tag.name, selected == tag.id, TestTags.journalTag(tag.id, tag.name)) { onTag(tag.id) } }
     }
@@ -114,22 +117,40 @@ private fun TagChips(tags: List<Tag>, selected: Long?, onTag: (Long?) -> Unit) {
 fun JournalScreen(pillars: com.personallife.app.feature.focus.PillarViewModel, timer: () -> Unit, model: JournalViewModel = hiltViewModel(), openNote: (Long) -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     var templates by remember { mutableStateOf(false) }
-    if (templates) FormSheet("Template Cepat", { templates = false }) {
-        templateTitles.forEachIndexed { index, name ->
-            AppCard(testTag = "journal_template_$index", onClick = { templates = false; openNote(-index.toLong()) },
-                padding = PaddingValues(Spacing.margin)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
-                    Box(Modifier.size(38.dp).background(lifePalette.action, MaterialTheme.shapes.small), contentAlignment = Alignment.Center) {
-                        SymbolIcon(listOf(Symbol.EDIT_SQUARE, Symbol.SUNNY, Symbol.CALENDAR_MONTH, Symbol.AUTO_STORIES)[index],
-                            tint = lifePalette.onAction, size = Spacing.iconSmall)
+    val view = androidx.compose.ui.platform.LocalView.current
+    if (templates) {
+        val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val scope = rememberCoroutineScope()
+        var opening by remember { mutableStateOf(false) }
+        FormSheet("Template Cepat", { templates = false }, sheet) {
+            templateTitles.forEachIndexed { index, name ->
+                AppCard(testTag = "journal_template_$index", onClick = {
+                    if (!opening) {
+                        opening = true
+                        view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                        scope.launch {
+                            try {
+                                sheet.hide()
+                                templates = false
+                                openNote(-index.toLong())
+                            } finally { opening = false }
+                        }
                     }
-                    Column(Modifier.weight(1f)) {
-                        Text(if (index == 1) "TIL, Today I Learned" else name, style = MaterialTheme.typography.titleMedium)
-                        Text(listOf("Tulis dengan caramu sendiri", "Topik, solusi, dan tindak lanjut",
-                            "Ilmu baru, distraksi, dan prioritas", "Bab, ide utama, dan penerapan")[index],
-                            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                },
+                    padding = PaddingValues(Spacing.margin)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.gap)) {
+                        Box(Modifier.size(38.dp).background(lifePalette.action, MaterialTheme.shapes.small), contentAlignment = Alignment.Center) {
+                            SymbolIcon(listOf(Symbol.EDIT_SQUARE, Symbol.SUNNY, Symbol.CALENDAR_MONTH, Symbol.AUTO_STORIES)[index],
+                                tint = lifePalette.onAction, size = Spacing.iconSmall)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(if (index == 1) "TIL, Today I Learned" else name, style = MaterialTheme.typography.titleMedium)
+                            Text(listOf("Tulis dengan caramu sendiri", "Topik, solusi, dan tindak lanjut",
+                                "Ilmu baru, distraksi, dan prioritas", "Bab, ide utama, dan penerapan")[index],
+                                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        SymbolIcon(Symbol.CHEVRON_RIGHT)
                     }
-                    SymbolIcon(Symbol.CHEVRON_RIGHT)
                 }
             }
         }
@@ -139,11 +160,13 @@ fun JournalScreen(pillars: com.personallife.app.feature.focus.PillarViewModel, t
     var selected by remember { mutableStateOf<Long?>(null) }
     val (pinned, recent) = state.notes.partition { it.pinned }
     LargeTitleScaffold(Tab.JOURNAL.label, TestTags.screen(Tab.JOURNAL), action = {
-        RoundIconButton(Symbol.EDIT_SQUARE, "Catatan baru", TestTags.JOURNAL_NEW, primary = true) { templates = true }
+        if (state.notes.isNotEmpty() || state.filter != null || state.query.isNotBlank()) RoundIconButton(Symbol.EDIT_SQUARE, "Catatan baru", TestTags.JOURNAL_NEW, primary = true) { templates = true }
     }) {
         var text by remember(model) { mutableStateOf(model.searchText) }
-        SearchField(text, { text = it.take(100); model.onEvent(JournalEvent.Search(text)) }) { selected = state.filter; showFilter = true }
-        TagChips(state.tags, state.filter) { model.onEvent(JournalEvent.Filter(it)) }
+        if (state.notes.isNotEmpty() || text.isNotEmpty() || state.query.isNotEmpty() || state.filter != null) {
+            SearchField(text, { text = it.take(100); model.onEvent(JournalEvent.Search(text)) }) { selected = state.filter; showFilter = true }
+            TagChips(state.tags, state.filter) { model.onEvent(JournalEvent.Filter(it)) }
+        }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(Modifier.fillMaxSize().testTag(TestTags.JOURNAL_LIST), verticalArrangement = Arrangement.spacedBy(Spacing.gap),
                 contentPadding = PaddingValues(bottom = Spacing.action + Spacing.margin)) {
@@ -152,10 +175,9 @@ fun JournalScreen(pillars: com.personallife.app.feature.focus.PillarViewModel, t
                     AppCard(padding = PaddingValues(Spacing.margin)) {
                         val empty = state.query.isBlank() && state.filter == null
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                            SymbolIcon(Symbol.AUTO_STORIES, size = Spacing.circle)
                             EmptyState(if (empty) "Belum ada catatan" else "Catatan tidak ditemukan", TestTags.JOURNAL_EMPTY)
                             if (empty) {
-                                TextButton({ templates = true }, Modifier.testTag("journal_create_empty")) { Text("Tulis catatan") }
+                                TextButton({ templates = true }, Modifier.testTag(TestTags.JOURNAL_NEW)) { Text("Tulis catatan", Modifier.testTag("journal_create_empty")) }
                             }
                         }
                     }

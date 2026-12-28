@@ -32,7 +32,7 @@ internal fun RouteCard(model: StepsViewModel, today: Long) {
             Text("Rute", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             TextButton({ detail = true }, Modifier.testTag("fitness_route_detail")) { Text("Detail") }
         }
-        Row(Modifier.horizontalScroll(rememberScrollState())) {
+        ChipGroup {
             for (ago in 6 downTo 0) {
                 val d = today-ago
                 Box(Modifier.testTag("fitness_day_${6-ago}")) {

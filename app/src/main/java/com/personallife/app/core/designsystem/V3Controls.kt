@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.personallife.app.core.designsystem
 
 import androidx.compose.animation.AnimatedVisibility
@@ -28,6 +30,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+
+@Composable
+fun ChipGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.unit),
+        verticalArrangement = Arrangement.spacedBy(Spacing.unit),
+    ) { content() }
+}
 
 @Composable
 fun LifeChip(
@@ -133,14 +144,20 @@ fun StickyActionLayout(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+fun LifeSheet(onDismissRequest: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    LifeSheet(onDismissRequest, null, content)
+}
+
+@Composable
 fun LifeSheet(
     onDismissRequest: () -> Unit,
+    state: androidx.compose.material3.SheetState?,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     ModalBottomSheet(
         modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
         onDismissRequest = onDismissRequest,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = state ?: rememberModalBottomSheetState(skipPartiallyExpanded = true),
         dragHandle = {
             val width = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(.55f) }
             androidx.compose.runtime.LaunchedEffect(width) {

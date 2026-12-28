@@ -30,7 +30,7 @@ fun PillarOverview(state: PillarUiState, onPillar: (Pillar) -> Unit, read: () ->
             }
         }
         AppCard(testTag = TestTags.HOME_PILLARS, padding = PaddingValues(vertical = Spacing.half)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (state.values != PillarValues()) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Pillar.entries.filter { it != Pillar.NONE }.forEach { pillar ->
                     if (pillar != Pillar.AKADEMIK) VerticalDivider(Modifier.height(34.dp))
                     val (color, icon) = pillarVisual(pillar)
@@ -73,10 +73,6 @@ fun PillarOverview(state: PillarUiState, onPillar: (Pillar) -> Unit, read: () ->
             Row(Modifier.fillMaxWidth().testTag("home_next_pillar").then(action)
                 .heightIn(min = Spacing.touch).padding(horizontal = Spacing.gap),
                 verticalAlignment = Alignment.CenterVertically) {
-                val ink = if (next == null) lifeColors.success else pillarVisual(next).first
-                SymbolIcon(if (next == null) Symbol.CHECK_CIRCLE else Symbol.ARROW_OUTWARD,
-                    tint = ink, size = Spacing.iconSmall)
-                Spacer(Modifier.width(Spacing.unit))
                 androidx.compose.animation.Crossfade(message, modifier = Modifier.weight(1f), label = "Capaian") { label ->
                     Text(label, style = MaterialTheme.typography.labelMedium)
                 }
@@ -89,6 +85,7 @@ fun PillarOverview(state: PillarUiState, onPillar: (Pillar) -> Unit, read: () ->
 
 @Composable
 fun StreakBadge(streak: Streak, tag: String = TestTags.DAILY_STREAK, onClick: () -> Unit) {
+    if (streak.current == 0) return
     Surface(
         modifier = Modifier.testTag(tag).clickable(onClick = onClick).padding(vertical = 6.dp),
         color = if (lifeDarkMode) Color(0xFF492D16) else Color(0xFFFFECCE),

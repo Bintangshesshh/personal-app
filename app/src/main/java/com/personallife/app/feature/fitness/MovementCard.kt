@@ -38,7 +38,7 @@ internal fun MovementCard(model: PillarViewModel) {
             Text("Istirahat gerak", style = MaterialTheme.typography.titleLarge)
         }
         Spacer(Modifier.height(Spacing.gap))
-        Text("${state.breaks} sesi hari ini")
+        if (state.breaks > 0) Text("${state.breaks} sesi hari ini")
         Spacer(Modifier.height(Spacing.unit))
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
             listOf(3,5).forEach { n ->

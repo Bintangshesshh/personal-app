@@ -48,20 +48,25 @@ internal fun TemplateBlocks(template: Template, editing: Boolean, linked: Boolea
     val kind = template.kind
     prompts[kind].forEachIndexed { i, label ->
         fun set(value: String) = change(template.copy(fields = template.fields.toMutableList().apply { set(i, value.take(30000)) }))
-        Text(label, style = MaterialTheme.typography.titleMedium)
+        Text(label, style = MaterialTheme.typography.labelSmall)
         if (editing) {
-            if (kind == 2 && i == 1) Row(Modifier.horizontalScroll(rememberScrollState())) {
+            if (kind == 2 && i == 1) ChipGroup {
                 listOf("Sosmed", "Game", "Ngantuk").forEachIndexed { n, text ->
                     LifeChip(text, text == template.fields[i], "distraction_$n") { set(text) }
                 }
             }
-            OutlinedTextField(template.fields[i], { set(it) }, Modifier.fillMaxWidth().testTag("journal_block_$i"),
+            androidx.compose.material3.TextField(template.fields[i], { set(it) }, Modifier.fillMaxWidth().testTag("journal_block_$i"),
+                shape = MaterialTheme.shapes.extraSmall,
+                colors = androidx.compose.material3.TextFieldDefaults.colors(
+                    focusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                    unfocusedIndicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                ),
                 minLines = if (i == 1 && kind != 2) 4 else 2, placeholder = { Text("Tulis di sini…") })
         } else Text(template.fields[i].ifBlank { "Belum diisi" })
     }
     if (kind == 2) {
         Text("Energi hari ini", style = MaterialTheme.typography.titleMedium)
-        if (editing) Row(Modifier.horizontalScroll(rememberScrollState())) {
+        if (editing) ChipGroup {
             energyLabels.forEachIndexed { i, label ->
                 LifeChip(label, template.energy == i, "energy_$i") { change(template.copy(energy = i)) }
             }

@@ -60,6 +60,7 @@ private val stepDate = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.forLangu
 @Composable
 fun ColumnScope.StepsScreen(pillars: com.personallife.app.feature.focus.PillarViewModel, model: StepsViewModel = hiltViewModel()) {
     val state by model.state.collectAsStateWithLifecycle()
+    val recording by routeActive.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableIntStateOf(6) }
     var watchSetupOpen by rememberSaveable { mutableStateOf(false) }
     var watchMac by rememberSaveable { mutableStateOf("") }
@@ -138,13 +139,16 @@ fun ColumnScope.StepsScreen(pillars: com.personallife.app.feature.focus.PillarVi
         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Spacing.unit),
         verticalArrangement = Arrangement.spacedBy(Spacing.gap),
     ) {
+        if (state.today.recorded) {
+            if (state.today.steps > 0) StepsHero(state)
+            else Text("0 langkah", Modifier.testTag(TestTags.STEPS_TODAY), style = MaterialTheme.typography.titleLarge)
+        }
+        StepsSource(state, act, openWatchSetup)
+        if (state.today.recorded) {
+            if (state.week.any { it.steps > 0 }) StepsChart(state, selected) { selected = it }
+        }
+        if (state.today.recorded || recording) RouteCard(model, state.day)
         MovementCard(pillars)
-        Text("Langkah & Rute Jalan", style = MaterialTheme.typography.titleLarge)
-        if (!state.today.recorded) StepsSource(state, act, openWatchSetup)
-        StepsHero(state)
-        if (state.today.recorded) StepsSource(state, act, openWatchSetup)
-        StepsChart(state, selected) { selected = it }
-        RouteCard(model, state.day)
     }
     if (watchSetupOpen) AlertDialog(
         onDismissRequest = { watchSetupOpen = false },
@@ -284,6 +288,24 @@ private fun StepsBar(index: Int, day: StepDay, peak: Long, selected: Boolean, mo
 @Composable
 private fun StepsSource(state: StepsUiState, act: (StepAction) -> Unit, onWatchSetup: () -> Unit) {
     val source: StepSourceDecision = state.source
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    if (choosing) {
+        com.personallife.app.core.designsystem.FormSheet("Sumber langkah", { choosing = false }) {
+            if (state.readiness.health == com.personallife.app.core.data.fitness.HealthAvailability.AVAILABLE) {
+                TextButton({ choosing = false; act(if (state.readiness.healthSteps) StepAction.SYNC else StepAction.REQUEST_HEALTH) }) {
+                    Text("Mi Fitness via Health Connect")
+                }
+            }
+            if (state.readiness.sensor != com.personallife.app.core.data.fitness.PhoneSensorState.UNAVAILABLE) {
+                TextButton({ choosing = false; act(if (state.readiness.sensor == com.personallife.app.core.data.fitness.PhoneSensorState.PERMISSION_REQUIRED) StepAction.REQUEST_ACTIVITY else StepAction.SYNC) }) {
+                    Text("Sensor langkah HP")
+                }
+            }
+            TextButton({ choosing = false; onWatchSetup() }, Modifier.testTag(TestTags.STEPS_WATCH_CONNECT)) {
+                Text("Redmi Watch 5 Lite")
+            }
+        }
+    }
     AppCard(padding = PaddingValues(Spacing.margin)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Sumber data", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
@@ -305,7 +327,11 @@ private fun StepsSource(state: StepsUiState, act: (StepAction) -> Unit, onWatchS
             Spacer(Modifier.height(Spacing.half))
             Text(warning, style = MaterialTheme.typography.bodySmall, color = lifeColors.warning)
         }
-        if (source.action != null && source.actionLabel != null) {
+        if (!state.today.recorded) {
+            TextButton({ choosing = true }, Modifier.testTag(TestTags.STEPS_SYNC), enabled = !state.busy) {
+                Text(if (state.busy) "Memeriksa…" else "Sambungkan")
+            }
+        } else if (source.action != null && source.actionLabel != null) {
             TextButton(
                 onClick = { act(source.action) },
                 Modifier.testTag(TestTags.STEPS_SYNC),
@@ -318,7 +344,7 @@ private fun StepsSource(state: StepsUiState, act: (StepAction) -> Unit, onWatchS
                 Text(source.actionLabel)
             }
         }
-        TextButton(onClick = onWatchSetup, Modifier.testTag(TestTags.STEPS_WATCH_CONNECT)) {
+        if (state.today.recorded) TextButton(onClick = onWatchSetup, Modifier.testTag(TestTags.STEPS_WATCH_CONNECT)) {
             Text(if (state.watchConfigured) "Ubah koneksi jam" else "Sambungkan Redmi Watch 5 Lite")
         }
         state.error?.let { message ->

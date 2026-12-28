@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import javax.inject.Inject
 
 private val tracking = MutableStateFlow(false)
+internal val routeActive: kotlinx.coroutines.flow.StateFlow<Boolean> = tracking
 private fun Context.granted(permission: String) = checkSelfPermission(permission) == PERMISSION_GRANTED
 private fun Context.canLocate() = granted(Manifest.permission.ACCESS_FINE_LOCATION) ||
     granted(Manifest.permission.ACCESS_COARSE_LOCATION)

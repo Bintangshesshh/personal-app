@@ -44,7 +44,7 @@ fun ReadingTracker(model: PillarViewModel, timer: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SymbolIcon(Symbol.AUTO_STORIES)
             Text("Reading Tracker", Modifier.weight(1f).padding(start = Spacing.unit), style = MaterialTheme.typography.labelMedium)
-            TextButton({ sheet = "books" }, Modifier.testTag("reading_manage")) { Text("Kelola") }
+            if (state.books.isNotEmpty()) TextButton({ sheet = "books" }, Modifier.testTag("reading_manage")) { Text("Kelola") }
         }
         if (book == null) {
             Text("Pilih buku berikutnya")
@@ -160,7 +160,7 @@ fun ReadingSheet(model: PillarViewModel, initial: String, close: () -> Unit, tim
                     pages = value.toIntOrNull()?.takeIf { it in b.page..b.total }?.let { (it-b.page).toString() }.orEmpty()
                 }
                 NumberInput("Jumlah halaman", "read_pages", pages, hint = "+ halaman", change = ::update)
-                Row { listOf(5,10).forEach { n ->
+                ChipGroup { listOf(5,10).forEach { n ->
                     LifeChip("+$n hal", false, "log_$n") { update(minOf(left, (pages.toIntOrNull() ?: 0)+n).toString()) }
                 } }
                 NumberInput("Perkiraan menit baca (opsional)", "read_minutes", minutes, 4) { minutes = it }

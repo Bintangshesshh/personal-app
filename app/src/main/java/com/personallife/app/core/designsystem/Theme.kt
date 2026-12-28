@@ -187,7 +187,7 @@ fun LifeTheme(
         MaterialTheme(
             colorScheme = scheme(darkMode, tab), typography = typography,
             shapes = Shapes(
-                extraSmall = CircleShape,
+                extraSmall = RoundedCornerShape(16.dp),
                 small = RoundedCornerShape(Spacing.gap),
                 medium = RoundedCornerShape(Spacing.margin),
                 large = RoundedCornerShape(Spacing.card),

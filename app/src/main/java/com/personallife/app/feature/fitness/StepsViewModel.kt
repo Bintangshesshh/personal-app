@@ -41,6 +41,7 @@ data class StepsUiState(
     val week: List<StepDay> = stepWeek(emptyList(), LocalDate.now().toEpochDay()),
     val source: StepSourceDecision = resolveStepSource(null, StepReadiness()),
     val busy: Boolean = false,
+    val readiness: StepReadiness = StepReadiness(),
     val sensorPermissionRequired: Boolean = false,
     val watchConfigured: Boolean = false,
     val error: String? = null,
@@ -101,6 +102,7 @@ class StepsViewModel @Inject constructor(
             target = profile.steps,
             week = week,
             source = resolveStepSource(todayRecord, sync.readiness, watchConfigured = sync.watchConfigured),
+            readiness = sync.readiness,
             busy = sync.busy,
             sensorPermissionRequired = sync.readiness.sensor == PhoneSensorState.PERMISSION_REQUIRED,
             watchConfigured = sync.watchConfigured,
@@ -155,15 +157,18 @@ class StepsViewModel @Inject constructor(
                     }
                 }
                 val healthState = health.readiness()
-                if (!directWatchRead && healthState.availability == HealthAvailability.AVAILABLE && healthState.stepsGranted) {
+                if (healthState.availability == HealthAvailability.AVAILABLE && healthState.stepsGranted) {
                     val now = System.currentTimeMillis()
-                    for (target in day - 6..day) {
+                    for (target in day downTo day - 6) {
+                        if (target == day && directWatchRead) continue
                         val cached = steps.range(target, target).first().firstOrNull()
                         if (cached?.source == StepSource.REDMI_WATCH_DIRECT) continue
                         val read = health.readDay(target) ?: continue
-                        sensorJob?.cancel()
-                        sensorJob?.join()
-                        sensorJob = null
+                        if (target == day) {
+                            sensorJob?.cancel()
+                            sensorJob?.join()
+                            sensorJob = null
+                        }
                         steps.save(StepsDaily(
                             day = target,
                             steps = read.steps.coerceAtLeast(0L),

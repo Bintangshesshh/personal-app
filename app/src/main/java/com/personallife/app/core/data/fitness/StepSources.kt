@@ -129,10 +129,14 @@ class AndroidHealthStepsClient @Inject constructor(
             val steps = client.aggregate(AggregateRequest(
                 metrics = setOf(StepsRecord.COUNT_TOTAL), timeRangeFilter = range, dataOriginFilter = origins,
             ))[StepsRecord.COUNT_TOTAL] ?: return null
-            val distance = if (distancePermission in granted) {
+            val distance = if (distancePermission in granted) try {
                 client.aggregate(AggregateRequest(
                     metrics = setOf(DistanceRecord.DISTANCE_TOTAL), timeRangeFilter = range, dataOriginFilter = origins,
                 ))[DistanceRecord.DISTANCE_TOTAL]?.inMeters
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
             } else null
             HealthDayRead(steps.coerceAtLeast(0L), distance?.takeIf { it.isFinite() && it >= 0.0 })
         } catch (_: Exception) {

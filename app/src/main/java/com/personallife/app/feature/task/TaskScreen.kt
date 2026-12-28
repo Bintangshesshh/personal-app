@@ -219,7 +219,7 @@ fun TaskScreen(state: TaskUiState, send: (TaskEvent) -> Unit,
     val add = { send(TaskEvent.Edit(null)) }
     LargeTitleScaffold("Task", TestTags.screen(Tab.TASK), action = {
         if (habit) RoundIconButton(Symbol.ADD, "Tambah habit", "habit_add", primary = true) { editing = 0L }
-        else RoundIconButton(Symbol.ADD, "Tambah tugas", TestTags.TASK_ADD, primary = true, onClick = add)
+        else if (state.tasks.isNotEmpty()) RoundIconButton(Symbol.ADD, "Tambah tugas", TestTags.TASK_ADD, primary = true, onClick = add)
     }) {
         SegmentedControl(
             listOf(Segment("Tugas", TestTags.TASK_LIST), Segment("Habit", TestTags.TASK_HABITS)),
@@ -228,7 +228,16 @@ fun TaskScreen(state: TaskUiState, send: (TaskEvent) -> Unit,
         if (habit) {
             HabitList(pillars, start, editing) { editing = it }
         } else {
-            ContextProgress(state)
+            if (state.tasks.isEmpty()) {
+                AppCard {
+                    EmptyState("Belum ada tugas.", TestTags.task("empty"))
+                    Box(Modifier.testTag(TestTags.task("empty_action"))) {
+                        Button(add, Modifier.testTag(TestTags.TASK_ADD)) { Text("Tambah tugas", Modifier.testTag("newtask")) }
+                    }
+                }
+                return@LargeTitleScaffold
+            }
+            if (state.progress.total > 0) ContextProgress(state)
             SegmentedControl(
                 TaskGroup.entries.map { Segment(it.label, TestTags.taskGroup(it.ordinal)) },
                 state.group.ordinal, TestTags.task("tabs"),
@@ -237,7 +246,7 @@ fun TaskScreen(state: TaskUiState, send: (TaskEvent) -> Unit,
                 Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.unit),
             ) {
-                SearchPill(state.search, "Cari tugas", TestTags.TASK_SEARCH, TestTags.TASK_SEARCH_CLEAR, Modifier.weight(1f)) {
+                if (state.tasks.size > 5 || state.search.isNotBlank()) SearchPill(state.search, "Cari tugas", TestTags.TASK_SEARCH, TestTags.TASK_SEARCH_CLEAR, Modifier.weight(1f)) {
                     send(TaskEvent.Search(it))
                 }
                 RoundIconButton(Symbol.TUNE, "Filter tugas", TestTags.TASK_FILTER,
@@ -252,9 +261,6 @@ fun TaskScreen(state: TaskUiState, send: (TaskEvent) -> Unit,
                     item {
                         AppCard {
                             val filtered = state.search.isNotBlank() || state.category != null || state.priority != null || state.mitOnly
-                            Box(Modifier.align(Alignment.CenterHorizontally).padding(top = Spacing.gap)) {
-                                SymbolIcon(Symbol.CHECK_CIRCLE, size = Spacing.circle)
-                            }
                             EmptyState(
                                 if (filtered) "Tidak ada hasil" else when (state.group) {
                                     TaskGroup.TODAY -> "Tidak ada tugas hari ini"
@@ -262,8 +268,6 @@ fun TaskScreen(state: TaskUiState, send: (TaskEvent) -> Unit,
                                     TaskGroup.COMPLETED -> "Belum ada tugas selesai"
                                 }, TestTags.task("empty"),
                             )
-                            if (!filtered && state.group == TaskGroup.TODAY) Text("Tambahkan tugas jika ada rencana baru.",
-                                Modifier.align(Alignment.CenterHorizontally), style = MaterialTheme.typography.bodySmall)
                             TextButton(
                                 onClick = {
                                     if (filtered) {
@@ -282,6 +286,7 @@ fun TaskScreen(state: TaskUiState, send: (TaskEvent) -> Unit,
                     val first = task.id == visible.first().id
                     val last = task.id == visible.last().id
                     Surface(
+                        modifier = Modifier.animateItem(),
                         color = MaterialTheme.colorScheme.surface,
                         shape = RoundedCornerShape(
                             topStart = if (first) Spacing.card else 0.dp,
@@ -321,14 +326,14 @@ private fun TaskFilterSheet(state: TaskUiState, send: (TaskEvent) -> Unit, close
                 SheetClose(close, TestTags.task("filter_close"))
             }
             Text("Kategori", style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+            ChipGroup {
                 LifeChip("Semua", category == null, TestTags.taskCategory(0)) { category = null }
                 categoryOptions(state.tasks, state.category).forEachIndexed { index, item ->
                     LifeChip(item.label, category == item, TestTags.taskCategory(index + 1)) { category = item }
                 }
             }
             Text("Prioritas", style = MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.unit)) {
+            ChipGroup {
                 LifeChip("Semua", priority == null, TestTags.taskPriority(0)) { priority = null }
                 priorityOptions.forEachIndexed { index, item ->
                     LifeChip(item.label(), priority == item, TestTags.taskPriority(index + 1)) { priority = item }

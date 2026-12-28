@@ -33,7 +33,7 @@ fun nextFocusTasks(tasks: List<Task>, today: Long): List<Task> = tasks.asSequenc
     .sortedWith(compareByDescending<Task> { it.isMit }.thenBy { it.minute }.thenBy { it.id })
     .take(3).toList()
 
-data class DashboardState(val profile: Profile = Profile(), val apps: List<QuickApp> = emptyList(), val focusMode: Boolean = false)
+data class DashboardState(val profile: Profile = Profile(), val apps: List<QuickApp> = emptyList(), val focusMode: Boolean = false, val loaded: Boolean = false)
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -55,8 +55,13 @@ class HomeViewModel @Inject constructor(
         HomeInsightState(items, selection.index.coerceAtMost(items.lastIndex), states.associateBy(InsightState::insightId), assigned, writing, notice)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeInsightState(insights.library, selected.value.index))
 
-    val dashboard = combine(settings.profile, apps.observe(), settings.focusMode, ::DashboardState)
+    val dashboard = combine(settings.profile, apps.observe(), settings.focusMode) { profile, apps, focus -> DashboardState(profile, apps, focus, true) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, DashboardState())
+
+    fun saveName(name: String) = write {
+        settings.setProfile(dashboard.value.profile.copy(name = name.trim()))
+        null
+    }
 
     fun setFocusMode(value: Boolean) = write { settings.setFocusMode(value); null }
     fun addShortcut(name: String, packageName: String, category: QuickAppCategory) = write {
