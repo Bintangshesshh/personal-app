@@ -34,6 +34,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class StepsUiState(
     val day: Long = LocalDate.now().toEpochDay(),
@@ -70,6 +72,7 @@ class StepsViewModel @Inject constructor(
     val healthPermissions: Set<String> get() = health.permissions
 
     private var syncJob: Job? = null
+    private val syncMutex = Mutex()
     private var sensorJob: Job? = null
 
     private val days = flow {
@@ -117,84 +120,93 @@ class StepsViewModel @Inject constructor(
     fun configureWatch(mac: String, authKey: String) {
         redmiWatch.savePairing(mac, authKey)
         snapshot.update { it.copy(watchConfigured = true) }
+        sync(restart = true)
     }
 
     fun forgetWatch() {
         redmiWatch.clearPairing()
         snapshot.update { it.copy(watchConfigured = false) }
-        sync()
+        sync(restart = true)
     }
 
-    fun sync() {
-        if (syncJob?.isActive == true) return
+    fun sync(restart: Boolean = false) {
+        if (syncJob?.isActive == true && !restart) return
+        if (restart) syncJob?.cancel()
         syncJob = viewModelScope.launch {
-            snapshot.update { it.copy(busy = true, error = null, watchConfigured = redmiWatch.isConfigured) }
-            try {
-                val day = LocalDate.now().toEpochDay()
-                var directWatchRead = false
-                var watchFailed = false
-                if (redmiWatch.isConfigured) {
-                    val read = try {
-                        redmiWatch.readToday()
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        null
-                    }
-                    watchFailed = read == null
-                    if (read != null) {
+            syncMutex.withLock {
+                syncSources()
+            }
+        }
+    }
+
+    private suspend fun syncSources() {
+        snapshot.update { it.copy(busy = true, error = null, watchConfigured = redmiWatch.isConfigured) }
+        try {
+            val day = LocalDate.now().toEpochDay()
+            var directWatchRead = false
+            var watchFailed = false
+            if (redmiWatch.isConfigured) {
+                val read = try {
+                    kotlinx.coroutines.withTimeoutOrNull(38_000) { redmiWatch.readToday() }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+                watchFailed = read == null
+                if (read != null) {
+                    sensorJob?.cancel()
+                    sensorJob?.join()
+                    sensorJob = null
+                    steps.save(StepsDaily(
+                        day = day,
+                        steps = read.steps.coerceAtLeast(0L),
+                        distanceMeters = read.distanceMeters?.takeIf { it.isFinite() && it >= 0.0 },
+                        source = StepSource.REDMI_WATCH_DIRECT,
+                        syncedAt = System.currentTimeMillis(),
+                    ))
+                    directWatchRead = true
+                }
+            }
+            val healthState = health.readiness()
+            if (healthState.availability == HealthAvailability.AVAILABLE && healthState.stepsGranted) {
+                val now = System.currentTimeMillis()
+                val cachedDays = steps.range(day - 6, day).first().associateBy { it.day }
+                for (target in day downTo day - 6) {
+                    if (target == day && directWatchRead) continue
+                    val cached = cachedDays[target]
+                    if (cached?.source == StepSource.REDMI_WATCH_DIRECT) continue
+                    val read = health.readDay(target) ?: continue
+                    if (target == day) {
                         sensorJob?.cancel()
                         sensorJob?.join()
                         sensorJob = null
-                        steps.save(StepsDaily(
-                            day = day,
-                            steps = read.steps.coerceAtLeast(0L),
-                            distanceMeters = read.distanceMeters?.takeIf { it.isFinite() && it >= 0.0 },
-                            source = StepSource.REDMI_WATCH_DIRECT,
-                            syncedAt = System.currentTimeMillis(),
-                        ))
-                        directWatchRead = true
                     }
+                    steps.save(StepsDaily(
+                        day = target,
+                        steps = read.steps.coerceAtLeast(0L),
+                        distanceMeters = read.distanceMeters?.takeIf { it.isFinite() && it >= 0.0 },
+                        source = StepSource.HEALTH_CONNECT,
+                        syncedAt = now,
+                    ))
                 }
-                val healthState = health.readiness()
-                if (healthState.availability == HealthAvailability.AVAILABLE && healthState.stepsGranted) {
-                    val now = System.currentTimeMillis()
-                    for (target in day downTo day - 6) {
-                        if (target == day && directWatchRead) continue
-                        val cached = steps.range(target, target).first().firstOrNull()
-                        if (cached?.source == StepSource.REDMI_WATCH_DIRECT) continue
-                        val read = health.readDay(target) ?: continue
-                        if (target == day) {
-                            sensorJob?.cancel()
-                            sensorJob?.join()
-                            sensorJob = null
-                        }
-                        steps.save(StepsDaily(
-                            day = target,
-                            steps = read.steps.coerceAtLeast(0L),
-                            distanceMeters = read.distanceMeters?.takeIf { it.isFinite() && it >= 0.0 },
-                            source = StepSource.HEALTH_CONNECT,
-                            syncedAt = now,
-                        ))
-                    }
-                }
-                val readiness = StepReadiness(
-                    health = healthState.availability,
-                    healthSteps = healthState.stepsGranted,
-                    healthDistance = healthState.distanceGranted,
-                    sensor = phone.state(),
-                )
-                val todayRecord = steps.range(day, day).first().firstOrNull()
-                snapshot.value = SyncSnapshot(
-                    readiness = readiness, busy = false, watchConfigured = redmiWatch.isConfigured,
-                    error = if (watchFailed) "Jam belum tersambung. Data terakhir atau sumber cadangan ditampilkan." else null,
-                )
-                updateSensor(readiness, todayRecord)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                snapshot.update { it.copy(busy = false, error = "Gagal menyinkronkan langkah. Coba lagi.") }
             }
+            val readiness = StepReadiness(
+                health = healthState.availability,
+                healthSteps = healthState.stepsGranted,
+                healthDistance = healthState.distanceGranted,
+                sensor = phone.state(),
+            )
+            val todayRecord = steps.range(day, day).first().firstOrNull()
+            snapshot.value = SyncSnapshot(
+                readiness = readiness, busy = false, watchConfigured = redmiWatch.isConfigured,
+                error = if (watchFailed) "Jam belum tersambung. Data terakhir atau sumber cadangan ditampilkan." else null,
+            )
+            updateSensor(readiness, todayRecord)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            snapshot.update { it.copy(busy = false, error = "Gagal menyinkronkan langkah. Coba lagi.") }
         }
     }
 

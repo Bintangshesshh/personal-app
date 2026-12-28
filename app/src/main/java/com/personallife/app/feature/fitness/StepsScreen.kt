@@ -74,14 +74,14 @@ fun ColumnScope.StepsScreen(pillars: com.personallife.app.feature.focus.PillarVi
             watchMac = if (granted) pairedRedmiWatchMac(context).orEmpty() else ""
             watchSetupOpen = true
             if (!granted) watchSetupError = "Izin perangkat sekitar diperlukan untuk menemukan jam yang sudah dipasangkan."
-        } else if (granted) model.sync()
+        } else if (granted) model.sync(restart = true)
     }
     val healthLauncher = rememberLauncherForActivityResult(
         PermissionController.createRequestPermissionResultContract(),
-    ) { model.sync() }
+    ) { model.sync(restart = true) }
     val activityLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) { model.sync() }
+    ) { model.sync(restart = true) }
     val setupScope = rememberCoroutineScope()
     val watchLogPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) setupScope.launch {

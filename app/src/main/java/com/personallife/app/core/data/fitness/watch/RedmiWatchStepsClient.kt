@@ -24,12 +24,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.withTimeout
 
 @Singleton
 class RedmiWatchStepsClient @Inject constructor(@ApplicationContext private val context: Context) {
     private val prefs = context.getSharedPreferences("redmi_watch_direct", Context.MODE_PRIVATE)
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     val isConfigured: Boolean get() = !prefs.getString(KEY_MAC, null).isNullOrBlank() &&
         !prefs.getString(KEY_AUTH, null).isNullOrBlank()
@@ -45,10 +45,16 @@ class RedmiWatchStepsClient @Inject constructor(@ApplicationContext private val 
 
     @RequiresPermission(android.Manifest.permission.BLUETOOTH_CONNECT)
     suspend fun readToday(zone: ZoneId = ZoneId.systemDefault()): HealthDayRead? = withContext(Dispatchers.IO) {
+        if (android.os.Build.VERSION.SDK_INT >= 31 &&
+            context.checkSelfPermission(android.Manifest.permission.BLUETOOTH_CONNECT) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return@withContext null
+        val adapter = context.getSystemService(android.bluetooth.BluetoothManager::class.java)?.adapter
+        if (adapter?.isEnabled != true) return@withContext null
         val mac = prefs.getString(KEY_MAC, null) ?: return@withContext null
         val encrypted = prefs.getString(KEY_AUTH, null) ?: return@withContext null
         val authKey = decrypt(encrypted)
         val received = CompletableDeferred<HealthDayRead?>()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val link = WatchLink(context, scope)
         var daySteps: Long? = null
         var dayDistance: Double? = null
@@ -75,7 +81,7 @@ class RedmiWatchStepsClient @Inject constructor(@ApplicationContext private val 
         } catch (_: TimeoutCancellationException) {
             null
         } finally {
-            link.disconnect()
+            try { link.disconnect() } finally { scope.cancel() }
         }
     }
 

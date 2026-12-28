@@ -72,6 +72,8 @@ fun LifeNavigation(
     launcher: Boolean = false,
     homeRequest: Int = 0,
     onHomeShown: () -> Unit = {},
+    captureRequest: String? = null,
+    onCaptureOpened: () -> Unit = {},
 ) {
     val state by tasks.state.collectAsStateWithLifecycle()
     var launchPlan by rememberSaveable { mutableStateOf(false) }
@@ -105,6 +107,15 @@ fun LifeNavigation(
             pillars.error.value = null
         }
     }
+    LaunchedEffect(captureRequest, route) {
+        if (captureRequest != null && route != null) {
+            when (captureRequest) {
+                com.personallife.app.MainActivity.ACTION_QUICK_NOTE -> open(Destination.NOTE, 0)
+                com.personallife.app.MainActivity.ACTION_QUICK_TASK -> if (state.editor == null) tasks.onEvent(TaskEvent.Edit(null))
+            }
+            onCaptureOpened()
+        }
+    }
     LaunchedEffect(openSteps) {
         if (openSteps) {
             requestedFitness = Section.ACTIVITY
@@ -126,7 +137,7 @@ fun LifeNavigation(
         val layer = rememberGraphicsLayer()
         val glass = route == selected.route && android.os.Build.VERSION.SDK_INT >= 31 &&
             androidx.compose.ui.platform.LocalView.current.isHardwareAccelerated &&
-            com.personallife.app.core.designsystem.lifeMaterialMode != com.personallife.app.core.data.you.MaterialMode.SOLID
+            com.personallife.app.core.designsystem.lifeMaterialMode == com.personallife.app.core.data.you.MaterialMode.CLEAR
         Scaffold(bottomBar = {
             if (route == selected.route) AppBottomBar(selected, backdrop = if (glass) layer else null) { select(it) }
         }) { insets ->
@@ -168,7 +179,7 @@ fun LifeNavigation(
                     HomeScreen(state, tasks::onEvent, { open(Destination.FOCUS, it.id) }, onPillar = { pillar ->
                         if (pillar == Pillar.BACA) readingOpen = true else startPillar(pillar)
                     }, read = { startPillar(Pillar.BACA) }, pillarModel = pillars, homeModel = home, openBank = { open(Destination.BANK_INSIGHT) },
-                        openProfile = { open(Destination.PROFILE_PHOTO) }) {
+                        openProfile = { open(Destination.PROFILE_PHOTO) }, quickNote = { open(Destination.NOTE, 0) }) {
                         tasks.onEvent(TaskEvent.Filter(null, null))
                         tasks.onEvent(TaskEvent.Search(""))
                         tasks.onEvent(TaskEvent.Group(TaskGroup.TODAY))

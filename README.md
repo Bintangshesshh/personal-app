@@ -25,6 +25,14 @@ Personal Life membantu kamu menjalani hari tanpa harus menyebar catatan ke banya
 - **Fitness** — nutrisi dan air, catatan workout, langkah, serta riwayat rute.
 - **You** — profil, aplikasi, kontak favorit, target, tampilan, dan backup data.
 
+## Akses cepat
+
+Ketuk ikon catatan di header Home untuk langsung menulis. Tekan lama ikon Personal Life di launcher Android untuk memilih **Catatan cepat** atau **Tambah tugas**. Launcher yang mendukung shortcut juga dapat menempatkan pintasan tersebut di layar utama.
+
+## Sinkronisasi langkah
+
+Buka Fitness → Langkah → Sambungkan. Pilih Mi Fitness melalui Health Connect, sensor langkah HP, atau Redmi Watch 5 Lite. Untuk koneksi langsung ke jam, gunakan alamat Bluetooth dan auth key perangkat sendiri sesuai formulir pengaturan. Aktifkan Bluetooth dan izin perangkat sekitar saat diperlukan.
+
 ## Data tetap di perangkat
 
 Personal Life menyimpan data utama secara lokal dan tidak memerlukan akun. Backup dapat diekspor dan dipulihkan lewat berkas JSON. Koneksi internet dipakai saat membuka peta; aplikasi eksternal hanya dibuka ketika kamu memilih pintasannya.
@@ -63,6 +71,7 @@ Kotlin, Jetpack Compose, Material 3, Navigation Compose, Hilt, Room, dan DataSto
 
 ## Dokumentasi
 
+- [Riwayat perubahan](CHANGELOG.md)
 - [Daftar dokumentasi](docs/INDEX.md)
 - [Prototipe desain V3](docs/design/personal-life-v3.html)
 - [Panduan rilis](docs/RELEASE.md)

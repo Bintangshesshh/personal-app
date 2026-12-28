@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
@@ -66,10 +67,11 @@ fun HomeShortcuts(state: DashboardState, model: HomeViewModel, busy: Boolean, pr
                 LifeChip(category.label, selected == category, TestTags.homeCategory(index + 1)) { selected = category }
             }
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag(TestTags.HOME_APPS_STRIP),
+        val visible = remember(state.apps, selected) { state.apps.filter { selected == null || it.category == selected } }
+        val suggestions = if (state.apps.isEmpty()) installedApps().orEmpty().take(3) else emptyList()
+        LazyRow(Modifier.fillMaxWidth().testTag(TestTags.HOME_APPS_STRIP),
             horizontalArrangement = Arrangement.spacedBy(Spacing.gap), verticalAlignment = Alignment.CenterVertically) {
-            val visible = state.apps.filter { selected == null || it.category == selected }
-            visible.forEach { app ->
+            items(visible, key = { it.id }) { app ->
                 Column(Modifier.width(60.dp).testTag(TestTags.homeApp(app.id)).clickable {
                     if (needsFocusConfirmation(state.focusMode, app.category)) pending = app else launch(app)
                 }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -79,9 +81,8 @@ fun HomeShortcuts(state: DashboardState, model: HomeViewModel, busy: Boolean, pr
                 }
             }
             if (state.apps.isEmpty()) {
-                val suggestions = installedApps().orEmpty().take(3)
-                if (suggestions.isEmpty()) Text("Pilih aplikasi terpasang")
-                suggestions.forEach { app ->
+                if (suggestions.isEmpty()) item { Text("Pilih aplikasi terpasang") }
+                items(suggestions, key = { it.packageName }) { app ->
                     Column(Modifier.width(64.dp).clickable(enabled = !busy) {
                         model.addShortcut(app.name, app.packageName, QuickAppCategory.UTILITAS)
                     }, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -89,11 +90,13 @@ fun HomeShortcuts(state: DashboardState, model: HomeViewModel, busy: Boolean, pr
                         Text("+ ${app.name}", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
                     }
                 }
-            } else if (visible.isEmpty()) Text("Belum ada pintasan", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Column(Modifier.width(60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                RoundIconButton(Symbol.ADD, "Tambah aplikasi", TestTags.HOME_APPS_ADD, enabled = !busy) { picker = true }
-                Text("Tambah", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            } else if (visible.isEmpty()) item { Text("Belum ada pintasan", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            item {
+                Column(Modifier.width(60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    RoundIconButton(Symbol.ADD, "Tambah aplikasi", TestTags.HOME_APPS_ADD, enabled = !busy) { picker = true }
+                    Text("Tambah", style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                }
             }
         }
     }

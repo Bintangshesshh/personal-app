@@ -104,6 +104,8 @@ class AndroidHealthStepsClient @Inject constructor(
                     HealthReadiness(HealthAvailability.UPDATE_REQUIRED, false, false)
                 else -> HealthReadiness(HealthAvailability.UNAVAILABLE, false, false)
             }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             HealthReadiness(HealthAvailability.UNAVAILABLE, false, false)
         }
@@ -139,6 +141,8 @@ class AndroidHealthStepsClient @Inject constructor(
                 null
             } else null
             HealthDayRead(steps.coerceAtLeast(0L), distance?.takeIf { it.isFinite() && it >= 0.0 })
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             null
         }

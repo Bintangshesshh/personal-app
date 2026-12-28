@@ -237,6 +237,7 @@ fun EditorScreen(
                     Modifier.testTag("journal_format_photo")) { Text("Lampirkan gambar") }
             } else BodyEditor(
                 body = state.note.body,
+                autoFocus = id == 0L,
                 onChange = { model.onEvent(EditorEvent.Change(state.note.copy(body = it))) },
                 pickPhoto = { picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
                 photos = {
@@ -326,6 +327,7 @@ private fun PhotoStrip(items: List<Attachment>, store: PhotoStore, editable: Boo
 @Composable
 private fun ColumnScope.BodyEditor(
     body: String,
+    autoFocus: Boolean,
     onChange: (String) -> Unit,
     pickPhoto: () -> Unit,
     photos: @Composable () -> Unit,
@@ -338,6 +340,14 @@ private fun ColumnScope.BodyEditor(
     val end = selection.max
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    var focusRequested by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(autoFocus) {
+        if (autoFocus && !focusRequested) {
+            focusRequested = true
+            focus.requestFocus()
+            keyboard?.show()
+        }
+    }
     var typingBold by remember { mutableStateOf<Boolean?>(null) }
     var layout by remember(document.text) { mutableStateOf<TextLayoutResult?>(null) }
     val checks = document.blocks.withIndex().filter { it.value.checklist }

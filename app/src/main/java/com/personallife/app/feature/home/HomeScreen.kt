@@ -48,6 +48,7 @@ fun HomeScreen(
     homeModel: HomeViewModel,
     openBank: () -> Unit,
     openProfile: () -> Unit,
+    quickNote: () -> Unit,
     allTasks: () -> Unit,
 ) {
     val pillars by pillarModel.state.collectAsStateWithLifecycle()
@@ -96,6 +97,7 @@ fun HomeScreen(
                 Text(LocalDate.ofEpochDay(state.today).format(DateTimeFormatter.ofPattern(if (large) "EEE, d MMM yyyy" else "EEEE, d MMMM yyyy", Locale.forLanguageTag("id-ID"))),
                     style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
+            RoundIconButton(Symbol.EDIT_SQUARE, "Catatan cepat", "home_quick_note", onClick = quickNote)
             StreakBadge(pillars.streak) { streakOpen = true }
             Spacer(Modifier.width(Spacing.half))
             ProfileAvatar(Modifier.testTag(TestTags.HOME_AVATAR).clickable(onClick = openProfile), name = dashboard.profile.name, photoUri = dashboard.profile.photoUri)

@@ -60,7 +60,7 @@ fun AppBottomBar(
         Modifier.fillMaxWidth().then(if (preview) Modifier else Modifier.navigationBarsPadding())
             .padding(horizontal = Spacing.navigationInset).padding(bottom = Spacing.unit),
     ) {
-        if (glass != MaterialMode.SOLID && backdrop != null) {
+        if (glass == MaterialMode.CLEAR && backdrop != null) {
             Box(Modifier.fillMaxWidth().height(Spacing.navigationHeight).clip(CircleShape).blur(radius).drawBehind {
                 if (backdrop.size.height > 0) {
                     translate(-Spacing.navigationInset.toPx(), size.height - backdrop.size.height) { drawLayer(backdrop) }
