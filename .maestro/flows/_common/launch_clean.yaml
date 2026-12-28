@@ -4,3 +4,9 @@ appId: com.personallife.app.debug
     clearState: true
     permissions:
       all: deny
+- tapOn:
+    id: first_name
+- inputText: Dimas
+- hideKeyboard
+- tapOn:
+    id: first_save
